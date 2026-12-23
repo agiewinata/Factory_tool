@@ -1,0 +1,380 @@
+// Clicks through every screen and flow in a real browser, at phone and desktop sizes.
+// Needs the local database (npm run db:start) and the app (npm run dev) running.
+// Run: npm run test:e2e   (set CHROME_PATH if Playwright's own browser is not installed)
+import { chromium } from 'playwright-core';
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+
+const APP = process.env.APP_URL || 'http://localhost:5173/';
+const SHOTS = 'test-shots';
+mkdirSync(SHOTS, { recursive: true });
+const run = Date.now().toString(36);
+const mail = (w) => `${w}-${run}@test.local`;
+const PW = 'test-password-123';
+
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox'] });
+const errors = [];
+let passed = 0;
+async function step(name, fn) {
+  try { await fn(); passed++; console.log('ok -', name); } catch (e) { console.log('NOT OK -', name); throw e; }
+}
+async function newPage(w, h) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, locale: 'id-ID', timezoneId: 'Asia/Jakarta', serviceWorkers: 'block' });
+  // The test machine cannot reach the weather service, so give it a fixed forecast.
+  await ctx.route('https://api.open-meteo.com/**', (r) => {
+    const base = new Date(Date.now() + 7 * 3600000);
+    const time = Array.from({ length: 48 }, (_, i) => new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate(), i)).toISOString().slice(0, 13) + ':00');
+    r.fulfill({ json: { hourly: { time, precipitation_probability: time.map((_, i) => (i % 24 >= 15 ? 70 : 10)) } } });
+  });
+  await ctx.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ body: '', contentType: 'text/css' }));
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => errors.push(`${w}px: ${e.message}`));
+  p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_INTERNET_DISCONNECTED/.test(m.text())) errors.push(`${w}px console: ${m.text()}`); });
+  p.on('dialog', (d) => d.accept());
+  return p;
+}
+const shot = (p, n) => p.screenshot({ path: `${SHOTS}/${n}.png` });
+const settle = (p) => p.waitForTimeout(1600);
+const sheet = (p) => p.locator('.sheet.on');
+async function keys(p, str) {
+  for (const ch of str) await sheet(p).locator(`[data-key="${ch}"]`).click();
+}
+async function clearKeys(p) {
+  for (let i = 0; i < 8; i++) await sheet(p).locator('[data-key="⌫"]').click();
+}
+async function signUp(p, who) {
+  await p.goto(APP);
+  await p.click('[data-authmode]');
+  await p.fill('input[name=email]', mail(who));
+  await p.fill('input[name=password]', PW);
+  await p.click('form[data-form=auth] button[type=submit]');
+}
+async function add(p, kind) {
+  await p.click('[data-add]');
+  await sheet(p).locator(`[data-flow="${kind}"]`).click();
+}
+const text = (p, sel) => p.locator(sel).first().innerText();
+
+try {
+  // ------------------------------------------------ phone, owner, real company
+  const p = await newPage(390, 844);
+  await step('sign up and see the start screen', async () => {
+    await signUp(p, 'owner');
+    await p.waitForSelector('form[data-form=org]');
+    await shot(p, '01-phone-setup');
+  });
+  await step('create a company and its first mill', async () => {
+    await p.fill('input[name=org]', 'PB Tes');
+    await p.fill('input[name=mill]', 'Haurgeulis');
+    await p.fill('input[name=cap]', '30');
+    await p.click('form[data-form=org] button[type=submit]');
+    await p.waitForSelector('#p-home h1.ttl');
+    await settle(p);
+    await shot(p, '02-phone-home-empty');
+    assert.match(await text(p, '#p-home'), /Haurgeulis/);
+  });
+  await step('record a truck at the gate with a new farmer', async () => {
+    await add(p, 'truck');
+    await sheet(p).locator('[data-plate]').fill('e 1234 ab');
+    await sheet(p).locator('[data-who-input]').pressSequentially('Pak Budi');
+    await sheet(p).locator('[data-fwnew]').click();
+    await shot(p, '03-phone-truck');
+    await sheet(p).locator('[data-save]').click();
+    await sheet(p).locator('.okc').waitFor();
+    assert.match(await sheet(p).innerText(), /E 1234 AB/);
+    await sheet(p).locator('[data-close]').click();
+    await settle(p);
+    assert.match(await text(p, '#p-home'), /1 truk antre/);
+  });
+  await step('weigh the truck and buy its paddy', async () => {
+    await p.click('[data-weigh]');
+    await sheet(p).waitFor();
+    assert.equal(await sheet(p).locator('[data-who-input]').inputValue(), 'Pak Budi');
+    await sheet(p).locator('[data-nx]').click();
+    await keys(p, '5000');
+    assert.equal(await sheet(p).locator('#ro').innerText(), '5.000');
+    await sheet(p).locator('[data-nx]').click();
+    await keys(p, '22,4');
+    await sheet(p).locator('[data-nx]').click();
+    await clearKeys(p);
+    await keys(p, '7600');
+    await sheet(p).locator('[data-nx]').click();
+    await sheet(p).locator('[data-extra=deduction]').fill('50');
+    await shot(p, '04-phone-buy-check');
+    assert.match(await sheet(p).innerText(), /Rp37\.620\.000/); // (5000 - 50) x 7600
+    await sheet(p).locator('[data-save]').click();
+    await sheet(p).locator('.okc').waitFor();
+    await sheet(p).locator('[data-close]').click();
+    await p.waitForTimeout(1500);
+    assert.match(await text(p, '#p-home'), /Tidak ada truk antre/);
+    assert.equal(await p.locator('#ph-i').getAttribute('aria-label'), '5,0 t');
+  });
+  await step('the buy flow refuses a missing farmer and bad moisture', async () => {
+    await add(p, 'buy');
+    await sheet(p).locator('[data-nx]').click();
+    assert.match(await sheet(p).locator('.ferr').innerText(), /Isi nama/);
+    await sheet(p).locator('[data-who-input]').pressSequentially('Pak');
+    await sheet(p).locator('[data-fw]').first().click();
+    await sheet(p).locator('[data-nx]').click();
+    await keys(p, '100');
+    await sheet(p).locator('[data-nx]').click();
+    await keys(p, '45');
+    await sheet(p).locator('[data-nx]').click();
+    assert.match(await sheet(p).locator('.ferr').innerText(), /antara 0 dan 40/);
+    await sheet(p).locator('[data-close]').click();
+  });
+  await step('record a milling result', async () => {
+    await add(p, 'mill');
+    await sheet(p).locator('[data-nx]').click();
+    await keys(p, '3000');
+    await sheet(p).locator('[data-nx]').click();
+    await keys(p, '1900');
+    assert.match(await sheet(p).innerText(), /63,3%/);
+    await sheet(p).locator('[data-nx]').click();
+    await sheet(p).locator('[data-extra=head]').fill('84');
+    await sheet(p).locator('[data-extra=bran]').fill('250');
+    await shot(p, '05-phone-mill-check');
+    await sheet(p).locator('[data-save]').click();
+    await sheet(p).locator('.okc').waitFor();
+    await sheet(p).locator('[data-close]').click();
+    await p.waitForTimeout(1200);
+  });
+  await step('selling more rice than is in stock is refused, then a sale is recorded', async () => {
+    await add(p, 'sell');
+    await sheet(p).locator('[data-who-input]').pressSequentially('Toko Maju');
+    await sheet(p).locator('[data-fwnew]').click();
+    await sheet(p).locator('[data-nx]').click();
+    await keys(p, '5000');
+    await sheet(p).locator('[data-nx]').click();
+    assert.match(await sheet(p).locator('.ferr').innerText(), /Stok tidak cukup/);
+    await clearKeys(p);
+    await keys(p, '1000');
+    await sheet(p).locator('[data-nx]').click();
+    await clearKeys(p);
+    await keys(p, '12900');
+    await sheet(p).locator('[data-nx]').click();
+    assert.match(await sheet(p).innerText(), /Rp12\.900\.000/);
+    await sheet(p).locator('[data-save]').click();
+    await sheet(p).locator('.okc').waitFor();
+    await sheet(p).locator('[data-close]').click();
+    await p.waitForTimeout(1500);
+    await shot(p, '06-phone-home-after');
+    const home = await text(p, '#p-home');
+    assert.match(home, /Untung 7 hari/);
+    assert.equal(await p.locator('#ph-r').getAttribute('aria-label'), '1,9');
+    assert.notEqual(await p.locator('#ph-p').getAttribute('aria-label'), '–');
+  });
+  await step('open the mill screen: stock, money per kg, quality, machines', async () => {
+    await p.locator('#p-home button.row[data-mill]').first().click();
+    await p.waitForSelector('#p-mill h1.mt');
+    await settle(p);
+    const m = await text(p, '#p-mill');
+    assert.match(m, /Gabah\s*2,0 t/); // 4950 - 3000
+    assert.match(m, /Beras\s*0,9 t/); // 1900 - 1000
+    assert.match(m, /Uang per kg/);
+    assert.match(m, /84,0%/);
+    assert.match(m, /Pemecah kulit/);
+    await shot(p, '07-phone-mill');
+    await p.locator('#p-mill').evaluate((e) => e.scrollTo(0, e.scrollHeight));
+    await shot(p, '08-phone-mill-bottom');
+  });
+  await step('delete a purchase from the list', async () => {
+    const before = await p.locator('#p-mill [data-hide]').count();
+    assert.equal(before, 1);
+    await p.locator('#p-mill [data-hide]').first().click();
+    await p.waitForTimeout(1500);
+    assert.equal(await p.locator('#p-mill [data-hide]').count(), 0);
+    assert.match(await text(p, "#p-mill"), /Gabah\s*[-−]3,0 t/); // 0 - 3000
+    await p.click('[data-back]');
+  });
+  await step('buy or wait calculator', async () => {
+    await p.click('[data-tab=margin]');
+    await p.waitForSelector('#pc-v');
+    const v1 = await text(p, '#pc-v');
+    await p.locator('#pc-s-paddy').fill('9500');
+    await p.locator('#pc-s-paddy').dispatchEvent('input');
+    const v2 = await text(p, '#pc-v');
+    assert.equal(v2, 'Tunggu.');
+    assert.notEqual(v1 + '', '');
+    await shot(p, '09-phone-margin');
+  });
+  await step('alerts list and marking one done', async () => {
+    await p.click('[data-tab=alerts]');
+    await settle(p);
+    const a = await text(p, '#p-alerts');
+    assert.match(a, /minus/); // stock went below zero after the delete
+    await shot(p, '10-phone-alerts');
+    const n = await p.locator('#p-alerts [data-done]').count();
+    await p.locator('#p-alerts [data-done]').first().click();
+    await settle(p);
+    assert.equal(await p.locator('#p-alerts [data-done]').count(), n - 1);
+  });
+  await step('settings: opening stock, tax, team, mill location', async () => {
+    await p.click('[data-tab=more]');
+    await p.waitForSelector('form[data-form=adjust]');
+    const f = p.locator('form[data-form=adjust]');
+    await f.locator('input[name=kg]').fill('10000');
+    await f.locator('input[name=note]').fill('Stok awal');
+    await f.locator('button[type=submit]').click();
+    await p.waitForTimeout(1500);
+    const t = p.locator('form[data-form=tax]');
+    await t.locator('input[name=pph25_monthly]').fill('5000000');
+    await t.locator('button[type=submit]').click();
+    await p.waitForTimeout(1200);
+    const m = p.locator('form[data-form=member]');
+    await m.locator('input[name=email]').fill(mail('clerk'));
+    await m.locator('select[name=role]').selectOption('clerk');
+    await m.locator('select[name=mill_id]').selectOption({ index: 1 });
+    await m.locator('button[type=submit]').click();
+    await p.waitForTimeout(1200);
+    assert.match(await text(p, '#p-more'), new RegExp(mail('clerk')));
+    const mf = p.locator('form[data-form=mill]').first();
+    await mf.locator('input[name=lat]').fill('-6.4');
+    await mf.locator('input[name=lon]').fill('107.95');
+    await mf.locator('button[type=submit]').click();
+    await p.waitForTimeout(1500);
+    await shot(p, '11-phone-settings');
+    await p.click('[data-tab=home]');
+    await p.waitForTimeout(800);
+    const h = await text(p, '#p-home');
+    assert.match(h, /Pajak bulan ini/);
+    assert.match(h, /Rp5,0 jt/);
+    assert.match(h, /Jemur sampai 15\.00|Kering sepanjang siang|Hujan mungkin/);
+    await p.locator('#p-home').evaluate((e) => e.scrollTo(0, 1400));
+    await shot(p, '12-phone-home-scrolled');
+  });
+  await step('no signal: a purchase waits on the phone, then sends itself', async () => {
+    await p.context().setOffline(true);
+    await p.evaluate(() => dispatchEvent(new Event('offline')));
+    await add(p, 'buy');
+    await sheet(p).locator('[data-who-input]').pressSequentially('Bu Ani');
+    await sheet(p).locator('[data-fwnew]').click();
+    await sheet(p).locator('[data-nx]').click();
+    await keys(p, '2000');
+    await sheet(p).locator('[data-nx]').click();
+    await keys(p, '20');
+    await sheet(p).locator('[data-nx]').click();
+    await sheet(p).locator('[data-nx]').click();
+    await sheet(p).locator('[data-save]').click();
+    await sheet(p).locator('.okc').waitFor();
+    await sheet(p).locator('[data-close]').click();
+    await p.waitForTimeout(1000);
+    const h = await text(p, '#p-home');
+    assert.match(h, /2 catatan belum terkirim/);
+    assert.match(h, /belum terkirim/);
+    await shot(p, '13-phone-offline');
+    await p.context().setOffline(false);
+    await p.evaluate(() => dispatchEvent(new Event('online')));
+    await p.waitForTimeout(2500);
+    const h2 = await text(p, '#p-home');
+    assert.doesNotMatch(h2, /belum terkirim/);
+    assert.match(h2, /Bu Ani/);
+  });
+  await step('the same records are there after a reload', async () => {
+    await p.reload();
+    await p.waitForSelector('#p-home h1.ttl');
+    await p.waitForTimeout(1200);
+    assert.match(await text(p, '#p-home'), /Bu Ani/);
+  });
+  await step('English', async () => {
+    await p.click('#p-home [data-lang=en]');
+    await settle(p);
+    assert.match(await text(p, '#p-home'), /Profit today/);
+    await shot(p, '14-phone-english');
+    await p.click('#p-home [data-lang=id]');
+  });
+
+  // ------------------------------------------------ gate clerk
+  const c = await newPage(360, 780);
+  await step('the gate clerk sees no money and can only record trucks and paddy', async () => {
+    await signUp(c, 'clerk');
+    await c.waitForSelector('#p-home h1.ttl');
+    await settle(c);
+    const h = await text(c, '#p-home');
+    assert.doesNotMatch(h, /Untung hari ini/);
+    assert.doesNotMatch(h, /Pajak/);
+    assert.equal(await c.locator('[data-tab=margin]').count(), 0);
+    await c.click('[data-add]');
+    const kinds = await sheet(c).locator('[data-flow]').evaluateAll((els) => els.map((e) => e.dataset.flow));
+    assert.deepEqual(kinds, ['truck', 'buy']);
+    await shot(c, '15-clerk-home');
+    await sheet(c).locator('[data-close]').click();
+    await c.click('[data-tab=more]');
+    await settle(c);
+    assert.equal(await c.locator('form[data-form=member]').count(), 0);
+    assert.equal(await c.locator('form[data-form=tax]').count(), 0);
+  });
+
+  // ------------------------------------------------ desktop, sample data
+  const w = await newPage(1440, 900);
+  await step('desktop: sample data company', async () => {
+    await signUp(w, 'demo');
+    await w.waitForSelector('[data-demo]');
+    await w.click('[data-demo]');
+    await w.waitForSelector('#wm h1', { timeout: 60000 });
+    await w.waitForTimeout(1500);
+    const o = await text(w, '#wm');
+    assert.match(o, /Indramayu/);
+    assert.match(o, /Untung 7 hari/);
+    assert.match(o, /Petani terbaik/);
+    assert.match(o, /Pajak bulan ini/);
+    assert.match(o, /2 truk antre/);
+    await shot(w, '16-web-overview');
+    await w.locator('#wm').evaluate((e) => e.scrollTo(0, 900));
+    await w.waitForTimeout(500);
+    await shot(w, '17-web-overview-2');
+  });
+  await step('desktop: keyboard opens a mill, then the calculator', async () => {
+    await w.keyboard.press('1');
+    await w.waitForTimeout(800);
+    assert.match(await text(w, '#wm .crumb'), /Indramayu/);
+    await shot(w, '18-web-mill');
+    await w.keyboard.press('u');
+    await w.waitForTimeout(500);
+    assert.match(await text(w, '#wm'), /Beli atau tunggu/);
+    await shot(w, '19-web-margin');
+  });
+  await step('desktop: record a sale from the side button', async () => {
+    await w.click('#wside [data-add]');
+    await sheet(w).locator('[data-flow=sell]').click();
+    await sheet(w).locator('[data-fw]').first().click();
+    await sheet(w).locator('[data-nx]').click();
+    await keys(w, '500');
+    await sheet(w).locator('[data-nx]').click();
+    await sheet(w).locator('[data-nx]').click();
+    await shot(w, '20-web-sell-check');
+    await sheet(w).locator('[data-save]').click();
+    await sheet(w).locator('.okc').waitFor();
+    await sheet(w).locator('[data-close]').click();
+  });
+  await step('desktop: alerts and settings', async () => {
+    await w.click('#wside [data-wv=alerts]');
+    await settle(w);
+    await shot(w, '21-web-alerts');
+    await w.click('#wside [data-wv=more]');
+    await settle(w);
+    assert.match(await text(w, '#wm'), /Tim/);
+    await shot(w, '22-web-settings');
+  });
+  await step('a phone-sized window shows the sample company too', async () => {
+    await w.setViewportSize({ width: 412, height: 915 });
+    await w.waitForTimeout(800);
+    assert.equal(await w.locator('#P').isVisible(), true);
+    await shot(w, '23-phone-demo-home');
+    await w.locator('#p-home').evaluate((e) => e.scrollTo(0, 1500));
+    await w.waitForTimeout(400);
+    await shot(w, '24-phone-demo-home-2');
+    await w.locator('#p-home').evaluate((e) => e.scrollTo(0, 3000));
+    await w.waitForTimeout(400);
+    await shot(w, '25-phone-demo-home-3');
+  });
+
+  assert.deepEqual(errors, [], 'the page had script errors');
+  console.log(`\n${passed} checks passed, no script errors.`);
+} catch (e) {
+  console.error(e);
+  if (errors.length) console.error('Script errors:', errors);
+  process.exitCode = 1;
+} finally {
+  await browser.close();
+}

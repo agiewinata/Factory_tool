@@ -1,0 +1,27 @@
+{
+  "name": "giling",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host",
+    "db:start": "supabase start -x studio,imgproxy,vector,logflare,edge-runtime,inbucket,realtime,storage-api,postgres-meta,supavisor,mailpit",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "test": "node --test tests/model.test.js",
+    "test:db": "node --test tests/db.test.js",
+    "test:e2e": "node tests/e2e.mjs",
+    "test:offline": "node tests/offline.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "supabase": "3.8.0",
+    "vite": "^6.0.0",
+    "vite-plugin-pwa": "^1.0.0"
+  }
+}
