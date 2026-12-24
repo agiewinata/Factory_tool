@@ -38,7 +38,7 @@ export async function myOrgs() {
   if (error) throw error;
   const ids = [...new Set(mem.map((m) => m.org_id))];
   if (!ids.length) return { orgs: [], mine: mem };
-  const { data: orgs, error: e2 } = await sb.from('organizations').select('id, name').in('id', ids).order('created_at');
+  const { data: orgs, error: e2 } = await sb.from('organizations').select('id, name, approve_over_rp').in('id', ids).order('created_at');
   if (e2) throw e2;
   return { orgs, mine: mem };
 }
@@ -81,6 +81,17 @@ export async function loadOrg(orgId, prev = null) {
   const sinceDay = new Date(cutoff + 7 * 3600000).toISOString().slice(0, 10);
   const none = () => [];
   const changedSmall = new Set();
+  // Who hid, paid, approved or changed what in the last 30 days (owners only; others get []).
+  // New records are not listed here: each record already says who made it.
+  const changes = async () => {
+    const old = delta && Array.isArray(prev.activity) ? prev.activity : null;
+    const top = old && old.length ? old[0].id : null;
+    let q = () => sb.from('activity').select('id, table_name, row_id, action, at, user_id, email, fields, changed').eq('org_id', orgId).neq('action', 'INSERT').gte('at', new Date(now - 30 * 864e5).toISOString());
+    if (top != null) { const base = q; q = () => base().gt('id', top); }
+    const got = await fetchAll(() => q().order('id', { ascending: false }));
+    const cut = now - 30 * 864e5;
+    return [...got, ...(old || [])].filter((r) => Date.parse(r.at) >= cut);
+  };
   // A small table: everything on a full load; after that only rows whose change time moved.
   const small = async (key, full, since2, cut, keep = () => true) => {
     if (!full) return [];
@@ -91,7 +102,7 @@ export async function loadOrg(orgId, prev = null) {
     if (anyNew(prev[key], changed)) changedSmall.add(key);
     return mergeRows(prev[key], changed, cut).filter(keep);
   };
-  const [farmers, buyers, members, tax, stock, machines, expenses, advances, orders, , , gate, buys, runs, sales] = await Promise.all([
+  const [farmers, buyers, members, tax, stock, machines, expenses, advances, orders, , , cash, adj, people, activity, gate, buys, runs, sales] = await Promise.all([
     fetchAll(() => sb.from('farmers').select('*').eq('org_id', orgId).is('deleted_at', null).order('name')),
     fetchAll(() => sb.from('buyers').select('*').eq('org_id', orgId).is('deleted_at', null).order('name')),
     fetchAll(() => sb.from('memberships').select('*').eq('org_id', orgId).order('created_at')),
@@ -107,6 +118,13 @@ export async function loadOrg(orgId, prev = null) {
     small('orders', ids.length ? () => sb.from('orders').select('*').in('mill_id', ids).is('deleted_at', null).or(`closed_at.is.null,created_at.gte."${since}"`).order('id') : null,
       () => sb.from('orders').select('*').in('mill_id', ids), 0, (o) => !o.closed_at || Date.parse(o.created_at) >= cutoff),
     null, null, // the two totals below are filled in once the changes are known
+    // Cash counts of the last 90 days, stock recounts of the last 90 days (for missing-rice alerts),
+    // staff names, and for owners the last 14 days of who changed what. Others get [].
+    small('cash', ids.length ? () => sb.from('cash_counts').select('*').in('mill_id', ids).gte('created_at', since).is('deleted_at', null).order('id') : null,
+      () => sb.from('cash_counts').select('*').in('mill_id', ids), cutoff),
+    ids.length ? fetchAll(() => sb.from('stock_adjustments').select('*').in('mill_id', ids).gte('created_at', since).is('deleted_at', null).order('id')) : [],
+    fetchAll(() => sb.from('org_people').select('user_id, email').eq('org_id', orgId).order('user_id')),
+    changes(),
     ...Object.entries(MILL_TABLES).map(([k, t]) => big(k, t)),
   ]);
   // What farmers still owe on advances is read every time: a purchase at a mill this person cannot
@@ -117,7 +135,7 @@ export async function loadOrg(orgId, prev = null) {
     fetchAll(() => sb.from('advance_balance').select('*').eq('org_id', orgId).order('farmer_id')),
     !ids.length ? [] : moved('orders') || moved('sales') || !prev?.orderStatus ? fetchAll(() => sb.from('order_status').select('*').in('mill_id', ids).order('order_id')) : prev.orderStatus,
   ]);
-  const data = { orgId, at: now, fullAt: allFull ? now : prev.fullAt, mills, farmers, buyers, members, tax, stock, machines, expenses, advances, advBal: advBal2, orders, orderStatus: orderStatus2, gate, buys, runs, sales, ...owed };
+  const data = { orgId, at: now, fullAt: allFull ? now : prev.fullAt, mills, farmers, buyers, members, tax, stock, machines, expenses, advances, advBal: advBal2, orders, orderStatus: orderStatus2, cash, adj, people, activity, gate, buys, runs, sales, ...owed };
   LS.set('giling:data:' + orgId, data);
   return data;
 }
@@ -155,10 +173,10 @@ export async function backupOrg(orgId) {
   ]);
   const ids = mills.map((m) => m.id);
   const byMill = (t) => (ids.length ? fetchAll(() => sb.from(t).select('*').in('mill_id', ids).order('created_at').order('id')) : []);
-  const [gate_visits, paddy_purchases, milling_runs, sales, stock_adjustments, machines, expenses, orders] = await Promise.all(
-    ['gate_visits', 'paddy_purchases', 'milling_runs', 'sales', 'stock_adjustments', 'machines', 'expenses', 'orders'].map(byMill));
+  const [gate_visits, paddy_purchases, milling_runs, sales, stock_adjustments, machines, expenses, orders, cash_counts] = await Promise.all(
+    ['gate_visits', 'paddy_purchases', 'milling_runs', 'sales', 'stock_adjustments', 'machines', 'expenses', 'orders', 'cash_counts'].map(byMill));
   const advances = await byOrg('advances');
-  return { organizations, mills, memberships, farmers, buyers, tax_settings, gate_visits, paddy_purchases, milling_runs, sales, stock_adjustments, machines, expenses, advances, orders };
+  return { organizations, mills, memberships, farmers, buyers, tax_settings, gate_visits, paddy_purchases, milling_runs, sales, stock_adjustments, machines, expenses, advances, orders, cash_counts };
 }
 
 /** Forget saved copies of companies this person no longer belongs to. */
@@ -171,8 +189,8 @@ export function forgetOtherOrgs(keepIds) {
  * then is sent. Sending the same id twice saves it once.
  * `local` holds extra fields only for showing it before the server has it.
  */
-export function queue(orgId, table, row, local = {}) {
-  const item = { user: me, orgId, table, row: { id: uuid(), ...row }, local: { created_at: new Date().toISOString(), ...local } };
+export function queue(orgId, table, row, local = {}, extra = {}) {
+  const item = { user: me, orgId, table, row: { id: uuid(), ...row }, local: { created_at: new Date().toISOString(), ...local }, ...extra };
   LS.set(OUT, [...allOut(), item]);
   return item.row.id;
 }
@@ -194,9 +212,16 @@ export function flush() {
       if (!item) break;
       let error = null;
       try {
+        // A scale photo goes first; the purchase is only sent once the photo is there.
+        if (item.photo && !item.photoSent) {
+          const blob = dataBlob(item.photo.data);
+          const up = await sb.storage.from('scale').upload(item.photo.path, blob, { contentType: 'image/jpeg' });
+          if (up.error && !/exist|duplicate/i.test(up.error.message || '')) throw Object.assign(up.error, { status: Number(up.error.status || up.error.statusCode || 0), code: undefined, photo: true });
+          LS.set(OUT, allOut().map((x) => (x.row.id === item.row.id ? { ...x, photoSent: true, photo: { path: x.photo.path } } : x)));
+        }
         const r = await sb.from(item.table).upsert(item.row, { onConflict: 'id', ignoreDuplicates: true });
         if (r.error) error = Object.assign(r.error, { status: r.status });
-      } catch (e) { error = { message: String(e), status: 0 }; }
+      } catch (e) { error = e && e.photo ? e : { message: String(e), status: 0 }; }
       if (error && isRetryable(error)) { offline = true; break; }
       // Sent, or refused for good (no permission, bad number): either way it leaves the outbox.
       LS.set(OUT, allOut().filter((x) => x.row.id !== item.row.id));
@@ -211,13 +236,13 @@ export function flush() {
 /** The server's records plus the ones still in the outbox, marked _pending. */
 export function withPending(data, orgId) {
   if (!data) return data;
-  const key = Object.fromEntries(Object.entries({ ...MILL_TABLES, farmers: 'farmers', buyers: 'buyers', adj: 'stock_adjustments', expenses: 'expenses', advances: 'advances', orders: 'orders' }).map(([k, v]) => [v, k]));
+  const key = Object.fromEntries(Object.entries({ ...MILL_TABLES, farmers: 'farmers', buyers: 'buyers', adj: 'stock_adjustments', expenses: 'expenses', advances: 'advances', orders: 'orders', cash: 'cash_counts' }).map(([k, v]) => [v, k]));
   const d = { ...data };
   for (const it of outbox()) {
     if (it.orgId !== orgId || !key[it.table]) continue;
     const k = key[it.table];
     if ((d[k] || []).some((r) => r.id === it.row.id)) continue;
-    d[k] = [...(d[k] || []), { ...it.row, ...it.local, _pending: true }];
+    d[k] = [...(d[k] || []), { ...it.row, ...it.local, _pending: true, ...(it.photo?.data ? { _photo: it.photo.data } : {}) }];
   }
   return d;
 }
@@ -247,4 +272,25 @@ export async function rpc(name, args) {
   const { data, error, status } = await sb.rpc(name, args);
   if (error) throw Object.assign(error, { status });
   return data;
+}
+
+const PHOTOS = new Map();
+/** A scale photo as a link the page can show (read with the person's own login; kept for the session). */
+export async function photoUrl(path) {
+  if (PHOTOS.has(path)) return PHOTOS.get(path);
+  const p = sb.storage.from('scale').download(path).then(({ data, error }) => {
+    if (error) { PHOTOS.delete(path); throw error; }
+    return globalThis.URL.createObjectURL(data);
+  });
+  PHOTOS.set(path, p);
+  return p;
+}
+
+/** A data: link (as kept in the outbox) back into a file, without fetch (the page's rules block data: fetches). */
+export function dataBlob(url) {
+  const [head, b64] = String(url).split(',');
+  const bin = atob(b64 || '');
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: (head.match(/data:([^;]+)/) || [])[1] || 'image/jpeg' });
 }

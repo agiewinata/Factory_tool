@@ -14,6 +14,7 @@ It also has:
 - A privacy notice and an Indonesian staff guide, as static pages.
 - A button to erase a farmer's or buyer's phone number and village (UU PDP).
 - Expenses, farmer advances (kasbon), buyer orders (screen "Pengeluaran, kasbon & pesanan", view `books`), a daily WhatsApp report, and printing receipts on a Bluetooth thermal printer.
+- Oversight against cheating (screen "Pengawasan", view `watch`, key P): scale photos, owner approval above a limit, daily cash counts, warning signs, and the owner's list of who changed what.
 
 **Phase 1 is built:** one company, its mills, daily use. Phases 2 to 5 of the backend plan are not built yet: sensors, live dryer readings, prices from other regions, billing and trials.
 
@@ -96,6 +97,14 @@ Migrations, which **must run in this order**. The owner pastes them into the Sup
    - `drop_gone_order` (trigger `gone_order` on sales, runs before `links`): a sale for a hidden order of the same mill keeps the sale and sets order_id to null, so an offline sale is never lost. A rival's order is still refused by check_links.
    - `guard_update` (replaced): orders may also move updated_at; a closed order cannot be reopened.
    - `check_unadvance` (replaced) takes the same advisory lock as `cap_advance` and `check_repay` (`'advance:' || farmer_id`), so hiding an advance and taking it off a purchase cannot race.
+7. `20261224600000_watch.sql` (oversight):
+   - Columns: `organizations.approve_over_rp` (null = off), `mills.need_photo`, `paddy_purchases.photo / paid_at / pay_ok_at / pay_ok_by`, `sales.paid_at`, `advances` and `expenses` `.approved_at / approved_by` (old rows filled in with created_at; the locked and money triggers are paused just for that fill-in), `audit_log.org_id` (filled in for old rows; index `audit_org_at`).
+   - `money_stamp` (trigger `money` on purchases, sales, advances, expenses; SECURITY DEFINER, so it reads `current_setting('role')`, never `from_app()`): sets paid_at; sets approved_at/by (null = waits for the owner when amount > limit and the person is not the owner; repayments never wait); only the owner may approve, only once, never on a hidden row; a non-owner marking a purchase paid above the limit needs pay_ok_at first (error 42501, hint `needs_ok`). `only_hide_or_pay` (replaced) skips these server-set columns.
+   - Waiting advances do not count: `advance_left`, `advance_balance`, so `cap_advance` and `check_repay` too. `check_unadvance` skips waiting ones. `lock_farmer` takes the farmer lock on approval.
+   - `cash_counts` table (read/add: owner, manager, accountant; hide: owner only; never rewritten). Trigger `expected` (`cash_expected`) forces created_at = now() and works out `expected_rp` and `parts` from the previous count: + paid sales (paid_at) + cash repayments − paid purchases (total − advance) − approved expenses − approved advances given at that mill. The first count has expected null. 50 per mill per 24 h.
+   - Storage bucket `scale` (private, 400 KB, image/jpeg only). Path `<mill_id>/<purchase_id>.jpg`, checked by `scale_mill(name)` (needed by policies, so authenticated may EXECUTE it). Policies: insert for owner, manager, clerk of that mill; select for owner, manager, clerk, accountant, viewer. No update or delete policies, so a photo cannot be replaced, moved or removed from the app. `check_photo` (trigger `photo`): a purchase's photo must be its own path and already uploaded; `need_photo` mills refuse purchases from the app without one (hint `need_photo`).
+   - Views (owner-run, `security_barrier`, filter themselves): `activity` (owner only; whitelisted `fields` and the list of `changed` columns, never phone, village or note values) and `org_people` (user id and email of staff, for owner, manager, accountant).
+   - `guard_update` (replaced): cash counts hidden only by the owner; mills.need_photo only by the owner.
 
 **Rule:** never edit a migration that has already been released, because the owner has run it. Add a new, dated file and tell the owner to run it. Use `NOT VALID` for new CHECK constraints, so old rows don't block the migration.
 
@@ -125,6 +134,15 @@ Migrations, which **must run in this order**. The owner pastes them into the Sup
 | expenses | ✓ (hide) | ✓ (hide) | | | add, read | read |
 | advances (kasbon) | ✓ | ✓ | read, take off a purchase | | read | read |
 | orders | ✓ | ✓ | | read | read | read |
+| approve advances, expenses, payments above the limit | ✓ | | | | | |
+| set the approval limit and the photo rule | ✓ | | | | | |
+| count cash, read cash counts | ✓ | ✓ | | | ✓ | |
+| hide a cash count | ✓ | | | | | |
+| send a scale photo | ✓ | ✓ | ✓ (own mill) | | | |
+| see scale photos | ✓ | ✓ | ✓ (own mill) | | ✓ | ✓ |
+| warning signs (screen) | ✓ | ✓ | | | | |
+| who changed what (`activity`) | ✓ | | | | | |
+| staff names (`org_people`) | ✓ | ✓ | | | ✓ | |
 | team (memberships) | ✓ | | | | | |
 
 ## 4. Security model: invariants that must keep holding
@@ -149,7 +167,8 @@ Migrations, which **must run in this order**. The owner pastes them into the Sup
   - `paid: true` on a new record needs the right to pay.
 - **Limits:**
   - Text: village 80, phone 30, note 200 and email 254 characters. Names may not contain control characters or text-direction characters.
-  - Counts (`limit_rows`, with advisory locks): 50 mills per company, 200 memberships per company, 100 machines per mill, 500 open orders per mill, 5 owned companies per person. Per 24 hours: 300 expenses per mill, 500 advances per company.
+  - Counts (`limit_rows`, with advisory locks): 50 mills per company, 200 memberships per company, 100 machines per mill, 500 open orders per mill, 5 owned companies per person. Per 24 hours: 300 expenses per mill, 500 advances per company, 50 cash counts per mill.
+- **Oversight:** approvals, paid and approval times, expected cash and photos are decided by the server only (section 3, migration 7). The app's warning signs are worked out in `model.signals()` from what the person may already read; they are hints, never proof.
 - **Starting a company:** `create_org` works only if `app_settings.anyone_can_create_company` is true, or there are no companies yet, or the caller already owns one. Otherwise it raises P0001 with `hint = 'no_new_company'`, which the app shows as `t('noNewOrg')`. The default is false.
 - **Auth:**
   - Email confirmation must stay ON. Otherwise anyone could sign up with an invited staff email and take the invite.
@@ -180,7 +199,8 @@ Migrations, which **must run in this order**. The owner pastes them into the Sup
   - `isRetryable(e)`: status 401, 408, 429, 5xx, PGRST30x or no status means try again later. Any 5-character SQLSTATE code means the server said no, and the record leaves the outbox with a toast.
   - The db.js wrappers attach the HTTP `status` to errors. Keep that, or every refusal shows as "needs signal".
 - **Expenses, advances and orders**: a full load takes expenses of the last 90 days, every advance, and open orders plus those of the last 90 days. After that, `small()` in loadOrg fetches only rows changed since the newest updated_at (minus 60 s), like the big tables. `advance_balance` is read on every load (a purchase at a mill this person cannot see changes it, and it is one row per farmer). `order_status` is read again only when orders or sales really changed: `sync.anyNew()` ignores rows that come back unchanged in the 60 s overlap. They go through the outbox like other records. `M.advanceLeft` and `M.orderRows` add what is still waiting on the phone.
-- **Memo:** `M.advanceLeft`, `M.orderRows` and `M.expenseSummary` remember their result per data object (WeakMap `MEMO`), and `reportLink()` in app.js per data copy, language and minute. A new data object (every `withPending`) works them out again. Never mutate what they return.
+- **Oversight data:** loadOrg also takes `cash` (cash counts, delta by updated_at), `adj` (stock adjustments of 90 days, for the recount sign), `people` (org_people) and `activity` (owners only: changes, not inserts, of 30 days; after the first load only ids above the newest). Scale photos ride on the purchase's outbox item (`photo: { path, data }`, a data: URL under 350 KB from `shrinkPhoto`); `flush` uploads the photo first (an "already exists" answer counts as sent), marks `photoSent`, then sends the purchase. `db.photoUrl` downloads with the person's own login into a blob URL (note: db.js has a `const URL` for the Supabase address, so use `globalThis.URL`). `dataBlob` turns the data: URL back into a file without fetch, which the CSP would block.
+- **Memo:** `M.advanceLeft`, `M.orderRows`, `M.expenseSummary`, `M.approvals`, `M.cashRows` and `M.signals` remember their result per data object (WeakMap `MEMO`), and `reportLink()` in app.js per data copy, language and minute. A new data object (every `withPending`) works them out again. Never mutate what they return.
 - **Real milling cost:** `millTerms` uses expenses ÷ rice kg over 30 days as `proc` when there are both (`procReal: true`), otherwise the mill's setting.
 - **Loading** (`db.loadOrg`):
   - A full load keeps the last 90 days (`KEEP_DAYS`), plus every unpaid purchase and sale of any age (`owedBuys`, `owedSales`).
@@ -213,9 +233,9 @@ Every test must pass before you push:
 
 | command | what it covers | last result |
 |---|---|---|
-| `npm test` | the sums, sync helpers, receipts, xlsx, the backup file, and expenses, advances, orders, the daily report and printer bytes (tests/money.test.js) | 39 pass |
-| `npm run test:db` | 13 access-rule tests + 31 attacks (tests/attack.test.js, including password-only login with 2-step on, the new tables, 10 phones taking an advance at once, repayments at once, hiding an advance while it is taken off, floods, order dates, a sale for a removed order, faked change times) | 44 pass |
-| `CHROME_PATH=... LAN_URL=http://<lan-ip>:5173/ npm run test:e2e` | 40 real-browser flows (also a delta refresh of expenses, advances and orders, expenses, advances on a purchase and cash repayment, orders counted by a sale, the daily report link, printing to a pretend Bluetooth printer) at 390/360/1440 px: sign-up with email confirm via Mailpit, every record flow, no signal, payments, history + Excel, WhatsApp receipt, backup file, erasing personal details, privacy and guide pages, 2-step login on and off, clerk limits, sample company, stranger cannot start a company, password reset, sign-out wipe, plain-http LAN save | 40 pass, no script errors |
+| `npm test` | the sums, sync helpers, receipts, xlsx, the backup file, and expenses, advances, orders, the daily report and printer bytes (tests/money.test.js) | 44 pass (also tests/watch.test.js) |
+| `npm run test:db` | 13 access-rule tests + 37 attacks (also approvals, payments above the limit, faked paid times, cash counts, scale photos in Storage, the change history and staff names) (tests/attack.test.js, including password-only login with 2-step on, the new tables, 10 phones taking an advance at once, repayments at once, hiding an advance while it is taken off, floods, order dates, a sale for a removed order, faked change times) | 50 pass |
+| `CHROME_PATH=... LAN_URL=http://<lan-ip>:5173/ npm run test:e2e` | 46 real-browser flows (also the approval limit, a required scale photo taken and sent, opening it, clearing a payment, a short cash count and its warning, the change list, a delta refresh of expenses, advances and orders, expenses, advances on a purchase and cash repayment, orders counted by a sale, the daily report link, printing to a pretend Bluetooth printer) at 390/360/1440 px: sign-up with email confirm via Mailpit, every record flow, no signal, payments, history + Excel, WhatsApp receipt, backup file, erasing personal details, privacy and guide pages, 2-step login on and off, clerk limits, sample company, stranger cannot start a company, password reset, sign-out wipe, plain-http LAN save | 46 pass, no script errors |
 | `APP_URL=http://localhost:4173/ npm run test:offline` | built app opens with no signal; no CSP violations | pass |
 | `APP_URL=... npm run test:attack-ui` | script injection on every screen, frame refusal, removed staff lose the saved copy; run on dev (5173) and preview (4173) | pass on both |
 
@@ -271,6 +291,11 @@ Also fixed:
 - A cap counted by created_at could be dodged by backdating; it now counts by updated_at.
 - The delta refresh treated rows seen again in the 60 s overlap as changes, so it re-read totals every time (`anyNew`).
 
+**Dec 24, oversight pass:**
+- Removing a mill for good (SQL editor) failed: its advances' mill_id set to null hit the locked rule. `only_hide_or_pay` now allows that outside the app.
+- The photo viewer failed: db.js's `const URL` hid the browser's URL, so `URL.createObjectURL` was undefined.
+- `M.approvals` took 0.5 s with 20,000 purchases (findIndex in a filter); it now uses a Set and a memo.
+
 ## 8. Git
 
 - Repo: `agiewinata/Factory_tool`. Work and push on branch `claude/project-thread-czi9kz`, which is the repo's default branch. There is no `main`.
@@ -288,7 +313,7 @@ Also fixed:
 
 **Waiting on the owner:**
 - Create the Supabase cloud project.
-- Run the 6 SQL files in order.
+- Run the 7 SQL files in order.
 - Apply the dashboard settings in README "Keeping it safe": confirm email on, secure password change, 8-character minimum, Site URL, no service key in the app, TOTP on, own SMTP sender.
 - Accounts only the owner can make: own email sender (SMTP), Supabase Pro for restorable backups and no pausing, Sentry for error reports, a second Supabase project as a test copy, hosting on Cloudflare Pages or Netlify.
 - Host on https.

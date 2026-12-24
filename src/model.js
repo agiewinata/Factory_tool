@@ -68,6 +68,8 @@ export function avgPrice(rows, kgKey = 'kg', priceKey = 'price_per_kg') {
 
 // ------------------------------------------------------------ per mill
 
+/** An advance or expense the owner has not approved yet (rows saved before approvals existed have no field). */
+export const waiting = (r) => r.approved_at === null;
 const inMill = (rows, id) => live(rows).filter((r) => r.mill_id === id);
 // Each record's day is worked out once and remembered.
 const DAYS = new WeakMap();
@@ -94,7 +96,7 @@ function buckets(data) {
   for (const r of live(data.buys)) { const x = at(r); x.buyKg += n(r.net_kg); x.buyRp += n(r.net_kg) * n(r.price_per_kg); }
   for (const r of live(data.runs)) { const x = at(r); x.paddyKg += n(r.paddy_kg); x.riceKg += n(r.rice_kg); }
   for (const r of live(data.sales)) if ((r.item || 'rice') === 'rice') { const x = at(r); x.saleKg += n(r.kg); x.saleRp += n(r.kg) * n(r.price_per_kg); }
-  for (const r of live(data.expenses)) if (r.spent_on) at(r, String(r.spent_on).slice(0, 10)).costRp += n(r.amount_rp);
+  for (const r of live(data.expenses)) if (r.spent_on && !waiting(r)) at(r, String(r.spent_on).slice(0, 10)).costRp += n(r.amount_rp);
   BUCKETS.set(data, b);
   return b;
 }
@@ -339,6 +341,11 @@ export const CAN = {
   ordersSee: ['owner', 'manager', 'operator', 'accountant', 'viewer'],
   ordersAdd: ['owner', 'manager'],
   report: ['owner', 'manager', 'accountant', 'viewer'],
+  approve: ['owner'],
+  cashCount: ['owner', 'manager', 'accountant'],
+  signals: ['owner', 'manager'],
+  activity: ['owner'],
+  photoSee: ['owner', 'manager', 'clerk', 'accountant', 'viewer'],
 };
 /** The roles a person holds for a mill, from their membership rows. */
 export function rolesFor(memberships, email, orgId, millId) {
@@ -431,10 +438,10 @@ function expenseSummaryNow(data, millIds, day, days) {
     const d = String(r.spent_on || '').slice(0, 10);
     if (!millIds.includes(r.mill_id) || d < from || d > day) continue;
     rows.push(r);
-    byKind[r.kind in byKind ? r.kind : 'other'] += n(r.amount_rp);
+    if (!waiting(r)) byKind[r.kind in byKind ? r.kind : 'other'] += n(r.amount_rp);
   }
   rows.sort((a, b) => (a.spent_on === b.spent_on ? (a.created_at < b.created_at ? 1 : -1) : a.spent_on < b.spent_on ? 1 : -1));
-  const total = rows.reduce((a, r) => a + n(r.amount_rp), 0);
+  const total = rows.reduce((a, r) => a + (waiting(r) ? 0 : n(r.amount_rp)), 0);
   const riceKg = windowSum(data, millIds, day, days).riceKg;
   return { rows, total, byKind, riceKg, perKg: total > 0 && riceKg > 0 ? total / riceKg : null, from, to: day };
 }
@@ -459,7 +466,7 @@ function advanceLeftNow(data) {
   const out = new Map();
   const get = (id) => { let v = out.get(id); if (!v) out.set(id, (v = { left: 0, lastGiven: null })); return v; };
   for (const b of data.advBal || []) { const v = get(b.farmer_id); v.left += n(b.left_rp); v.lastGiven = b.last_given_on || null; }
-  for (const a of live(data.advances)) if (a._pending) {
+  for (const a of live(data.advances)) if (a._pending && !waiting(a)) {
     const v = get(a.farmer_id);
     v.left += a.kind === 'repay' ? -n(a.amount_rp) : n(a.amount_rp);
     if (a.kind !== 'repay') v.lastGiven = String(a.given_on || dayKey(Date.now())).slice(0, 10);
@@ -513,4 +520,129 @@ export function dayReport(data, mills, now = Date.now()) {
     advancesLeft: [...advanceLeft(data).values()].reduce((a, v) => a + v.left, 0),
     ordersOpen: orderRows(data, ids, now).filter((r) => !r.done).length,
   };
+}
+
+// ------------------------------------------------------------ keeping the business honest
+
+/** Does paying this purchase need the owner's yes first? */
+export function needsPayOk(r, limit) {
+  if (!limit || r.paid || r.pay_ok_at) return false;
+  return n(r.total_rp ?? n(r.net_kg) * n(r.price_per_kg)) - n(r.advance_rp) > limit;
+}
+
+/** What waits for the owner: advances, expenses and payments above the limit. */
+export function approvals(data, millIds, limit) {
+  return memo(data, 'ok|' + limit + '|' + millIds.join(','), () => approvalsNow(data, millIds, limit));
+}
+function approvalsNow(data, millIds, limit) {
+  const inIds = (r) => millIds.includes(r.mill_id);
+  const adv = live(data.advances).filter((a) => waiting(a) && !a._pending && (a.mill_id == null || inIds(a)));
+  const exp = live(data.expenses).filter((e) => waiting(e) && !e._pending && inIds(e));
+  const seen = new Set();
+  const pay = limit ? [...live(data.owedBuys || []), ...live(data.buys || [])]
+    .filter((r) => { if (seen.has(r.id) || !inIds(r) || r._pending || !needsPayOk(r, limit)) return false; seen.add(r.id); return true; }) : [];
+  const by = (a, b) => (a.created_at < b.created_at ? -1 : 1);
+  return { adv: adv.sort(by), exp: exp.sort(by), pay: pay.sort(by), count: adv.length + exp.length + pay.length };
+}
+
+/** Each cash count with the difference from what should have been there, newest first. */
+export function cashRows(data, millIds) {
+  return memo(data, 'cash|' + millIds.join(','), () => live(data.cash).filter((c) => millIds.includes(c.mill_id))
+    .map((c) => ({ ...c, diff: c.expected_rp == null ? null : n(c.counted_rp) - n(c.expected_rp) }))
+    .sort((a, b) => (a.created_at < b.created_at ? 1 : -1)));
+}
+
+const CASH_SLACK = 10000; // differences under Rp10.000 (small change) are not raised
+const hourJkt = (ts) => new Date(Date.parse(ts) + 7 * 3600000).getUTCHours();
+
+/**
+ * Things that may be cheating or mistakes, worst first. Each:
+ * { id, kind, level: 'bad' | 'warn', mill, at, by (user id), ...details }.
+ * Worked out only from what this person may already read.
+ */
+export function signals(data, mills, now = Date.now()) {
+  return memo(data, 'sig|' + dayKey(now) + '|' + Math.floor(now / 600000) + '|' + mills.map((m) => m.id).join(','), () => signalsNow(data, mills, now));
+}
+function signalsNow(data, mills, now) {
+  const out = [];
+  const ids = mills.map((m) => m.id);
+  const week = now - 7 * 864e5, month = now - 30 * 864e5;
+  const recent = (r) => Date.parse(r.created_at) >= week;
+  // 1. cash short at the last count of each mill (two weeks)
+  const seen = new Set();
+  for (const c of cashRows(data, ids)) {
+    if (seen.has(c.mill_id)) continue;
+    seen.add(c.mill_id);
+    if (c.diff != null && c.diff < -CASH_SLACK && Date.parse(c.created_at) >= now - 14 * 864e5) {
+      out.push({ id: `cash:${c.id}`, kind: 'cashShort', level: 'bad', mill: c.mill_id, at: c.created_at, by: c.created_by, short: -c.diff, counted: n(c.counted_rp), expected: n(c.expected_rp) });
+    }
+  }
+  for (const m of mills) {
+    const stock = millStock(data, m.id);
+    // 2. a recount came out short by more than 100 kg and 2% of what was there
+    for (const a of live(data.adj).filter((x) => x.mill_id === m.id && n(x.kg) < 0 && Date.parse(x.created_at) >= month)) {
+      const base = Math.max(0, (stock[a.item] || 0) - n(a.kg));
+      if (-n(a.kg) >= 100 && -n(a.kg) >= base * 0.02) out.push({ id: `recount:${a.id}`, kind: 'recountShort', level: 'bad', mill: m.id, at: a.created_at, by: a.created_by, item: a.item, kg: -n(a.kg) });
+    }
+    // 3. rice per kg of paddy well under this mill's usual
+    const runs = live(data.runs).filter((r) => r.mill_id === m.id && Date.parse(r.created_at) >= month && n(r.paddy_kg) > 0);
+    if (runs.length >= 5) {
+      const pk = runs.reduce((a, r) => a + n(r.paddy_kg), 0), rk = runs.reduce((a, r) => a + n(r.rice_kg), 0);
+      const usual = (rk / pk) * 100;
+      for (const r of runs.filter(recent)) {
+        const y = (n(r.rice_kg) / n(r.paddy_kg)) * 100;
+        if (y < usual - 3) out.push({ id: `yield:${r.id}`, kind: 'yieldDrop', level: 'bad', mill: m.id, at: r.created_at, by: r.created_by, yield: y, usual, lostKg: ((usual - y) / 100) * n(r.paddy_kg) });
+      }
+    }
+    // 4. paddy bought well above this mill's usual price
+    const buys = live(data.buys).filter((r) => r.mill_id === m.id && Date.parse(r.created_at) >= month);
+    if (buys.length >= 5) {
+      const kg = buys.reduce((a, r) => a + n(r.net_kg), 0);
+      const usual = kg > 0 ? buys.reduce((a, r) => a + n(r.net_kg) * n(r.price_per_kg), 0) / kg : 0;
+      for (const r of buys.filter(recent)) {
+        if (usual > 0 && n(r.price_per_kg) > usual * 1.1) out.push({ id: `price:${r.id}`, kind: 'priceHigh', level: 'warn', mill: m.id, at: r.created_at, by: r.created_by, price: n(r.price_per_kg), usual, extraRp: (n(r.price_per_kg) - usual) * n(r.net_kg), farmerId: r.farmer_id });
+      }
+    }
+    // 5. the same farmer, the same weight, the same day: maybe paid twice
+    const key = new Map();
+    for (const r of buys.filter(recent)) {
+      const k = `${r.farmer_id}|${n(r.gross_kg)}|${dayKey(r.created_at)}`;
+      if (key.has(k)) out.push({ id: `twice:${r.id}`, kind: 'twice', level: 'bad', mill: m.id, at: r.created_at, by: r.created_by, farmerId: r.farmer_id, kg: n(r.gross_kg), other: key.get(k) });
+      else key.set(k, r.id);
+    }
+  }
+  // 6. money records made at night (22:00 to 05:00), one alert per person per night
+  const nights = new Map();
+  for (const [table, rows] of [['buys', data.buys], ['sales', data.sales], ['expenses', data.expenses], ['advances', data.advances]]) {
+    for (const r of live(rows)) {
+      if (r._pending || !recent(r) || (r.mill_id && !ids.includes(r.mill_id))) continue;
+      const h = hourJkt(r.created_at);
+      if (h >= 5 && h < 22) continue;
+      const night = dayKey(Date.parse(r.created_at) - (h < 5 ? 864e5 : 0));
+      const k = `${r.created_by}|${night}`;
+      const v = nights.get(k) || { id: `night:${k}`, kind: 'night', level: 'warn', mill: r.mill_id || null, at: r.created_at, by: r.created_by, count: 0, tables: new Set() };
+      v.count++; v.tables.add(table);
+      if (r.created_at > v.at) v.at = r.created_at;
+      nights.set(k, v);
+    }
+  }
+  for (const v of nights.values()) out.push({ ...v, tables: [...v.tables] });
+  // 7. one person hiding many records in a week (owners only: from the change history)
+  const hides = new Map();
+  for (const a of data.activity || []) {
+    if (!(a.changed || []).includes('deleted_at') || Date.parse(a.at) < week) continue;
+    const v = hides.get(a.user_id) || { id: `hides:${a.user_id}:${dayKey(now)}`, kind: 'manyHides', level: 'warn', mill: a.fields?.mill_id || null, at: a.at, by: a.user_id, count: 0 };
+    v.count++;
+    if (a.at > v.at) v.at = a.at;
+    hides.set(a.user_id, v);
+  }
+  for (const v of hides.values()) if (v.count >= 3) out.push(v);
+  const rank = { bad: 0, warn: 1 };
+  return out.sort((a, b) => rank[a.level] - rank[b.level] || (a.at < b.at ? 1 : -1));
+}
+
+/** user id -> a short name (the part of their email before the @). */
+export function peopleNames(data) {
+  return memo(data, 'people', () => new Map((data.people || []).concat((data.activity || []).map((a) => ({ user_id: a.user_id, email: a.email })))
+    .filter((p) => p.user_id && p.email).map((p) => [p.user_id, p.email.split('@')[0]])));
 }

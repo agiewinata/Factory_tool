@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { totp } from './totp.js';
+import { createClient } from '@supabase/supabase-js';
 
 const APP = process.env.APP_URL || 'http://localhost:5173/';
 const SHOTS = 'test-shots';
@@ -74,6 +75,7 @@ async function signUp(p, who) {
 }
 // Only the first person or an existing owner may start a company; the tests make several.
 const st = JSON.parse(execFileSync('npx', ['supabase', 'status', '-o', 'json'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString());
+const adm = createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 const setSwitch = async (on) => {
   const r = await fetch(`${st.API_URL}/rest/v1/app_settings?id=eq.true`, { method: 'PATCH', headers: { apikey: st.SERVICE_ROLE_KEY, Authorization: `Bearer ${st.SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ anyone_can_create_company: on }) });
   assert.ok(r.ok, 'switch set');
@@ -678,6 +680,119 @@ try {
     await settle(c);
     assert.equal(await c.locator('form[data-form=member]').count(), 0);
     assert.equal(await c.locator('form[data-form=tax]').count(), 0);
+  });
+
+  // ------------------------------------------------ keeping the business honest
+  const goWatch = async (q, tab) => {
+    await q.click('[data-tab=more]');
+    await q.click('#p-more [data-go=watch]');
+    await q.waitForSelector('#p-watch [data-watch]');
+    if (tab) await q.click(`#p-watch [data-watch=${tab}]`);
+    await q.waitForTimeout(400);
+  };
+  await step('oversight: the owner sets an approval limit and makes the scale photo required', async () => {
+    await goWatch(p, 'ok');
+    await shot(p, '30-phone-watch-ok');
+    const f = p.locator('form[data-form=rules]');
+    await f.locator('input[name=limit]').fill('1000000');
+    await f.locator('button[type=submit]').click();
+    await p.waitForTimeout(1200);
+    await p.locator('#p-watch [data-photorule]').first().click();
+    await p.waitForTimeout(1200);
+    assert.equal(await p.locator('#p-watch [data-photorule]').first().getAttribute('aria-checked'), 'true');
+    assert.match(await text(p, '#p-watch'), /Rp1,0 jt/);
+  });
+  let photoBuy = '';
+  await step('scale photo: the clerk cannot save without it, then the photo goes up with the purchase', async () => {
+    await c.click('[data-tab=home]');
+    await c.reload();
+    await c.waitForSelector('#p-home h1.ttl');
+    await settle(c);
+    await add(c, 'buy');
+    await sheet(c).locator('[data-who-input]').fill('Pak Foto');
+    await sheet(c).locator('[data-fwnew]').click();
+    await sheet(c).locator('[data-nx]').click();
+    await keys(c, '800');
+    await sheet(c).locator('[data-nx]').click();
+    await keys(c, '21');
+    await sheet(c).locator('[data-nx]').click();
+    await clearKeys(c);
+    await keys(c, '7500');
+    await sheet(c).locator('[data-nx]').click();
+    await sheet(c).locator('[data-save]').click();
+    await sheet(c).locator('.ferr').waitFor();
+    assert.match(await sheet(c).innerText(), /wajib foto timbangan/);
+    const jpg = await c.evaluate(() => { const k = document.createElement('canvas'); k.width = 1600; k.height = 1200; const g = k.getContext('2d'); g.fillStyle = '#ddd'; g.fillRect(0, 0, 1600, 1200); g.fillStyle = '#000'; g.font = '200px sans-serif'; g.fillText('800 kg', 300, 700); return k.toDataURL('image/jpeg', 0.95).split(',')[1]; });
+    await sheet(c).locator('[data-photoin]').setInputFiles({ name: 'scale.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(jpg, 'base64') });
+    await sheet(c).locator('.pp img').waitFor();
+    await shot(c, '31-phone-buy-photo');
+    await sheet(c).locator('[data-save]').click();
+    await sheet(c).locator('.okc').waitFor();
+    await sheet(c).locator('[data-close]').click();
+    await c.waitForFunction(() => !JSON.parse(localStorage.getItem('giling:outbox') || '[]').length, null, { timeout: 15000 });
+    const { data } = await adm.from('paddy_purchases').select('id, photo, mill_id').eq('gross_kg', 800).order('created_at', { ascending: false }).limit(1).single();
+    assert.equal(data.photo, `${data.mill_id}/${data.id}.jpg`);
+    const obj = await adm.storage.from('scale').download(data.photo);
+    assert.ifError(obj.error);
+    assert.ok(obj.data.size < 350000, 'photo made small');
+    photoBuy = data.id;
+  });
+  await step('the owner opens the scale photo and clears a big payment', async () => {
+    await p.reload();
+    await p.waitForSelector('#p-home h1.ttl');
+    await settle(p);
+    await goWatch(p, 'ok');
+    const row = p.locator('#p-watch .okr', { hasText: 'Pak Foto' });
+    await row.locator('[data-photoid]').click();
+    await p.locator('.lb.on .lbimg img').waitFor({ timeout: 10000 });
+    await shot(p, '32-phone-photo');
+    await p.locator('[data-lbclose]').click();
+    await p.waitForTimeout(400);
+    assert.equal(await p.locator('.lb').count(), 0);
+    await row.locator('[data-okyes]').click();
+    await p.waitForTimeout(1500);
+    const { data } = await adm.from('paddy_purchases').select('pay_ok_at').eq('id', photoBuy).single();
+    assert.ok(data.pay_ok_at, 'payment cleared');
+  });
+  await step('cash count: a short count shows as a warning sign with the amount', async () => {
+    await goWatch(p, 'cash');
+    const f = () => p.locator('form[data-form=cash]');
+    await f().locator('input[name=counted_rp]').fill('2000000');
+    await f().locator('button[type=submit]').click();
+    await p.waitForTimeout(1500);
+    await f().locator('input[name=counted_rp]').fill('1800000');
+    await f().locator('button[type=submit]').click();
+    await p.waitForTimeout(1500);
+    const cash = await text(p, '#p-watch');
+    assert.match(cash, /kurang Rp200\.000/);
+    await p.locator('#p-watch details.parts summary').first().click();
+    await shot(p, '33-phone-cash');
+    await p.click('#p-watch [data-watch=sig]');
+    await p.waitForTimeout(400);
+    assert.match(await text(p, '#p-watch'), /kurang Rp200\.000/);
+    await shot(p, '34-phone-signs');
+    await p.click('[data-tab=alerts]');
+    await p.waitForTimeout(400);
+    assert.match(await text(p, '#p-alerts'), /Kas .* kurang Rp200\.000/);
+  });
+  await step('who changed what: the owner sees deletions and payments by name', async () => {
+    await goWatch(p, 'log');
+    const log = await text(p, '#p-watch');
+    assert.match(log, /menghapus pembelian gabah/);
+    assert.match(log, /mengizinkan bayar pembelian gabah 800 kg/);
+    await shot(p, '35-phone-changes');
+    // switch the rules off again for the rest of the tests
+    await goWatch(p, 'ok');
+    await p.locator('#p-watch [data-photorule]').first().click();
+    await p.waitForTimeout(1000);
+    const f = p.locator('form[data-form=rules]');
+    await f.locator('input[name=limit]').fill('');
+    await f.locator('button[type=submit]').click();
+    await p.waitForTimeout(1000);
+  });
+  await step('the gate clerk does not see the oversight screen', async () => {
+    await c.click('[data-tab=more]');
+    assert.equal(await c.locator('#p-more [data-go=watch]').count(), 0);
   });
 
   // ------------------------------------------------ desktop, sample data

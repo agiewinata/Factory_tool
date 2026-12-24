@@ -100,6 +100,28 @@ export async function makeDemo(lang = 'id') {
     { mill_id: mill.id, buyer_id: buyers[0].id, item: 'rice', kg: 8000, price_per_kg: rice, due_on: addDays(today, -1), created_at: stamp(9, 10, 0) },
     { mill_id: mill.id, buyer_id: buyers[1].id, item: 'rice', kg: 15000, price_per_kg: rice + 100, due_on: addDays(today, 6), created_at: stamp(2, 11, 0) },
   ]);
+  // Things for the oversight screen: warning signs, a cash count that comes out short, a few changes.
+  const f0 = farmers[2], f1 = farmers[5];
+  const odd = [
+    { mill_id: mill.id, farmer_id: f0.id, gross_kg: 4820, moisture_pct: 21.5, deduction_kg: 48, price_per_kg: paddy, created_at: stamp(1, 8, 40) },
+    { mill_id: mill.id, farmer_id: f0.id, gross_kg: 4820, moisture_pct: 21.5, deduction_kg: 48, price_per_kg: paddy, created_at: stamp(1, 15, 5) },
+    { mill_id: mill.id, farmer_id: f1.id, gross_kg: 3900, moisture_pct: 20.0, deduction_kg: 39, price_per_kg: Math.round(paddy * 1.18 / 25) * 25, created_at: stamp(2, 23, 12) },
+  ];
+  await ins('paddy_purchases', odd);
+  await ins('milling_runs', [{ mill_id: mill.id, farmer_id: f1.id, paddy_kg: 7000, rice_kg: 3850, broken_kg: 350, bran_kg: 560, husk_kg: 1400, created_at: stamp(1, 18, 30) }]);
+  await ins('stock_adjustments', [{ mill_id: mill.id, item: 'rice', kg: -450, note: lang === 'id' ? 'Hitung ulang gudang' : 'Warehouse recount', created_at: stamp(3, 17, 0) }]);
+  const { error: ec } = await sb.from('cash_counts').insert({ mill_id: mill.id, counted_rp: 18500000, note: lang === 'id' ? 'Saldo kas pagi' : 'Morning cash' });
+  if (ec) throw ec;
+  const s1 = { mill_id: mill.id, buyer_id: buyers[0].id, item: 'rice', kg: 400, price_per_kg: rice, paid: true };
+  const p1 = { mill_id: mill.id, farmer_id: farmers[0].id, gross_kg: 900, moisture_pct: 19.5, deduction_kg: 9, price_per_kg: paddy, paid: true };
+  await ins('sales', [s1]);
+  await ins('paddy_purchases', [p1]);
+  const should = 18500000 + Math.round(s1.kg * s1.price_per_kg) - Math.round((p1.gross_kg - p1.deduction_kg) * p1.price_per_kg);
+  const { error: ec2 } = await sb.from('cash_counts').insert({ mill_id: mill.id, counted_rp: should - 350000, note: lang === 'id' ? 'Tutup kas sore' : 'Evening close' });
+  if (ec2) throw ec2;
+  const { data: toHide } = await sb.from('sales').select('id').eq('mill_id', mill.id).lt('created_at', stamp(4, 0, 0)).order('created_at', { ascending: false }).limit(2);
+  for (const x of toHide || []) await sb.from('sales').update({ deleted_at: new Date().toISOString() }).eq('id', x.id);
+  await sb.from('organizations').update({ approve_over_rp: 40000000 }).eq('id', orgId);
   const { data: mach } = await sb.from('machines').select('id, service_every_days').eq('mill_id', mill.id).order('created_at');
   const ago = [27, 12, 40, 20];
   for (const [i, m] of (mach || []).entries()) {

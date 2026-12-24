@@ -8,6 +8,7 @@ import { makeXlsx, makeWorkbook } from './xlsx.js';
 import { receiptText, waLink } from './receipt.js';
 import { reportText, escposBytes } from './report.js';
 import { canPrint, printBytes } from './printer.js';
+import { uuid } from './sync.js';
 
 const $ = (id) => document.getElementById(id);
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -33,6 +34,8 @@ const I = {
   printer: svg('<path d="M7 9V4.5h10V9"/><path d="M5 9h14v7h-3M8 16H5V9"/><path d="M8 13.5h8v6H8z"/>'),
   wallet: svg('<path d="M4 7.5h14.5v11H4z"/><path d="M4 7.5 15 4.5v3"/><circle cx="15" cy="13" r="1.2"/>'),
   list: svg('<path d="M8 6.5h11M8 12h11M8 17.5h11"/><circle cx="4.5" cy="6.5" r=".9"/><circle cx="4.5" cy="12" r=".9"/><circle cx="4.5" cy="17.5" r=".9"/>'),
+  shield: svg('<path d="M12 3.5 19 6v5.5c0 4.2-3 7.6-7 9-4-1.4-7-4.8-7-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>'),
+  camera: svg('<path d="M4 8h3.2l1.6-2.5h6.4L16.8 8H20v11H4z"/><circle cx="12" cy="13.3" r="3.4"/>'),
   wa: svg('<path d="M5 19.5l1.1-3.6A7.5 7.5 0 1 1 9 18.6z"/><path d="M9.5 8.8c0 3 2.6 5.7 5.7 5.7l.9-1.5-1.8-.9-.8.8a4.3 4.3 0 0 1-2.4-2.4l.8-.8-.9-1.8z"/>'),
 };
 
@@ -54,6 +57,8 @@ const S = {
   hist: { kind: 'buys', period: 'week', mill: 'all' }, back: 'home',
   repayFor: null, // farmer whose cash repayment is being typed
   book: '', // which part of the books screen: exp, adv or ord
+  watch: '', // which part of the oversight screen: ok, cash, sig or log
+  logWho: '', // the person picked in the change list ('' = everyone)
   needCode: false, // signed in with a password, the 2-step code is still to come
   mfa: null, // { on: factor | null, enroll: { id, qr, secret } | null } once read
 };
@@ -93,6 +98,9 @@ function errMsg(e) {
   // The database explains its own refusals in Indonesian; its built-in ones are in English.
   if (e?.code === '42501') return isId() && e.message && !/permission denied|row-level security/i.test(e.message) ? e.message : t('noPermission');
   if (e?.hint === 'no_new_company') return t('noNewOrg');
+  if (e?.hint === 'needs_ok') return t('needsOkErr');
+  if (e?.hint === 'need_photo') return t('photoNeed');
+  if (e?.hint === 'no_photo') return t('photoNotYet');
   if (e?.code === 'P0001') return e.message;
   if (e?.code === '23505') return t('dupErr');
   if (e?.code === '23514' || e?.code === '22P02' || e?.code === '23502') return t('badValue');
@@ -165,7 +173,18 @@ function derive() {
     orders: M.orderRows(d || {}, millIds, now),
     exp: M.expenseSummary(d || {}, millIds, M.dayKey(now), 30),
     books: [['exp', 'expensesSee'], ['adv', 'advancesSee'], ['ord', 'ordersSee']].filter(([, w]) => M.can(anyRoles, w)).map(([k]) => k),
+    limit: S.orgs.find((o) => o.id === S.orgId)?.approve_over_rp || null,
+    owner: M.can(M.rolesFor(S.mine, S.email, S.orgId, null), 'approve'),
+    names: M.peopleNames(d || {}),
   };
+  V.watch = [['ok', V.limit || V.owner ? 'money' : 'approve'], ['cash', 'cashCount'], ['sig', 'signals'], ['log', 'activity']].filter(([, w]) => M.can(anyRoles, w)).map(([k]) => k);
+  V.ok = V.money || V.owner ? M.approvals(d || {}, millIds, V.limit) : { adv: [], exp: [], pay: [], count: 0 };
+  V.sig = M.can(anyRoles, 'signals') ? M.signals(d || {}, mills, now) : [];
+  V.cash = M.can(anyRoles, 'cashCount') ? M.cashRows(d || {}, millIds) : [];
+  // The worst warning signs and what waits for the owner also show in the alerts list.
+  if (V.owner && V.ok.count) V.alerts.unshift({ id: `ok:${V.ok.count}:${V.ok.adv.concat(V.ok.exp, V.ok.pay).map((r) => r.id.slice(0, 4)).join('')}`, mill: null, level: 'warn', kind: 'okWait', count: V.ok.count, go: 'ok' });
+  for (const g of V.sig) if (g.level === 'bad' && !S.dismissed.has(g.id)) V.alerts.unshift({ ...g, sig: true, millName: snapOf(g.mill)?.name || '', go: 'sig' });
+  for (const a of V.alerts) if (a.sig) Object.assign(a, sigNames(a));
   for (const a of V.alerts) if (a.kind === 'orderDue') { a.buyerName = d.buyers?.find((b) => b.id === a.buyerId)?.name || ''; a.itemName = t('items')[a.item] || a.item; }
   fixPicks(true);
 }
@@ -273,12 +292,12 @@ function updCalc(pre) {
   $(pre + '-mo').textContent = jt(o.month);
   $(pre + '-mo').className = o.month >= 0 ? 'pos' : 'neg';
 }
-function alertText(a) { return t('al')[a.kind](a, F); }
+function alertText(a) { return a.sig ? t('sig')[a.kind](a, F) : t('al')[a.kind](a, F); }
 function alertRows() {
   if (!V.alerts.length) return `<p class="lab" style="padding:28px 0">${t('allDone')}</p>`;
   return V.alerts.map((a, k) => {
     const [h, p] = alertText(a);
-    return `<div class="row reveal" style="animation-delay:${k * 0.06}s;align-items:flex-start"><span class="dot ${a.level === 'bad' ? 'neg' : 'wrn'}" style="margin-top:9px;color:var(--${a.level})"></span><div class="main"><div class="t">${esc(h)}</div><div class="s" style="display:block">${esc(p)}</div><div class="acts" style="display:flex;gap:18px;margin-top:8px">${a.mill ? `<button class="swap" style="color:var(--ink)" data-mill="${a.mill}">${t('see')}</button>` : ''}<button class="swap" data-done="${esc(a.id)}">${t('done')}</button></div></div></div>`;
+    return `<div class="row reveal" style="animation-delay:${k * 0.06}s;align-items:flex-start"><span class="dot ${a.level === 'bad' ? 'neg' : 'wrn'}" style="margin-top:9px;color:var(--${a.level})"></span><div class="main"><div class="t">${esc(h)}</div><div class="s" style="display:block">${esc(p)}</div><div class="acts" style="display:flex;gap:18px;margin-top:8px">${a.go && V.watch.length ? `<button class="swap" style="color:var(--ink)" data-watchgo="${a.go}">${t('see')}</button>` : a.mill ? `<button class="swap" style="color:var(--ink)" data-mill="${a.mill}">${t('see')}</button>` : ''}<button class="swap" data-done="${esc(a.id)}">${t('done')}</button></div></div></div>`;
   }).join('');
 }
 function cmpRows() {
@@ -497,7 +516,7 @@ function owedRows(list, table, kind) {
   return shown.map((r) => {
     const total = r.payable ?? Number(r.total_rp ?? Math.round(Number(r.net_kg ?? r.kg) * Number(r.price_per_kg)));
     const can = !r._pending && M.can(V.roles(r.mill_id), kind === 'buy' ? 'payFarmer' : 'payBuyer');
-    return `<div class="row"><div class="main"><div class="t" style="font-size:16px">${esc(names.get(kind === 'buy' ? r.farmer_id : r.buyer_id) || '–')}</div><div class="s">${V.snaps.length > 1 ? esc(V.snapOf(r.mill_id)?.name || '') + ' · ' : ''}<span class="nw">${dateShort(M.dayKey(r.created_at))}, <span class="${r.days > 14 ? 'neg' : ''}">${t('daysAgo')(r.days)}</span></span>${pend(r)}</div></div><div class="r">${rp(total)}<small>${kgs(Number(r.net_kg ?? r.kg))}</small></div>${waBtn(kind, r)}${printBtn(kind, r)}${can ? `<button class="swap" data-pay="${table}:${r.id}">${t('payBtn')}</button>` : ''}</div>`;
+    return `<div class="row"><div class="main"><div class="t" style="font-size:16px">${esc(names.get(kind === 'buy' ? r.farmer_id : r.buyer_id) || '–')}</div><div class="s">${V.snaps.length > 1 ? esc(V.snapOf(r.mill_id)?.name || '') + ' · ' : ''}<span class="nw">${dateShort(M.dayKey(r.created_at))}, <span class="${r.days > 14 ? 'neg' : ''}">${t('daysAgo')(r.days)}</span></span>${pend(r)}</div></div><div class="r">${rp(total)}<small>${kgs(Number(r.net_kg ?? r.kg))}</small></div>${kind === 'buy' ? photoBtn(r) : ''}${waBtn(kind, r)}${printBtn(kind, r)}${can ? (kind === 'buy' && !V.owner && M.needsPayOk(r, V.limit) ? `<span class="tag">${t('payNeedsOk')}</span>` : `<button class="swap" data-pay="${table}:${r.id}">${t('payBtn')}</button>`) : ''}</div>`;
   }).join('') + (list.rows.length > shown.length ? `<p class="lab" style="padding:10px 0">${t('hMore')(list.rows.length - shown.length)}</p>` : '');
 }
 function moneyBody(web) {
@@ -522,7 +541,7 @@ function historyBody() {
   const periods = [['week', t('pWeek')], ['month', t('pMonth')], ['lastMonth', t('pLastMonth')], ['30', t('p30')], ['90', t('p90')]];
   const money = (r) => M.can(V.roles(r.mill_id), 'money') || k === 'buys';
   const row = (r) => {
-    if (k === 'buys') return `<div class="row"><div class="main"><div class="t" style="font-size:16px">${esc(r.who || '–')}</div><div class="s">${dateShort(r.day)} ${M.clock(r.created_at)}${r.mill ? ' · ' + esc(r.mill) : ''} · ${fmt(r.net_kg)} kg · ${pct(r.moisture_pct)}${pend(r)}</div></div><div class="r">${rp(r.total)}<small class="${r.paid ? 'pos' : ''}">${rp(r.price_per_kg)}/kg · ${r.paid ? t('paidL') : t('unpaidL')}</small></div>${waBtn('buy', r)}${printBtn('buy', r)}</div>`;
+    if (k === 'buys') return `<div class="row"><div class="main"><div class="t" style="font-size:16px">${esc(r.who || '–')}</div><div class="s">${dateShort(r.day)} ${M.clock(r.created_at)}${r.mill ? ' · ' + esc(r.mill) : ''} · ${fmt(r.net_kg)} kg · ${pct(r.moisture_pct)}${pend(r)}</div></div><div class="r">${rp(r.total)}<small class="${r.paid ? 'pos' : ''}">${rp(r.price_per_kg)}/kg · ${r.paid ? t('paidL') : t('unpaidL')}</small></div>${photoBtn(r)}${waBtn('buy', r)}${printBtn('buy', r)}</div>`;
     if (k === 'runs') return `<div class="row"><div class="main"><div class="t" style="font-size:16px">${fmt(r.rice_kg)} kg ${items.rice.toLowerCase()}</div><div class="s">${dateShort(r.day)} ${M.clock(r.created_at)}${r.mill ? ' · ' + esc(r.mill) : ''}${r.who ? ' · ' + esc(r.who) : ''} · ${fmt(r.paddy_kg)} kg ${items.paddy.toLowerCase()}${pend(r)}</div></div><div class="r">${pct(r.yield)}<small>${t('yield')}</small></div></div>`;
     return `<div class="row"><div class="main"><div class="t" style="font-size:16px">${esc(r.who || '–')}</div><div class="s">${dateShort(r.day)} ${M.clock(r.created_at)}${r.mill ? ' · ' + esc(r.mill) : ''} · ${fmt(r.kg)} kg ${items[r.item || 'rice'].toLowerCase()}${pend(r)}</div></div><div class="r">${money(r) ? rp(r.total) : ''}<small class="${r.paid ? 'pos' : ''}">${rp(r.price_per_kg)}/kg · ${r.paid ? t('paidL') : t('unpaidL')}</small></div>${waBtn('sell', r)}${printBtn('sell', r)}</div>`;
   };
@@ -760,24 +779,168 @@ ${V.snaps.length > 1 ? `<div class="seg" role="group" style="margin-top:18px">${
 ${sliders('pc')}
 <div class="duo" style="border-top:0"><div><span class="lab">${t('be')}</span><b id="pc-be">${rp(o.b)}</b></div><div><span class="lab">${t('month')}</span><b id="pc-mo" class="${o.month >= 0 ? 'pos' : 'neg'}">${jt(o.month)}</b></div></div><div style="height:24px"></div>`;
 }
+// ------------------------------------------------------------ oversight: approvals, cash, warning signs, changes
+
+const who = (uid) => (uid && V.names.get(uid)) || t('someone');
+const when = (ts) => `${dateShort(M.dayKey(ts))} ${M.clock(ts)}`;
+const farmerName = (id) => S.data.farmers.find((f) => f.id === id)?.name || '–';
+/** Names for a warning sign, for its text. */
+function sigNames(g) {
+  return { who: who(g.by), millName: V.snapOf(g.mill)?.name || '', farmer: g.farmerId ? farmerName(g.farmerId) : '', itemName: g.item ? (t('items')[g.item] || g.item).toLowerCase() : '' };
+}
+const photoBtn = (r) => (r.photo || r._photo ? `<button class="wa" data-photo="${esc(r.photo || '')}" data-photoid="${esc(r.id)}" aria-label="${t('photoBtn')}">${I.camera}</button>` : '');
+
+function okBody(web) {
+  const part = (title, html) => (web ? wsec(title) + html : sec(title) + html);
+  const ok = V.ok, owner = V.owner;
+  const top = `<div class="duo owed"><div><span class="lab">${t('okWaiting')}</span><b class="${ok.count ? 'wrn' : ''}">${ok.count}</b><small class="lab">${owner ? t('okForYou') : t('okWaitOwner')}</small></div><div><span class="lab">${t('okLimit')}</span><b>${V.limit ? jt(V.limit) : t('okLimitOff')}</b><small class="lab">${V.limit ? rp(V.limit) : t('okLimitOffS')}</small></div></div>`;
+  const acts = (table, r) => (owner ? `<div class="acts" style="display:flex;gap:10px;margin-top:10px"><button class="pill k sm" data-okyes="${table}:${r.id}">${I.ok}${table === 'pay' ? t('okPayYes') : t('okYes')}</button>${table === 'pay' ? '' : `<button class="pill o sm" data-okno="${table}:${r.id}">${t('okNo')}</button>`}</div>` : `<div class="s" style="margin-top:4px">${t('okWaitOwner')}</div>`);
+  const item = (title, sub, amt, table, r, extra = '') => `<div class="row okr" style="align-items:flex-start"><div class="main"><div class="t" style="font-size:16px">${title}</div><div class="s" style="display:block">${sub}</div>${acts(table, r)}</div><div class="r">${amt}</div>${extra}</div>`;
+  const adv = ok.adv.map((r) => item(esc(farmerName(r.farmer_id)), `${t('advGiven')} · ${t('okAsked')(esc(who(r.created_by)), when(r.created_at))}${r.note ? ' · ' + esc(r.note) : ''}`, rp(Number(r.amount_rp)), 'advances', r)).join('');
+  const exp = ok.exp.map((r) => item(t('expKinds')[r.kind] || esc(r.kind), `${millName(r.mill_id)}${t('okAsked')(esc(who(r.created_by)), when(r.created_at))}${r.note ? ' · ' + esc(r.note) : ''}`, rp(Number(r.amount_rp)), 'expenses', r)).join('');
+  const pay = ok.pay.map((r) => item(esc(farmerName(r.farmer_id)), `${millName(r.mill_id)}${fmt(Number(r.net_kg))} kg · ${rp(r.price_per_kg)}/kg · ${t('okBought')(esc(who(r.created_by)), when(r.created_at))}`, rp(Number(r.total_rp) - Number(r.advance_rp || 0)), 'pay', r, photoBtn(r))).join('');
+  const lists = ok.count ? (adv ? part(t('okAdv'), adv) : '') + (exp ? part(t('okExp'), exp) : '') + (pay ? part(t('okPay'), pay) : '') : `<p class="lab" style="padding:18px 0">${t('okNone')}</p>`;
+  const rules = owner ? part(t('okRulesT'), `<form class="set" data-form="rules" style="border:0;padding-top:0"><label class="fld"><span>${t('okLimitL')}</span><input name="limit" type="number" inputmode="numeric" step="1" min="1" max="100000000000" value="${esc(V.limit ?? '')}" placeholder="${t('okLimitOff')}"></label><p class="lab">${t('okLimitHint')}</p><button class="pill k" type="submit">${t('saveSet')}</button></form>
+${V.mills.map((m) => `<div class="row"><div class="main"><div class="t" style="font-size:16px">${t('photoRule')}</div><div class="s">${esc(m.name)} · ${m.need_photo ? t('photoOn') : t('photoOff')}</div></div><button class="sw" role="switch" aria-checked="${!!m.need_photo}" aria-label="${t('photoRule')}: ${esc(m.name)}" data-photorule="${m.id}"></button></div>`).join('')}`) : '';
+  return top + lists + rules;
+}
+
+function cashBody(web) {
+  const part = (title, html) => (web ? wsec(title) + html : sec(title) + html);
+  const at = canAt('cashCount');
+  const last = new Map();
+  for (const c of V.cash) if (!last.has(c.mill_id)) last.set(c.mill_id, c);
+  const lastAll = [...last.values()];
+  const short = lastAll.filter((c) => c.diff != null && c.diff < -10000).reduce((a, c) => a - c.diff, 0);
+  const diffTxt = (c) => (c.diff == null ? t('cashFirst') : Math.abs(c.diff) <= 10000 ? (c.diff === 0 ? t('cashExact') : t('cashNear')(rp(c.diff))) : c.diff < 0 ? t('cashShortL')(rp(-c.diff)) : t('cashOverL')(rp(c.diff)));
+  const diffCls = (c) => (c.diff == null || Math.abs(c.diff) <= 10000 ? '' : c.diff < 0 ? 'neg' : 'wrn');
+  const top = `<div class="duo owed"><div><span class="lab">${t('cashLast')}</span><b>${lastAll.length ? jt(lastAll.reduce((a, c) => a + Number(c.counted_rp), 0)) : '–'}</b><small class="lab">${lastAll.length ? when(lastAll.reduce((a, c) => (c.created_at > a ? c.created_at : a), '')) : t('cashNone')}</small></div><div><span class="lab">${t('cashShortT')}</span><b class="${short ? 'neg' : ''}">${short ? jt(short) : 'Rp0'}</b><small class="lab">${t('cashShortS')}</small></div></div>`;
+  const form = at.length ? part(t('cashCountT'), `<form class="set" data-form="cash" style="border:0;padding-top:0">${millSel(at)}${fieldB('counted_rp', t('cashCountL'), 'required min="0" max="1000000000000"', 'number')}${fieldB('note', t('note'), 'maxlength="200"')}<p class="lab">${t('cashHint')}</p><button class="pill k" type="submit">${t('cashSave')}</button></form>`) : '';
+  const parts = (c) => (c.parts ? `<details class="parts"><summary>${t('partsT')}</summary>${Object.entries(t('cashParts')).map(([k, l]) => `<div><span>${l}</span><b>${['paddy', 'expenses', 'advances'].includes(k) ? '−' : k === 'opening' ? '' : '+'}${rp(Number(c.parts[k] || 0))}</b></div>`).join('')}<div class="sum"><span>${t('cashShouldL')}</span><b>${rp(Number(c.expected_rp))}</b></div></details>` : '');
+  const rows = V.cash.slice(0, 60).map((c) => `<div class="row cw" style="align-items:flex-start"><div class="main"><div class="t" style="font-size:16px">${rp(Number(c.counted_rp))}</div><div class="s" style="display:block">${millName(c.mill_id)}${when(c.created_at)} · ${esc(who(c.created_by))}${c.note ? ' · ' + esc(c.note) : ''}${pend(c)}</div></div><div class="r"><span class="${diffCls(c)}">${diffTxt(c)}</span>${c.expected_rp != null ? `<small>${t('cashShould')(rp(Number(c.expected_rp)))}</small>` : ''}</div>${V.owner && !c._pending ? `<button class="gx" data-hide="cash_counts:${c.id}" aria-label="${t('hideRow')}">${I.x}</button>` : ''}${parts(c)}</div>`).join('');
+  return top + form + part(t('cashAll'), rows || `<p class="lab" style="padding:14px 0">${t('cashNone')}</p>`);
+}
+
+function sigBody(web) {
+  const part = (title, html) => (web ? wsec(title) + html : sec(title) + html);
+  const list = V.sig.map((g) => ({ ...g, ...sigNames(g) }));
+  const open = list.filter((g) => !S.dismissed.has(g.id)), seen = list.filter((g) => S.dismissed.has(g.id));
+  const bad = open.filter((g) => g.level === 'bad').length;
+  const top = `<div class="duo owed"><div><span class="lab">${t('sigOpen')}</span><b class="${bad ? 'neg' : open.length ? 'wrn' : ''}">${open.length}</b><small class="lab">${t('sigWeek')}</small></div><div><span class="lab">${t('sigChecked')}</span><b>${seen.length}</b><small class="lab">${t('sigCheckedS')}</small></div></div><p class="lab" style="margin:12px 0 0">${t('sigHint')}</p>`;
+  const row = (g, k) => {
+    const [h, p] = t('sig')[g.kind](g, F);
+    const photo = g.kind === 'twice' || g.kind === 'priceHigh' ? photoBtn(S.data.buys.find((b) => b.id === g.id.split(':')[1]) || {}) : '';
+    return `<div class="row reveal" style="animation-delay:${Math.min(k, 8) * 0.05}s;align-items:flex-start"><span class="dot" style="margin-top:9px;color:var(--${g.level})"></span><div class="main"><div class="t">${esc(h)}</div><div class="s" style="display:block">${esc(p)} <span class="nw">${when(g.at)}</span></div>${S.dismissed.has(g.id) ? '' : `<div class="acts" style="display:flex;gap:18px;margin-top:8px"><button class="swap" data-done="${esc(g.id)}">${t('sigDone')}</button></div>`}</div>${photo}</div>`;
+  };
+  return top + part(t('sigOpenL'), open.length ? open.map(row).join('') : `<p class="lab" style="padding:14px 0">${t('sigNone')}</p>`) + (seen.length ? part(t('sigSeenL'), seen.slice(0, 20).map(row).join('')) : '');
+}
+
+/** One line of the change list, in words. */
+function logLine(a) {
+  const ch = a.changed || [];
+  const k = a.action === 'DELETE' ? 'DELETE' : ['deleted_at', 'pay_ok_at', 'approved_at', 'paid', 'closed_at', 'done_at', 'last_service_on'].find((x) => ch.includes(x)) || 'other';
+  const thing = t('logThing')[a.table_name] || a.table_name;
+  const f = a.fields || {};
+  const amt = f.amount_rp ?? (f.total_rp != null ? Number(f.total_rp) - Number(f.advance_rp || 0) : null) ?? f.counted_rp;
+  const what = f.gross_kg != null ? `${fmt(Number(f.gross_kg))} kg` : f.kg != null ? `${fmt(Number(f.kg))} kg` : f.rice_kg != null ? `${fmt(Number(f.rice_kg))} kg` : f.name ? esc(f.name) : f.plate ? esc(f.plate) : f.email ? esc(f.email) : '';
+  const extra = k === 'other' && ch.length ? ` (${ch.map((c) => t('logField')[c] || esc(c)).join(', ')})` : '';
+  return { k, text: `<b>${esc(a.email ? a.email.split('@')[0] : t('someone'))}</b> ${t('logVerb')[k]} ${thing}${what ? ' ' + what : ''}${extra}`, amt, bad: k === 'deleted_at' || k === 'DELETE' };
+}
+function logBody(web) {
+  const rows = S.data.activity || [];
+  const people = [...new Map(rows.filter((a) => a.user_id).map((a) => [a.user_id, a.email])).entries()];
+  const shown = rows.filter((a) => !S.logWho || a.user_id === S.logWho).slice(0, 200);
+  const hides = rows.filter((a) => (a.changed || []).includes('deleted_at')).length;
+  const top = `<div class="duo owed"><div><span class="lab">${t('logN')}</span><b>${rows.length}</b><small class="lab">${t('log30')}</small></div><div><span class="lab">${t('logHides')}</span><b class="${hides ? 'wrn' : ''}">${hides}</b><small class="lab">${t('log30')}</small></div></div><p class="lab" style="margin:12px 0 0">${t('logHint')}</p>`;
+  const pick = people.length > 1 ? `<label class="fld" style="margin-top:14px"><span>${t('logWhoL')}</span><select data-logwho><option value="">${t('logAll')}</option>${people.map(([id, e]) => `<option value="${esc(id)}" ${S.logWho === id ? 'selected' : ''}>${esc(e || t('someone'))}</option>`).join('')}</select></label>` : '';
+  let lastDay = '';
+  const list = shown.map((a) => {
+    const l = logLine(a), day = M.dayKey(a.at);
+    const head = day !== lastDay ? `<div class="lday">${dateLong(day)}</div>` : '';
+    lastDay = day;
+    return `${head}<div class="row log"><span class="dot ${l.bad ? 'neg' : ''}" style="color:${l.bad ? 'var(--bad)' : 'var(--ink3)'}"></span><div class="main"><div class="s" style="display:block;color:var(--ink);font-size:15px">${l.text}</div><div class="s">${M.clock(a.at)}${a.fields?.mill_id && V.snaps.length > 1 ? ' · ' + esc(V.snapOf(a.fields.mill_id)?.name || '') : ''}</div></div>${l.amt != null ? `<div class="r" style="font-size:15px">${rp(Number(l.amt))}</div>` : ''}</div>`;
+  }).join('');
+  return top + pick + (web ? wsec(t('logList')) : sec(t('logList'))) + (list || `<p class="lab" style="padding:14px 0">${t('logNone')}</p>`);
+}
+
+function watchBody(web) {
+  const tabs = V.watch;
+  if (!tabs.length) return `<p class="lab">${t('noPermission')}</p>`;
+  if (!tabs.includes(S.watch)) S.watch = tabs[0];
+  const badge = (k) => (k === 'ok' && V.ok.count ? `<span class="nb">${V.ok.count}</span>` : k === 'sig' && V.sig.filter((g) => !S.dismissed.has(g.id)).length ? `<span class="nb">${V.sig.filter((g) => !S.dismissed.has(g.id)).length}</span>` : '');
+  const seg = tabs.length > 1 ? `<div class="seg segx" role="group" style="margin:16px 0 6px">${tabs.map((k) => `<button data-watch="${k}" aria-pressed="${S.watch === k}">${t('watchTabs')[k]}${badge(k)}</button>`).join('')}</div>` : '';
+  const body = { ok: okBody, cash: cashBody, sig: sigBody, log: logBody }[S.watch](web);
+  return seg + `<div class="wbody">${body}</div>`;
+}
+function pWatch() {
+  $('p-watch').innerHTML = `<div class="ptop dhd"><button class="back" data-back aria-label="${isId() ? 'Kembali' : 'Back'}">${I.back}</button></div><h1 class="ttl">${t('watchT')}</h1><p class="lab" style="font-size:16px">${t('watchS')}</p>${watchBody(false)}<div style="height:24px"></div>`;
+  anim($('p-watch'));
+}
+function wWatch() { $('wm').innerHTML = `${wBar(t('watchT'))}<div class="wh"><div><h1>${t('watchT')}</h1><p>${t('watchS')}</p></div></div><div style="max-width:860px">${watchBody(true)}</div>`; anim($('wm')); }
+
+/** A scale photo, full screen. */
+async function showPhoto(path, id) {
+  const lb = document.createElement('div');
+  lb.className = 'lb';
+  lb.setAttribute('role', 'dialog');
+  lb.setAttribute('aria-modal', 'true');
+  lb.setAttribute('aria-label', t('photoBtn'));
+  const r = S.data.buys.find((b) => b.id === id) || (S.data.owedBuys || []).find((b) => b.id === id);
+  lb.innerHTML = `<div class="lbin"><div class="lbt"><span>${r ? esc(farmerName(r.farmer_id)) + ' · ' + fmt(Number(r.gross_kg)) + ' kg · ' + when(r.created_at) : t('photoBtn')}</span><button data-lbclose aria-label="${t('close')}">${I.x}</button></div><div class="lbimg"><span class="lab">${t('loading')}</span></div><p class="lab">${r ? t('photoBy')(esc(who(r.created_by))) : ''}</p></div>`;
+  document.body.appendChild(lb);
+  requestAnimationFrame(() => lb.classList.add('on'));
+  const box = lb.querySelector('.lbimg');
+  try {
+    const src = r?._photo || (path ? await db.photoUrl(path) : null);
+    if (!src) throw new Error('none');
+    const img = new Image();
+    img.alt = t('photoBtn');
+    img.onload = () => { box.innerHTML = ''; box.appendChild(img); };
+    img.onerror = () => { box.innerHTML = `<span class="lab">${t('photoErr')}</span>`; };
+    img.src = src;
+  } catch (e) { box.innerHTML = `<span class="lab">${db.isNetErr(e) ? t('needSignal') : t('photoErr')}</span>`; }
+}
+function closePhoto() { document.querySelectorAll('.lb').forEach((x) => { x.classList.remove('on'); setTimeout(() => x.remove(), 250); }); }
+
+/** A photo from the camera, made small enough to send on a weak signal (under 350 KB). */
+async function shrinkPhoto(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    let side = 1280, q = 0.72, out = '';
+    for (let tries = 0; tries < 6; tries++) {
+      const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * k));
+      c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      out = c.toDataURL('image/jpeg', q);
+      if (out.length * 0.75 < 350000) return out;
+      side = Math.round(side * 0.8); q = Math.max(0.45, q - 0.08);
+    }
+    return out;
+  } finally { URL.revokeObjectURL(url); }
+}
+
 function pAlerts() {
   $('p-alerts').innerHTML = `<div class="ptop"><span class="d">${dateLong(V.day)}</span></div><h1 class="ttl">${t('aTitle')}</h1><p class="lab" style="font-size:16px;margin-bottom:8px">${t('aSub')}</p>${alertRows()}`;
 }
 function pMore() {
   const link = (v, icon, title, sub) => `<button class="row" data-go="${v}"><span style="color:var(--ink)">${icon}</span><div class="main"><div class="t">${title}</div><div class="s">${sub}</div></div>${I.chev}</button>`;
   $('p-more').innerHTML = `<div class="ptop"><span class="d">${esc(S.email)}</span></div><h1 class="ttl">${t('settings')}</h1>${pendingBar()}
-${V.money ? link('money', I.wallet, t('moneyT'), t('moneyS')) : ''}${V.books.length ? link('books', I.book, t('booksT'), t('booksS')) : ''}${V.canSee('history') ? link('history', I.list, t('historyT'), t('historyS')) : ''}${V.canSee('report') ? `<div style="margin:14px 0 4px">${reportBtn()}</div>` : ''}${settingsBody()}`;
+${V.watch.length ? link('watch', I.shield, t('watchT') + (V.owner && V.ok.count ? ` <span class="nb">${V.ok.count}</span>` : ''), t('watchS')) : ''}${V.money ? link('money', I.wallet, t('moneyT'), t('moneyS')) : ''}${V.books.length ? link('books', I.book, t('booksT'), t('booksS')) : ''}${V.canSee('history') ? link('history', I.list, t('historyT'), t('historyS')) : ''}${V.canSee('report') ? `<div style="margin:14px 0 4px">${reportBtn()}</div>` : ''}${settingsBody()}`;
   if (!S.mfa) loadMfa();
 }
 function pNav() {
   const tabs = [['home', I.home, t('nHome')], ...(V.money ? [['margin', I.coin, t('nMargin')]] : []), ['add'], ['alerts', I.bell, t('nAlerts')], ['more', I.more, t('nMore')]];
-  $('pnav').innerHTML = tabs.map((n) => (n[0] === 'add' ? (addKinds().length ? `<button class="add" data-add aria-label="${t('add')}">${I.plus}</button>` : '') : `<button data-tab="${n[0]}" ${S.pv === n[0] || (S.pv === 'mill' && n[0] === 'home') || ((S.pv === 'money' || S.pv === 'history' || S.pv === 'books') && n[0] === S.back) ? 'aria-current="page"' : ''}>${n[1]}${n[0] === 'alerts' && V.alerts.length ? `<span class="n">${V.alerts.length}</span>` : ''}<span>${n[2]}</span></button>`)).join('');
+  $('pnav').innerHTML = tabs.map((n) => (n[0] === 'add' ? (addKinds().length ? `<button class="add" data-add aria-label="${t('add')}">${I.plus}</button>` : '') : `<button data-tab="${n[0]}" ${S.pv === n[0] || (S.pv === 'mill' && n[0] === 'home') || ((S.pv === 'money' || S.pv === 'history' || S.pv === 'books' || S.pv === 'watch') && n[0] === S.back) ? 'aria-current="page"' : ''}>${n[1]}${n[0] === 'alerts' && V.alerts.length ? `<span class="n">${V.alerts.length}</span>` : ''}<span>${n[2]}</span></button>`)).join('');
 }
-const PR = { home: pHome, mill: pMill, margin: pMargin, alerts: pAlerts, more: pMore, money: pMoney, history: pHistory, books: pBooks };
+const PR = { home: pHome, mill: pMill, margin: pMargin, alerts: pAlerts, more: pMore, money: pMoney, history: pHistory, books: pBooks, watch: pWatch };
 function pShow(v, how = 'in-tab') {
   if ((v === 'margin' || v === 'money') && !V.money) v = 'home';
   if (v === 'books' && !V.books.length) v = 'home';
-  const sub = (x) => x === 'money' || x === 'history' || x === 'books';
+  if (v === 'watch' && !V.watch.length) v = 'home';
+  const sub = (x) => x === 'money' || x === 'history' || x === 'books' || x === 'watch';
   if (sub(v) && S.pv !== v && !sub(S.pv)) S.back = S.pv === 'more' ? 'more' : 'home';
   S.pv = v;
   document.querySelectorAll('.pv').forEach((e) => {
@@ -810,7 +973,7 @@ function carSetup() {
 // ------------------------------------------------------------ web
 
 function wSide() {
-  const nv = [['overview', I.grid, t('overview'), 'O'], ...(V.money ? [['margin', I.coin, t('nMargin'), 'U'], ['money', I.wallet, t('moneyT'), 'B']] : []), ...(V.books.length ? [['books', I.book, t('booksT'), 'K']] : []), ['history', I.list, t('historyT'), 'R'], ['alerts', I.bell, t('nAlerts'), ''], ['more', I.more, t('settings'), '']];
+  const nv = [['overview', I.grid, t('overview'), 'O'], ...(V.money ? [['margin', I.coin, t('nMargin'), 'U'], ['money', I.wallet, t('moneyT'), 'B']] : []), ...(V.books.length ? [['books', I.book, t('booksT'), 'K']] : []), ...(V.watch.length ? [['watch', I.shield, t('watchT'), 'P']] : []), ['history', I.list, t('historyT'), 'R'], ['alerts', I.bell, t('nAlerts'), ''], ['more', I.more, t('settings'), '']];
   $('wside').innerHTML = `<div class="brand">${I.mill}Giling</div>
 ${S.orgs.length ? `<div class="lab" style="padding:0 10px 10px">${esc(S.orgs.find((o) => o.id === S.orgId)?.name || '')}</div>` : ''}
 ${nv.map((n) => `<button class="nv" data-wv="${n[0]}" ${S.wv === n[0] ? 'aria-current="page"' : ''}>${n[1]}${n[2]}${n[0] === 'alerts' && V.alerts.length ? `<span class="c">${V.alerts.length}</span>` : n[3] ? `<span class="k">${n[3]}</span>` : ''}</button>`).join('')}
@@ -868,9 +1031,10 @@ ${V.snaps.length > 1 ? `<div class="seg" role="group">${V.snaps.map((s) => `<but
 }
 function wAlerts() { $('wm').innerHTML = `${wBar(t('aTitle'))}<div class="wh"><div><h1>${t('aTitle')}</h1><p>${t('aSub')}</p></div></div><div class="alist" style="max-width:760px;border-top:1px solid var(--ink)">${alertRows()}</div>`; }
 function wMore() { $('wm').innerHTML = `${wBar(t('settings'))}<div class="wh"><div><h1>${t('settings')}</h1><p>${esc(S.email)}</p></div></div>${pendingBar()}<div style="max-width:640px">${settingsBody()}</div>`; if (!S.mfa) loadMfa(); }
-const WR = { overview: wOverview, mill: wMill, margin: wMargin, alerts: wAlerts, more: wMore, money: wMoney, history: wHistory, books: wBooks };
+const WR = { overview: wOverview, mill: wMill, margin: wMargin, alerts: wAlerts, more: wMore, money: wMoney, history: wHistory, books: wBooks, watch: wWatch };
 function wShow(v) {
   if ((v === 'margin' || v === 'money') && !V.money) v = 'overview';
+  if ((v === 'books' && !V.books.length) || (v === 'watch' && !V.watch.length)) v = 'overview';
   S.wv = v;
   const w = $('wm');
   w.classList.remove('reveal');
@@ -955,6 +1119,8 @@ async function mfaStart() {
   document.querySelectorAll('[data-mfa]').forEach((e) => { e.innerHTML = mfaBlock(); });
 }
 
+/** Until the server answers: an amount above the limit, from someone other than the owner, waits for the owner. */
+const waitsFor = (amt) => (V.limit && !V.owner && amt > V.limit ? { approved_at: null } : {});
 async function onForm(f) {
   const kind = f.dataset.form, v = Object.fromEntries(new FormData(f).entries());
   const num = (x) => (x === '' || x == null ? null : Number(x));
@@ -982,7 +1148,7 @@ async function onForm(f) {
     } else if (kind === 'expense') {
       if (!(num(v.amount_rp) > 0)) throw { code: 'P0001', message: t('mustPos') };
       if (v.spent_on > today()) throw { code: 'P0001', message: t('noFuture') };
-      db.queue(S.orgId, 'expenses', { mill_id: v.mill_id, kind: v.kind, amount_rp: Math.round(num(v.amount_rp)), spent_on: v.spent_on, note: v.note.trim() || null });
+      db.queue(S.orgId, 'expenses', { mill_id: v.mill_id, kind: v.kind, amount_rp: Math.round(num(v.amount_rp)), spent_on: v.spent_on, note: v.note.trim() || null }, waitsFor(num(v.amount_rp)));
       await sendOutbox();
     } else if (kind === 'advance') {
       if (!(num(v.amount_rp) > 0)) throw { code: 'P0001', message: t('mustPos') };
@@ -991,7 +1157,8 @@ async function onForm(f) {
       if (!name) throw { code: 'P0001', message: t('nameNeeded') };
       const found = S.data.farmers.find((f) => f.name.toLowerCase() === name.toLowerCase());
       const fid = found ? found.id : db.queue(S.orgId, 'farmers', { org_id: S.orgId, name });
-      db.queue(S.orgId, 'advances', { org_id: S.orgId, farmer_id: fid, mill_id: v.mill_id || null, kind: 'give', amount_rp: Math.round(num(v.amount_rp)), given_on: v.given_on, note: v.note.trim() || null });
+      db.queue(S.orgId, 'advances', { org_id: S.orgId, farmer_id: fid, mill_id: v.mill_id || null, kind: 'give', amount_rp: Math.round(num(v.amount_rp)), given_on: v.given_on, note: v.note.trim() || null }, waitsFor(num(v.amount_rp)));
+      if (V.limit && !V.owner && num(v.amount_rp) > V.limit) toast(t('okSent'));
       await sendOutbox();
     } else if (kind === 'order') {
       if (!(num(v.kg) > 0)) throw { code: 'P0001', message: t('mustPos') };
@@ -1000,6 +1167,20 @@ async function onForm(f) {
       const found = (S.data.buyers || []).find((b) => b.name.toLowerCase() === name.toLowerCase());
       const bid = found ? found.id : db.queue(S.orgId, 'buyers', { org_id: S.orgId, name });
       db.queue(S.orgId, 'orders', { mill_id: v.mill_id, buyer_id: bid, item: v.item, kg: num(v.kg), price_per_kg: v.price_per_kg ? Math.round(num(v.price_per_kg)) : null, due_on: v.due_on || null, note: v.note.trim() || null });
+      await sendOutbox();
+    } else if (kind === 'rules') {
+      const lim = v.limit === '' ? null : Math.round(Number(v.limit));
+      if (lim != null && !(lim > 0)) throw { code: 'P0001', message: t('mustPos') };
+      await db.update('organizations', { id: S.orgId }, { approve_over_rp: lim });
+      const o = S.orgs.find((x) => x.id === S.orgId);
+      if (o) o.approve_over_rp = lim;
+      Vkey = null;
+    } else if (kind === 'cash') {
+      const amt = Math.round(Number(v.counted_rp));
+      if (!(amt >= 0) || v.counted_rp === '') throw { code: 'P0001', message: t('badValue') };
+      db.queue(S.orgId, 'cash_counts', { mill_id: v.mill_id, counted_rp: amt, note: v.note.trim() || null }, { created_by: S.session?.user?.id || null });
+      dirty.clear();
+      document.activeElement?.blur?.();
       await sendOutbox();
     } else if (kind === 'member') {
       await db.insert('memberships', { org_id: S.orgId, email: v.email.trim().toLowerCase(), role: v.role, mill_id: v.role === 'owner' ? null : v.mill_id || null });
@@ -1091,7 +1272,7 @@ function startFlow(kind, extra = {}) {
   Object.assign(Fx, {
     kind, step: 1, mill: millId, who: null, whoName: '', item: 'rice', gate: null, plate: '', a: '', b: '',
     c: kind === 'buy' ? String(lastPrice(S.data.buys) || Math.round(s?.terms.paddy || 7500)) : kind === 'sell' ? String(lastPrice(S.data.sales.filter((r) => (r.item || 'rice') === 'rice')) || Math.round(s?.terms.sell || 12900)) : '',
-    extra: { deduction: '', broken: '', bran: '', husk: '', head: '', advance: null }, err: '', phone: '', order: undefined,
+    extra: { deduction: '', broken: '', bran: '', husk: '', head: '', advance: null }, err: '', phone: '', order: undefined, photo: '', photoBusy: false,
     ...extra,
   });
   if (kind === 'sell') Fx.b = Fx.c;
@@ -1105,6 +1286,12 @@ function peoplePicker(list, kind) {
   return `<label class="fld"><span>${t('typeName')}</span><input data-who-input value="${esc(Fx.whoName)}" autocomplete="off" maxlength="80"></label>
 <div style="margin:4px 0 14px">${kind === 'mill' ? `<button class="choice" data-fw="" aria-pressed="${!Fx.who && !Fx.whoName}"><span class="rad"></span><span style="flex:1">${t('mixed')}</span></button>` : ''}${shown.map((p) => `<button class="choice" data-fw="${p.id}" aria-pressed="${Fx.who === p.id}"><span class="rad"></span><span style="flex:1">${esc(p.name)}${p.village ? `<small>${esc(p.village)}</small>` : ''}</span></button>`).join('')}${q && !exact ? `<button class="choice" data-fwnew aria-pressed="${!Fx.who && !!Fx.whoName}"><span class="rad"></span><span style="flex:1">${esc(Fx.whoName.trim())}<small>${t('newPerson')}</small></span></button>` : ''}</div>
 ${q && !exact && kind !== 'mill' ? `<label class="fld sm"><span>${t('phoneL')} <i>(${t('optional')})</i></span><input data-phone value="${esc(Fx.phone)}" inputmode="tel" autocomplete="off" maxlength="20"><small class="lab" style="display:block;margin-top:4px">${t('phoneHint')}</small></label>` : ''}`;
+}
+/** The scale photo on the last step of a purchase: required when the mill asks for it. */
+function photoPick(s) {
+  const need = !!V.mills.find((m) => m.id === s.id)?.need_photo;
+  const label = Fx.photoBusy ? t('loading') : Fx.photo ? t('photoAgain') : t('photoTake');
+  return `<div class="pp ${Fx.photo ? 'has' : ''}">${Fx.photo ? `<img src="${Fx.photo}" alt="${t('photoBtn')}">` : ''}<label class="pill ${Fx.photo ? 'o' : need ? 'k' : 'o'}" style="width:100%">${I.camera}${label}${need && !Fx.photo ? ` <span class="lab" style="color:inherit;opacity:.7">· ${t('photoMust')}</span>` : ''}<input data-photoin type="file" accept="image/*" capture="environment" hidden></label></div>`;
 }
 function flow() {
   const k = Fx.kind, n = Fx.step, of = FL[k], s = V.snapOf(Fx.mill), e = sh();
@@ -1143,7 +1330,7 @@ ${k === 'sell' ? `<h2>${t('whatItem')}</h2><div class="seg" role="group" style="
     if (k === 'buy') {
       const w = num(Fx.a), ded = num(Fx.extra.deduction), pr = num(Fx.c), tot = Math.round((w - ded) * pr);
       const left = Fx.who ? V.advLeft.get(Fx.who)?.left || 0 : 0, take = advTake(left, tot);
-      h += `${row(t('farmer'), who)}${row(t('weightL'), fmt(w) + ' kg')}${ded ? row(t('deduction'), '−' + fmt(ded) + ' kg') : ''}${row(isId() ? 'Kadar air' : 'Moisture', Fx.b + '%')}${row(t('price'), rp(pr) + ' / kg')}<div><span>${t('total')}</span><b class="tot">${rp(tot)}</b></div>${left > 0 ? `${row(t('advLeftL'), rp(left))}${row(t('advTake'), '−' + rp(take))}<div><span>${t('toPay')}</span><b class="tot">${rp(tot - take)}</b></div>` : ''}</div>${inp('deduction', t('deduction'))}${left > 0 ? `<label class="fld sm"><span>${t('advTake')} (Rp)</span><input data-extra="advance" value="${esc(Fx.extra.advance ?? String(take))}" inputmode="numeric" autocomplete="off"></label>` : ''}`;
+      h += `${row(t('farmer'), who)}${row(t('weightL'), fmt(w) + ' kg')}${ded ? row(t('deduction'), '−' + fmt(ded) + ' kg') : ''}${row(isId() ? 'Kadar air' : 'Moisture', Fx.b + '%')}${row(t('price'), rp(pr) + ' / kg')}<div><span>${t('total')}</span><b class="tot">${rp(tot)}</b></div>${left > 0 ? `${row(t('advLeftL'), rp(left))}${row(t('advTake'), '−' + rp(take))}<div><span>${t('toPay')}</span><b class="tot">${rp(tot - take)}</b></div>` : ''}</div>${inp('deduction', t('deduction'))}${left > 0 ? `<label class="fld sm"><span>${t('advTake')} (Rp)</span><input data-extra="advance" value="${esc(Fx.extra.advance ?? String(take))}" inputmode="numeric" autocomplete="off"></label>` : ''}${photoPick(s)}`;
     } else if (k === 'mill') {
       const pa = num(Fx.a), ri = num(Fx.b), y = pa ? (ri / pa) * 100 : 0, usual = s.terms.yield, ok = usual == null || y >= usual - 0.5;
       h += `${row(t('farmer'), who)}${row(t('paddyKg'), fmt(pa) + ' kg')}${row(t('riceKg'), fmt(ri) + ' kg')}<div><span>${t('yield')}</span><b class="tot ${ok ? 'pos' : 'neg'}">${pct(y)}</b></div>${usual != null ? row(t('against'), (y - usual >= 0 ? '+' : '') + fmt(y - usual, 1) + ' ' + t('points'), ok ? 'pos' : 'neg') : ''}</div>
@@ -1201,8 +1388,13 @@ async function saveFlow() {
     const raw = Fx.extra.advance;
     if (left > 0 && raw != null && raw !== '' && !(num(raw) >= 0)) { Fx.err = t('badValue'); return flow(); }
     const take = advTake(left, tot);
-    const row = { mill_id: s.id, farmer_id: fid, gate_visit_id: Fx.gate, gross_kg: w, moisture_pct: num(Fx.b), deduction_kg: ded, price_per_kg: Math.round(num(Fx.c)), advance_rp: take };
-    const id = db.queue(S.orgId, 'paddy_purchases', row, { net_kg: w - ded, total_rp: tot });
+    if (Fx.photoBusy) { Fx.err = t('loading'); return flow(); }
+    if (!Fx.photo && V.mills.find((m) => m.id === s.id)?.need_photo) { Fx.err = t('photoNeed'); return flow(); }
+    const pid = uuid();
+    const path = Fx.photo ? `${s.id}/${pid}.jpg` : null;
+    const row = { id: pid, mill_id: s.id, farmer_id: fid, gate_visit_id: Fx.gate, gross_kg: w, moisture_pct: num(Fx.b), deduction_kg: ded, price_per_kg: Math.round(num(Fx.c)), advance_rp: take, ...(path ? { photo: path } : {}) };
+    const id = db.queue(S.orgId, 'paddy_purchases', row, { net_kg: w - ded, total_rp: tot, created_by: S.session?.user?.id || null }, path ? { photo: { path, data: Fx.photo } } : {});
+    Fx.photo = '';
     receipt = ['buy', { ...row, id, paid: false, created_at: new Date().toISOString() }];
     if (Fx.gate) db.store.set('giling:gatedone', [...db.store.get('giling:gatedone', []), Fx.gate]);
     msg = t('savedMsg').buy({ kg: w - ded, who: name, mill: s.name }, F);
@@ -1477,6 +1669,13 @@ document.addEventListener('change', (e) => {
   if (e.target.matches('[data-org]')) pickOrg(e.target.value);
   if (e.target.matches('[data-hmill]')) { S.hist.mill = e.target.value; rerender(true); }
   if (e.target.matches('[data-forder]')) Fx.order = e.target.value;
+  if (e.target.matches('[data-logwho]')) { S.logWho = e.target.value; rerender(true); }
+  if (e.target.matches('[data-photoin]')) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    Fx.photoBusy = true; flow();
+    shrinkPhoto(file).then((url) => { Fx.photo = url; }).catch(() => { Fx.err = t('photoErr'); }).finally(() => { Fx.photoBusy = false; if (Fx.kind === 'buy') flow(); });
+  }
 });
 document.addEventListener('input', (e) => {
   const el = e.target;
@@ -1526,13 +1725,15 @@ document.addEventListener('click', async (e) => {
   if (d.wk !== undefined && d.pre) { wkPick(b); return; }
   if (d.cdot !== undefined) { const c = $('car'), k = c.children[+d.cdot]; c.scrollTo({ left: k.offsetLeft - c.offsetLeft - 20, behavior: RM ? 'auto' : 'smooth' }); return; }
   if ('flush' in d) { sendOutbox(); return; }
-  if (d.tab || d.go || d.wv || d.wmill || d.mill || 'back' in d) dirty.clear();
+  if ('lbclose' in d) { closePhoto(); return; }
+  if (d.tab || d.go || d.wv || d.wmill || d.mill || d.watchgo || 'back' in d) dirty.clear();
+  if (d.watchgo) { S.watch = d.watchgo; if (mode === 'phone') pShow('watch', 'in-push'); else wShow('watch'); return; }
   if (d.tab) pShow(d.tab);
   else if (d.go) pShow(d.go);
   else if (d.wv) wShow(d.wv);
   else if (d.wmill) openMill(d.wmill);
   else if (d.mill) openMill(d.mill);
-  else if ('back' in d) pShow(S.pv === 'money' || S.pv === 'history' || S.pv === 'books' ? S.back : 'home', 'in-pop');
+  else if ('back' in d) pShow(S.pv === 'money' || S.pv === 'history' || S.pv === 'books' || S.pv === 'watch' ? S.back : 'home', 'in-pop');
   else if (d.cmp) { S.cmp = d.cmp; rerender(); }
   else if (d.hkind || d.hper) { if (d.hkind) S.hist.kind = d.hkind; if (d.hper) S.hist.period = d.hper; rerender(true); }
   else if ('xlsx' in d) downloadXlsx();
@@ -1550,6 +1751,24 @@ document.addEventListener('click', async (e) => {
   } else if (d.svc) {
     try { await db.update('machines', { id: d.svc }, { last_service_on: V.day }); toast(t('servicedOk')); await refresh(); } catch (er) { toast(errMsg(er)); }
   } else if (d.book) { S.book = d.book; rerender(true); }
+  else if (d.watch) { S.watch = d.watch; rerender(true); }
+  else if (d.photoid !== undefined) showPhoto(d.photo, d.photoid);
+  else if (d.okyes) {
+    const [table, id] = d.okyes.split(':');
+    try {
+      if (table === 'pay') await db.update('paddy_purchases', { id }, { pay_ok_at: new Date().toISOString() });
+      else await db.update(table, { id }, { approved_at: new Date().toISOString() });
+      toast(t('okDone')); await refresh({ force: true });
+    } catch (er) { toast(errMsg(er)); }
+  } else if (d.okno) {
+    if (!confirm(t('okNoQ'))) return;
+    const [table, id] = d.okno.split(':');
+    try { await db.update(table, { id }, { deleted_at: new Date().toISOString() }); toast(t('okRefused')); await refresh({ force: true }); } catch (er) { toast(errMsg(er)); }
+  } else if (d.photorule) {
+    const m = V.mills.find((x) => x.id === d.photorule);
+    if (!m) return;
+    try { await db.update('mills', { id: m.id }, { need_photo: !m.need_photo }); toast(t('setSaved')); await refresh({ force: true }); } catch (er) { toast(errMsg(er)); }
+  }
   else if (d.print) { const [kind, id] = d.print.split(':'); printReceipt(kind, id, b); }
   else if ('repay' in d) { S.repayFor = d.repay || null; dirty.clear(); rerender(true); if (S.repayFor) setTimeout(() => document.querySelector('form[data-form=repay] input')?.focus(), 50); }
   else if (d.closeorder) {
@@ -1622,7 +1841,7 @@ document.addEventListener('click', async (e) => {
 });
 ['p', 'w'].forEach((p) => $(p + '-scrim').addEventListener('click', () => { Fx.kind = ''; sheet(false); }));
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { Fx.kind = ''; sheet(false); return; }
+  if (e.key === 'Escape') { if (document.querySelector('.lb')) { closePhoto(); return; } Fx.kind = ''; sheet(false); return; }
   if (mode !== 'web' || !V || e.target.matches?.('input,select,textarea') || sh().classList.contains('on') || $('W').hidden) return;
   if (e.key === 'Enter' && e.target.dataset?.wmill) { openMill(e.target.dataset.wmill); return; }
   const k = e.key.toLowerCase();
@@ -1632,6 +1851,7 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'b' && V.money) wShow('money');
   else if (k === 'r') wShow('history');
   else if (k === 'k' && V.books.length) wShow('books');
+  else if (k === 'p' && V.watch.length) wShow('watch');
 });
 let rz;
 addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { const old = mode; setMode(); if (old !== mode) render(); }, 200); });
