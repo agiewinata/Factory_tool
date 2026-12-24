@@ -31,7 +31,8 @@ src/db.js         loading and saving, and the no-signal outbox
 src/demo.js       the sample company
 src/i18n.js       every word on screen, Indonesian and English
 supabase/         database tables, access rules and local settings
-tests/            sums, database rules, and a browser test of every screen
+tests/            sums, database rules, attacks, and a browser test of every screen
+AGENTS.md         notes for the next AI agent working on this app
 ```
 
 ## Run it on your laptop
