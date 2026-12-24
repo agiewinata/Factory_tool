@@ -129,7 +129,17 @@ export async function makeDemo(lang = 'id') {
     const { error: e } = await sb.from('machines').update({ last_service_on: d }).eq('id', m.id);
     if (e) throw e;
   }
-  const { error: et } = await sb.from('tax_settings').update({ pph25_monthly: 18400000, pph21_monthly: 6200000, pph23_monthly: 1100000 }).eq('org_id', orgId);
+  const year = Number(today.slice(0, 4));
+  const { error: et } = await sb.from('tax_settings').update({ entity: 'person', regime: 'final05', prior_year: year, prior_turnover_rp: 900000000, pph25_monthly: 0, pph21_monthly: 6200000, pph23_monthly: 1100000 }).eq('org_id', orgId);
   if (et) throw et;
+  // Permits: two with no end date, one ending soon, two later.
+  const { error: ep } = await sb.from('permits').insert([
+    { org_id: orgId, kind: 'nib', name: 'NIB (OSS)', number: '9120' + String(Math.floor(r() * 1e9)).padStart(9, '0') },
+    { org_id: orgId, mill_id: mill.id, kind: 'env', name: 'SPPL', issued_on: addDays(today, -400) },
+    { org_id: orgId, mill_id: mill.id, kind: 'scale', name: lang === 'id' ? 'Tera ulang timbangan' : 'Scale calibration', issued_on: addDays(today, -353), expires_on: addDays(today, 12) },
+    { org_id: orgId, kind: 'land', name: lang === 'id' ? 'PBB tanah dan bangunan' : 'Land and building tax', expires_on: addDays(today, 70) },
+    { org_id: orgId, kind: 'bpjs', name: 'BPJS Ketenagakerjaan', issued_on: addDays(today, -165), expires_on: addDays(today, 200) },
+  ]);
+  if (ep) throw ep;
   return orgId;
 }

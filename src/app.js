@@ -31,6 +31,7 @@ const I = {
   x: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
   ok: svg('<path d="M5 12l5 5 9-10"/>'),
   book: svg('<path d="M5 4.5h11.5a2 2 0 0 1 2 2v13H7a2 2 0 0 1-2-2z"/><path d="M5 17.5a2 2 0 0 1 2-2h11.5M9 8.5h6"/>'),
+  doc: svg('<path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M10 12h5M10 15.5h5"/>'),
   printer: svg('<path d="M7 9V4.5h10V9"/><path d="M5 9h14v7h-3M8 16H5V9"/><path d="M8 13.5h8v6H8z"/>'),
   wallet: svg('<path d="M4 7.5h14.5v11H4z"/><path d="M4 7.5 15 4.5v3"/><circle cx="15" cy="13" r="1.2"/>'),
   list: svg('<path d="M8 6.5h11M8 12h11M8 17.5h11"/><circle cx="4.5" cy="6.5" r=".9"/><circle cx="4.5" cy="12" r=".9"/><circle cx="4.5" cy="17.5" r=".9"/>'),
@@ -83,6 +84,7 @@ const pct = (v, d = 1) => (v == null ? '–' : fmt(v, d) + '%');
 const F = { rp, jt, kg: kgs, pct };
 const dateLong = (day) => new Date(day + 'T12:00:00Z').toLocaleDateString(L(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 const dateShort = (day) => new Date(day + 'T12:00:00Z').toLocaleDateString(L(), { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const dateYear = (day) => new Date(day + 'T12:00:00Z').toLocaleDateString(L(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const monthName = (m, y) => new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString(L(), { month: 'long', timeZone: 'UTC' });
 const later = (f) => requestAnimationFrame(() => requestAnimationFrame(f));
 
@@ -152,7 +154,7 @@ function derive() {
   const mills = (d?.mills || []);
   const snaps = mills.map((m) => M.millSnapshot(d, m, now));
   const anyRoles = [...new Set(mills.flatMap((m) => roles(m.id)).concat(M.rolesFor(S.mine, S.email, S.orgId, null)))];
-  const tax = d?.tax ? M.taxMonth(d.tax, now) : null;
+  const tax = d?.tax ? M.taxMonth(d.tax, now, d.turnover, (d.sales || []).filter((r) => r._pending)) : null;
   const all = M.alerts(d, snaps, M.can(anyRoles, 'money') ? tax : null, now);
   const alerts = all.filter((a) => !S.dismissed.has(a.id) && (a.kind !== 'loss' || M.can(anyRoles, 'money')));
   const millIds = mills.map((m) => m.id);
@@ -177,6 +179,8 @@ function derive() {
     owner: M.can(M.rolesFor(S.mine, S.email, S.orgId, null), 'approve'),
     names: M.peopleNames(d || {}),
   };
+  V.permits = M.can(anyRoles, 'permitsSee') ? M.permitRows(d || {}, millIds, now) : [];
+  V.legal = M.can(anyRoles, 'permitsSee') || !!(tax && V.money);
   V.watch = [['ok', V.limit || V.owner ? 'money' : 'approve'], ['cash', 'cashCount'], ['sig', 'signals'], ['log', 'activity']].filter(([, w]) => M.can(anyRoles, w)).map(([k]) => k);
   V.ok = V.money || V.owner ? M.approvals(d || {}, millIds, V.limit) : { adv: [], exp: [], pay: [], count: 0 };
   V.sig = M.can(anyRoles, 'signals') ? M.signals(d || {}, mills, now) : [];
@@ -297,7 +301,7 @@ function alertRows() {
   if (!V.alerts.length) return `<p class="lab" style="padding:28px 0">${t('allDone')}</p>`;
   return V.alerts.map((a, k) => {
     const [h, p] = alertText(a);
-    return `<div class="row reveal" style="animation-delay:${k * 0.06}s;align-items:flex-start"><span class="dot ${a.level === 'bad' ? 'neg' : 'wrn'}" style="margin-top:9px;color:var(--${a.level})"></span><div class="main"><div class="t">${esc(h)}</div><div class="s" style="display:block">${esc(p)}</div><div class="acts" style="display:flex;gap:18px;margin-top:8px">${a.go && V.watch.length ? `<button class="swap" style="color:var(--ink)" data-watchgo="${a.go}">${t('see')}</button>` : a.mill ? `<button class="swap" style="color:var(--ink)" data-mill="${a.mill}">${t('see')}</button>` : ''}<button class="swap" data-done="${esc(a.id)}">${t('done')}</button></div></div></div>`;
+    return `<div class="row reveal" style="animation-delay:${k * 0.06}s;align-items:flex-start"><span class="dot ${a.level === 'bad' ? 'neg' : 'wrn'}" style="margin-top:9px;color:var(--${a.level})"></span><div class="main"><div class="t">${esc(h)}</div><div class="s" style="display:block">${esc(p)}</div><div class="acts" style="display:flex;gap:18px;margin-top:8px">${a.go && (a.go === 'legal' ? V.legal : V.watch.length) ? `<button class="swap" style="color:var(--ink)" data-watchgo="${a.go}">${t('see')}</button>` : a.mill ? `<button class="swap" style="color:var(--ink)" data-mill="${a.mill}">${t('see')}</button>` : ''}<button class="swap" data-done="${esc(a.id)}">${t('done')}</button></div></div></div>`;
   }).join('');
 }
 function cmpRows() {
@@ -453,8 +457,8 @@ function price30Block() {
 function taxBlock() {
   const x = V.tax;
   if (!x) return '';
-  if (!x.total) return `<p class="lab" style="padding:14px 0">${t('taxEmpty')}</p>`;
-  const col = { pph25: 'var(--ink)', pph21: 'var(--ink3)', pph23: 'var(--grain)', ppn: 'var(--line)' };
+  if (!x.total && !x.plan?.final) return `<p class="lab" style="padding:14px 0">${t('taxEmpty')}</p>`;
+  const col = { final: 'var(--ink)', pph25: 'var(--ink)', pph21: 'var(--ink3)', pph23: 'var(--grain)', ppn: 'var(--line)' };
   return `<div class="e-hd"><span class="e-big">${jt(x.total)}</span><span class="lab">${t('taxEst')(monthName(x.month, x.year))}</span></div>
 <div class="e-tx" aria-hidden="true">${x.items.filter((i) => i.rp).map((i, k) => `<i style="width:${(i.rp / x.total) * 100}%;background:${col[i.key]};animation-delay:${k * 0.1}s"></i>`).join('')}</div>
 ${x.items.map((i) => `<div class="e-tr"><i style="background:${col[i.key]}"></i><span>${t(i.key)}<small>${t(i.key + 's')}</small></span><b>${i.rp ? jt(i.rp) : 'Rp0'}</b></div>`).join('')}
@@ -726,7 +730,7 @@ ${sn.length > 1 ? `<div class="cdots" role="group" aria-label="${t('mills')}">${
 <div class="duo">${V.money ? `<div><span class="lab">${t('profit')}</span><b id="ph-p" class="${(pr ?? 0) >= 0 ? 'pos' : 'neg'}">0</b></div>` : ''}<div><span class="lab">${t('paddyIn')}</span><b id="ph-i">0</b></div></div>
 ${a0 ? `<button class="alert" data-go="alerts"><span class="ab"></span><p>${esc(alertText(a0)[0])}<small>${V.alerts.length > 1 ? (isId() ? `dan ${V.alerts.length - 1} hal lain` : `and ${V.alerts.length - 1} more`) : ''}</small></p>${I.chev.replace('chev', '')}</button>` : ''}
 ${sec(t('mills'), `<span class="lab">${run} / ${sn.length} ${isId() ? 'jalan' : 'running'}</span>`)}
-${sn.map((s, i) => { const st = V.status(s); return `<button class="row reveal" data-mill="${s.id}" style="animation-delay:${0.1 + i * 0.07}s">${siloSvg(s)}<div class="main"><div class="t">${esc(s.name)}</div><div class="s"><span class="nw">${state(st)}</span><span class="nw">· ${tn(s.riceKg)} ${t('of')} ${fmt(s.cap, 0)} t</span></div></div>${V.money ? `<div class="r ${s.margin == null ? '' : s.margin >= 0 ? 'pos' : 'neg'}">${sg(s.margin)}<small>${t('perkg')}</small></div>` : ''}${I.chev}</button>`; }).join('')}
+${sn.map((s, i) => { const st = V.status(s); return `<button class="row reveal" data-mill="${s.id}" style="animation-delay:${0.1 + i * 0.07}s">${siloSvg(s)}<div class="main"><div class="t">${esc(s.name)}</div><div class="s"><span class="nw">${state(st)}</span><span class="nw">· ${tn(s.riceKg)} ${t('of')} ${fmt(s.cap, 0)} t</span></div></div>${V.money ? `<div class="r ${s.margin == null ? '' : s.margin >= 0 ? 'pos' : 'neg'}">${sg(s.margin)}<small>${t('perkg')}</small></div>` : ''}${I.chev}</button>`; }).join('')}${addMillBtn(false)}
 ${o ? `${sec(t('decide'), `<button data-go="margin">${t('open')}</button>`)}<button class="decide" data-go="margin"><div class="v"><b class="${o.cls}">${o.v}</b><span class="lab">${esc(o.s.name)}</span></div><p>${isId() ? `Gabah ${rp(S.calc.paddy)}, titik impas ${rp(o.b)}.` : `Paddy ${rp(S.calc.paddy)}, break-even ${rp(o.b)}.`}</p>
 <div class="scale"><span class="tk"></span><span class="base"></span>${hpp ? `<span class="hp" style="left:${pos(hpp)}%"><span>${t('hpp')}</span></span>` : ''}<span class="be" style="left:${pos(o.b)}%"><span>${t('be')}</span></span><span class="mk" style="left:3%" data-left="${pos(S.calc.paddy)}"></span></div></button>` : ''}
 ${V.canSee('buy') || V.money ? sec(t('atGate')) + gateBlock() : ''}
@@ -872,6 +876,79 @@ function watchBody(web) {
   const body = { ok: okBody, cash: cashBody, sig: sigBody, log: logBody }[S.watch](web);
   return seg + `<div class="wbody">${body}</div>`;
 }
+// ------------------------------------------------------------ permits and tax
+
+const permitWord = (k) => (t('permitKinds')[k] || t('permitKinds').other);
+function permitState(p) {
+  if (p.state === 'gone') return `<span class="neg">${t('permitGone')(p.daysLeft)}</span>`;
+  if (p.state === 'soon') return `<span class="wrn">${t('permitSoon')(p.daysLeft)}</span>`;
+  if (p.state === 'ok') return t('permitOk')(dateYear(p.expires_on));
+  return t('permitForever');
+}
+function permitBody(web) {
+  const part = (title, html) => (web ? wsec(title) + html : sec(title) + html);
+  const can = V.canSee('permitsAdd');
+  const rows = V.permits.map((p) => `<div class="row pmt" style="align-items:flex-start"><div class="main"><div class="t" style="font-size:16px">${esc(p.name)}</div><div class="s" style="display:block">${p.mill_id ? esc(V.snapOf(p.mill_id)?.name || '') : t('allBiz')}${p.number ? ' · ' + esc(p.number) : ''}</div><div class="s" style="display:block;margin-top:2px">${permitState(p)}</div>${can ? `<div class="acts" style="display:flex;gap:18px;margin-top:8px">${p.expires_on ? `<button class="swap" style="color:var(--ink)" data-permit="${p.kind}" data-renew="${p.id}">${t('permitRenew')}</button>` : ''}<button class="swap" data-hide="permits:${p.id}">${t('hideRow')}</button></div>` : ''}</div></div>`).join('');
+  const have = new Set(V.permits.map((p) => p.kind));
+  const miss = M.PERMIT_CORE.filter((k) => !have.has(k));
+  const sugg = can && miss.length ? part(t('permitSuggest'), miss.map((k) => `<button class="row" data-permit="${k}"><span class="pls" style="color:var(--ink)">${I.plus}</span><div class="main"><div class="t" style="font-size:16px">${permitWord(k)[0]}</div><div class="s" style="display:block">${permitWord(k)[1]}</div></div>${I.chev}</button>`).join('')) : '';
+  return part(t('permitsT'), (rows || `<p class="lab" style="padding:14px 0">${t('permitNone')}</p>`) + (can ? `<button class="pill y" style="margin:16px 0 4px" data-permit="other">${I.plus}${t('permitAdd')}</button>` : '')) + sugg + `<p class="e-note">${t('permitAdvice')}</p>`;
+}
+function taxHow() {
+  const x = V.tax, p = x?.plan;
+  if (!p) return '';
+  const line = (a, b, cls = '') => `<div class="e-tr"><i style="background:transparent"></i><span>${a}</span><b class="${cls}">${b}</b></div>`;
+  const notes = [];
+  if (p.why) notes.push(`<p class="e-note wrn">${typeof t('taxWhy')[p.why] === 'function' ? t('taxWhy')[p.why](p.until) : t('taxWhy')[p.why]}</p>`);
+  else if (p.regime === 'final05' && p.until) notes.push(`<p class="e-note">${t('taxUntil')(p.until)}</p>`);
+  else if (p.regime === 'final05' && p.entity === 'person') notes.push(`<p class="e-note">${t('taxPerson')}</p>`);
+  if (p.final && p.over) notes.push(`<p class="e-note wrn">${t('taxOver')}</p>`);
+  if (p.final && p.overLast) notes.push(`<p class="e-note wrn">${t('taxOverLast')}</p>`);
+  if (p.otherRp > 0) notes.push(`<p class="e-note">${t('taxOther')(rp(p.otherRp))}</p>`);
+  const body = p.final ? line(t('howMonth')(monthName(x.month, x.year)), rp(p.monthRp)) + line(t('howBefore'), rp(p.beforeRp)) + (p.free && p.beforeRp < p.free ? line(t('howFree'), '−' + rp(Math.min(p.free, p.beforeRp + p.monthRp) - p.beforeRp)) : '') + (p.free ? line(t('howFreeLeft'), rp(p.freeLeft)) : '') + line(t('howBase'), rp(p.base)) + line(t('howTax'), rp(p.tax), 'k') + `<p class="e-note">${t('taxNoReport')}</p>` : `<p class="e-note">${t('howNormal')}</p>`;
+  const y = x.yearly;
+  return `<div class="how">${body}${notes.join('')}<p class="e-note">${t('taxYearly')(y.year, dateShort(y.due), y.daysLeft)}</p><p class="e-note">${t('taxAdvice')}</p></div>`;
+}
+function taxForm() {
+  if (!V.canSee('tax') || !S.data.tax) return '';
+  const x = S.data.tax, y = Number(V.day.slice(0, 4));
+  const field = (name, label, value, extra = '') => `<label class="fld"><span>${label}</span><input name="${name}" type="number" inputmode="numeric" step="1" min="0" value="${esc(value ?? 0)}" ${extra}></label>`;
+  const sel = (name, label, opts, val) => `<label class="fld"><span>${label}</span><select name="${name}">${Object.entries(opts).map(([k, w]) => `<option value="${k}" ${val === k ? 'selected' : ''}>${w}</option>`).join('')}</select></label>`;
+  return `<form class="set" data-form="tax"><h2 class="sec">${t('taxSetT')}</h2>${sel('entity', t('entityL'), t('entities'), x.entity || 'person')}${sel('regime', t('regimeL'), t('regimes'), x.regime || 'final05')}
+<label class="fld"><span>${t('regL')}</span><input name="registered_on" type="date" min="1950-01-01" max="${V.day}" value="${esc(x.registered_on || '')}"></label>
+${field('prior_turnover_rp', t('priorL')(y), Number(x.prior_year) === y ? x.prior_turnover_rp : 0, 'max="1000000000000"')}<p class="lab" style="margin:-4px 0 10px">${t('priorHint')}</p>
+<h2 class="sec">${t('taxSet')}</h2>${field('pph21_monthly', 'PPh 21', x.pph21_monthly, 'max="100000000000"')}${field('pph23_monthly', 'PPh 23', x.pph23_monthly, 'max="100000000000"')}${field('pph25_monthly', 'PPh 25', x.pph25_monthly, 'max="100000000000"')}<button class="pill k" type="submit">${t('saveSet')}</button></form>`;
+}
+function legalBody(web) {
+  const part = (title, html) => (web ? wsec(title, '', 24) + html : sec(title) + html);
+  const tax = V.tax && V.money ? part(t('tax'), taxBlock() + taxHow()) + taxForm() : '';
+  return web ? `<div class="wlegal"><div>${tax}</div><div>${V.canSee('permitsSee') ? permitBody(true) : ''}</div></div>` : tax + (V.canSee('permitsSee') ? permitBody(false) : '');
+}
+function pLegal() {
+  $('p-legal').innerHTML = `<div class="ptop dhd"><button class="back" data-back aria-label="${isId() ? 'Kembali' : 'Back'}">${I.back}</button></div><h1 class="ttl">${t('legalT')}</h1><p class="lab" style="font-size:16px">${t('legalS')}</p>${legalBody(false)}<div style="height:24px"></div>`;
+  anim($('p-legal'));
+}
+function wLegal() { $('wm').innerHTML = `${wBar(t('legalT'))}<div class="wh"><div><h1>${t('legalT')}</h1><p>${t('legalS')}</p></div></div>${legalBody(true)}`; anim($('wm')); }
+function permitSheet(kind, renewId) {
+  Fx.kind = 'permit';
+  const old = renewId ? V.permits.find((p) => p.id === renewId) : null;
+  const k = old?.kind || (M.PERMIT_KINDS.includes(kind) ? kind : 'other');
+  const mills = V.mills.filter((m) => M.can(V.roles(m.id), 'permitsAdd'));
+  const all = M.can(M.rolesFor(S.mine, S.email, S.orgId, null), 'permitsAdd');
+  const millOpts = `${all ? `<option value="">${t('allBiz')}</option>` : ''}${mills.map((m) => `<option value="${m.id}" ${old?.mill_id === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}`;
+  sh().innerHTML = `<div class="grab"></div><div class="shd" style="justify-content:space-between"><h2 style="padding-left:10px">${old ? t('permitRenew') : t('permitAdd')}</h2><button data-close aria-label="${t('close')}">${I.x}</button></div>
+<form class="set" data-form="permit" data-renew="${esc(old?.id || '')}" style="border:0;padding-top:4px">
+<label class="fld"><span>${t('permitKind')}</span><select name="kind" data-pkind>${M.PERMIT_KINDS.map((x) => `<option value="${x}" ${x === k ? 'selected' : ''}>${permitWord(x)[0]}</option>`).join('')}</select></label>
+${fieldB('name', t('permitName'), 'required maxlength="80" autocomplete="off"', 'text', old?.name || (k === 'other' ? '' : permitWord(k)[0]))}
+${mills.length + (all ? 1 : 0) > 1 ? `<label class="fld"><span>${t('mills')}</span><select name="mill_id">${millOpts}</select></label>` : `<input type="hidden" name="mill_id" value="${all ? '' : mills[0]?.id || ''}">`}
+${fieldB('number', t('permitNo'), 'maxlength="60" autocomplete="off"', 'text', old?.number || '')}
+${fieldB('issued_on', t('permitFrom'), 'min="1950-01-01" max="2100-01-01"', 'date', old ? V.day : '')}
+${fieldB('expires_on', t('permitUntil'), 'min="1950-01-01" max="2100-01-01"', 'date', '')}
+${fieldB('note', t('note'), 'maxlength="200" autocomplete="off"', 'text', '')}
+<p class="lab" style="margin:10px 0 12px" data-phint>${esc(permitWord(k)[1])}</p><button class="pill y" style="width:100%" type="submit">${I.ok}${t('saveSet')}</button></form>`;
+  sheet(true);
+}
+
 function pWatch() {
   $('p-watch').innerHTML = `<div class="ptop dhd"><button class="back" data-back aria-label="${isId() ? 'Kembali' : 'Back'}">${I.back}</button></div><h1 class="ttl">${t('watchT')}</h1><p class="lab" style="font-size:16px">${t('watchS')}</p>${watchBody(false)}<div style="height:24px"></div>`;
   anim($('p-watch'));
@@ -928,19 +1005,20 @@ function pAlerts() {
 function pMore() {
   const link = (v, icon, title, sub) => `<button class="row" data-go="${v}"><span style="color:var(--ink)">${icon}</span><div class="main"><div class="t">${title}</div><div class="s">${sub}</div></div>${I.chev}</button>`;
   $('p-more').innerHTML = `<div class="ptop"><span class="d">${esc(S.email)}</span></div><h1 class="ttl">${t('settings')}</h1>${pendingBar()}
-${V.watch.length ? link('watch', I.shield, t('watchT') + (V.owner && V.ok.count ? ` <span class="nb">${V.ok.count}</span>` : ''), t('watchS')) : ''}${V.money ? link('money', I.wallet, t('moneyT'), t('moneyS')) : ''}${V.books.length ? link('books', I.book, t('booksT'), t('booksS')) : ''}${V.canSee('history') ? link('history', I.list, t('historyT'), t('historyS')) : ''}${V.canSee('report') ? `<div style="margin:14px 0 4px">${reportBtn()}</div>` : ''}${settingsBody()}`;
+${V.watch.length ? link('watch', I.shield, t('watchT') + (V.owner && V.ok.count ? ` <span class="nb">${V.ok.count}</span>` : ''), t('watchS')) : ''}${V.money ? link('money', I.wallet, t('moneyT'), t('moneyS')) : ''}${V.legal ? link('legal', I.doc, t('legalT') + (V.permits.some((p) => p.state === 'gone' || (p.state === 'soon' && p.daysLeft <= 30)) ? ` <span class="nb">${V.permits.filter((p) => p.state === 'gone' || (p.state === 'soon' && p.daysLeft <= 30)).length}</span>` : ''), t('legalS')) : ''}${V.books.length ? link('books', I.book, t('booksT'), t('booksS')) : ''}${V.canSee('history') ? link('history', I.list, t('historyT'), t('historyS')) : ''}${V.canSee('report') ? `<div style="margin:14px 0 4px">${reportBtn()}</div>` : ''}${settingsBody()}`;
   if (!S.mfa) loadMfa();
 }
 function pNav() {
   const tabs = [['home', I.home, t('nHome')], ...(V.money ? [['margin', I.coin, t('nMargin')]] : []), ['add'], ['alerts', I.bell, t('nAlerts')], ['more', I.more, t('nMore')]];
-  $('pnav').innerHTML = tabs.map((n) => (n[0] === 'add' ? (addKinds().length ? `<button class="add" data-add aria-label="${t('add')}">${I.plus}</button>` : '') : `<button data-tab="${n[0]}" ${S.pv === n[0] || (S.pv === 'mill' && n[0] === 'home') || ((S.pv === 'money' || S.pv === 'history' || S.pv === 'books' || S.pv === 'watch') && n[0] === S.back) ? 'aria-current="page"' : ''}>${n[1]}${n[0] === 'alerts' && V.alerts.length ? `<span class="n">${V.alerts.length}</span>` : ''}<span>${n[2]}</span></button>`)).join('');
+  $('pnav').innerHTML = tabs.map((n) => (n[0] === 'add' ? (addKinds().length ? `<button class="add" data-add aria-label="${t('add')}">${I.plus}</button>` : '') : `<button data-tab="${n[0]}" ${S.pv === n[0] || (S.pv === 'mill' && n[0] === 'home') || ((S.pv === 'money' || S.pv === 'history' || S.pv === 'books' || S.pv === 'watch' || S.pv === 'legal') && n[0] === S.back) ? 'aria-current="page"' : ''}>${n[1]}${n[0] === 'alerts' && V.alerts.length ? `<span class="n">${V.alerts.length}</span>` : ''}<span>${n[2]}</span></button>`)).join('');
 }
-const PR = { home: pHome, mill: pMill, margin: pMargin, alerts: pAlerts, more: pMore, money: pMoney, history: pHistory, books: pBooks, watch: pWatch };
+const PR = { home: pHome, mill: pMill, margin: pMargin, alerts: pAlerts, more: pMore, money: pMoney, history: pHistory, books: pBooks, watch: pWatch, legal: pLegal };
 function pShow(v, how = 'in-tab') {
   if ((v === 'margin' || v === 'money') && !V.money) v = 'home';
   if (v === 'books' && !V.books.length) v = 'home';
   if (v === 'watch' && !V.watch.length) v = 'home';
-  const sub = (x) => x === 'money' || x === 'history' || x === 'books' || x === 'watch';
+  if (v === 'legal' && !V.legal) v = 'home';
+  const sub = (x) => x === 'money' || x === 'history' || x === 'books' || x === 'watch' || x === 'legal';
   if (sub(v) && S.pv !== v && !sub(S.pv)) S.back = S.pv === 'more' ? 'more' : 'home';
   S.pv = v;
   document.querySelectorAll('.pv').forEach((e) => {
@@ -973,12 +1051,13 @@ function carSetup() {
 // ------------------------------------------------------------ web
 
 function wSide() {
-  const nv = [['overview', I.grid, t('overview'), 'O'], ...(V.money ? [['margin', I.coin, t('nMargin'), 'U'], ['money', I.wallet, t('moneyT'), 'B']] : []), ...(V.books.length ? [['books', I.book, t('booksT'), 'K']] : []), ...(V.watch.length ? [['watch', I.shield, t('watchT'), 'P']] : []), ['history', I.list, t('historyT'), 'R'], ['alerts', I.bell, t('nAlerts'), ''], ['more', I.more, t('settings'), '']];
+  const nv = [['overview', I.grid, t('overview'), 'O'], ...(V.money ? [['margin', I.coin, t('nMargin'), 'U'], ['money', I.wallet, t('moneyT'), 'B']] : []), ...(V.books.length ? [['books', I.book, t('booksT'), 'K']] : []), ...(V.watch.length ? [['watch', I.shield, t('watchT'), 'P']] : []), ...(V.legal ? [['legal', I.doc, t('legalT'), 'L']] : []), ['history', I.list, t('historyT'), 'R'], ['alerts', I.bell, t('nAlerts'), ''], ['more', I.more, t('settings'), '']];
   $('wside').innerHTML = `<div class="brand">${I.mill}Giling</div>
 ${S.orgs.length ? `<div class="lab" style="padding:0 10px 10px">${esc(S.orgs.find((o) => o.id === S.orgId)?.name || '')}</div>` : ''}
 ${nv.map((n) => `<button class="nv" data-wv="${n[0]}" ${S.wv === n[0] ? 'aria-current="page"' : ''}>${n[1]}${n[2]}${n[0] === 'alerts' && V.alerts.length ? `<span class="c">${V.alerts.length}</span>` : n[3] ? `<span class="k">${n[3]}</span>` : ''}</button>`).join('')}
 <div class="gl">${t('mills')}</div>
 ${V.snaps.map((s, i) => `<button class="nv" data-wmill="${s.id}" ${S.wv === 'mill' && S.mill === s.id ? 'aria-current="page"' : ''}><span class="${stCls(V.status(s))}" style="display:inline-flex;width:22px;justify-content:center"><span class="dot"></span></span>${esc(s.name)}${i < 9 ? `<span class="k">${i + 1}</span>` : ''}</button>`).join('')}
+${addMillBtn(true)}
 <div class="foot">${addKinds().length ? `<button class="pill y" data-add style="width:100%">${I.plus}${t('add')}</button>` : ''}<div class="lang" role="group" style="justify-content:space-between"><button data-lang="id" aria-pressed="${isId()}">ID</button><button data-lang="en" aria-pressed="${!isId()}">EN</button></div></div>`;
 }
 function wBar(c) { return `<div class="wbar"><span class="crumb">Giling / <b>${esc(c)}</b></span><span class="sp"></span><span class="lab">${t('keys')}</span></div>`; }
@@ -1031,10 +1110,10 @@ ${V.snaps.length > 1 ? `<div class="seg" role="group">${V.snaps.map((s) => `<but
 }
 function wAlerts() { $('wm').innerHTML = `${wBar(t('aTitle'))}<div class="wh"><div><h1>${t('aTitle')}</h1><p>${t('aSub')}</p></div></div><div class="alist" style="max-width:760px;border-top:1px solid var(--ink)">${alertRows()}</div>`; }
 function wMore() { $('wm').innerHTML = `${wBar(t('settings'))}<div class="wh"><div><h1>${t('settings')}</h1><p>${esc(S.email)}</p></div></div>${pendingBar()}<div style="max-width:640px">${settingsBody()}</div>`; if (!S.mfa) loadMfa(); }
-const WR = { overview: wOverview, mill: wMill, margin: wMargin, alerts: wAlerts, more: wMore, money: wMoney, history: wHistory, books: wBooks, watch: wWatch };
+const WR = { overview: wOverview, mill: wMill, margin: wMargin, alerts: wAlerts, more: wMore, money: wMoney, history: wHistory, books: wBooks, watch: wWatch, legal: wLegal };
 function wShow(v) {
   if ((v === 'margin' || v === 'money') && !V.money) v = 'overview';
-  if ((v === 'books' && !V.books.length) || (v === 'watch' && !V.watch.length)) v = 'overview';
+  if ((v === 'books' && !V.books.length) || (v === 'watch' && !V.watch.length) || (v === 'legal' && !V.legal)) v = 'overview';
   S.wv = v;
   const w = $('wm');
   w.classList.remove('reveal');
@@ -1049,7 +1128,6 @@ function wShow(v) {
 
 function settingsBody() {
   const owner = M.can(M.rolesFor(S.mine, S.email, S.orgId, null), 'settings');
-  const taxer = V.canSee('tax');
   const adj = V.mills.filter((m) => M.can(V.roles(m.id), 'adjust'));
   const field = (name, label, value, type = 'text', extra = '') => `<label class="fld"><span>${label}</span><input name="${name}" type="${type}" value="${esc(value ?? '')}" ${type === 'number' ? 'inputmode="decimal" step="any"' : ''} ${extra}></label>`;
   const roleOpts = (sel) => Object.entries(t('roles')).map(([k, v]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${v}</option>`).join('');
@@ -1066,7 +1144,7 @@ ${field('hpp_per_kg', t('hppKg'), m.hpp_per_kg, 'number', 'required min="1"')}${
 <div class="two">${field('lat', t('lat'), m.lat, 'number', 'min="-90" max="90"')}${field('lon', t('lon'), m.lon, 'number', 'min="-180" max="180"')}</div><p class="lab">${t('locHint')}</p>
 <button class="pill k" type="submit">${t('saveSet')}</button></form>`).join('') : ''}
 ${owner ? `<form class="set" data-form="addmill"><h2 class="sec">${t('addMill')}</h2>${field('name', t('millName'), '', 'text', 'required maxlength="80"')}${field('capacity_t_day', t('capT'), 50, 'number', 'required min="0.1"')}<button class="pill o" type="submit">${t('create')}</button></form>` : ''}
-${taxer && S.data.tax ? `<form class="set" data-form="tax"><h2 class="sec">${t('taxSet')}</h2>${field('pph25_monthly', 'PPh 25', S.data.tax.pph25_monthly, 'number', 'required min="0"')}${field('pph21_monthly', 'PPh 21', S.data.tax.pph21_monthly, 'number', 'required min="0"')}${field('pph23_monthly', 'PPh 23', S.data.tax.pph23_monthly, 'number', 'required min="0"')}<button class="pill k" type="submit">${t('saveSet')}</button></form>` : ''}
+
 ${adj.length ? `<form class="set" data-form="adjust"><h2 class="sec">${t('stockAdj')}</h2><p class="lab">${t('stockAdjS')}</p>
 <label class="fld"><span>${t('mills')}</span><select name="mill_id">${adj.map((m) => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select></label>
 <label class="fld"><span>${isId() ? 'Barang' : 'Item'}</span><select name="item">${STOCK_ITEMS.map((k) => `<option value="${k}">${t('items')[k]}</option>`).join('')}</select></label>
@@ -1129,10 +1207,49 @@ async function onForm(f) {
     if (kind === 'mill') {
       await db.update('mills', { id: f.dataset.id }, { name: v.name.trim(), capacity_t_day: num(v.capacity_t_day), milling_cost_per_kg: Math.round(num(v.milling_cost_per_kg)), byproduct_per_kg: Math.round(num(v.byproduct_per_kg)), hpp_per_kg: Math.round(num(v.hpp_per_kg)), het_per_kg: Math.round(num(v.het_per_kg)), lat: num(v.lat), lon: num(v.lon) });
       S.calc = null;
+    } else if (kind === 'newmill') {
+      const name = v.name.trim(), cap = num(v.capacity_t_day);
+      if (!name) throw { code: 'P0001', message: t('nameNeeded') };
+      if (!(cap > 0)) throw { code: 'P0001', message: t('mustPos') };
+      if (V.mills.some((m) => m.name.trim().toLowerCase() === name.toLowerCase())) throw { code: 'P0001', message: t('millSame') };
+      const from = V.mills[0], copy = v.copy === 'on' && from;
+      const keep = copy ? { milling_cost_per_kg: from.milling_cost_per_kg, byproduct_per_kg: from.byproduct_per_kg, hpp_per_kg: from.hpp_per_kg, het_per_kg: from.het_per_kg, need_photo: !!from.need_photo } : {};
+      const [m] = await db.insert('mills', { org_id: S.orgId, name, capacity_t_day: cap, ...keep });
+      if (copy) {
+        const mach = (S.data.machines || []).filter((x) => x.mill_id === from.id && !x.deleted_at);
+        for (const x of mach) await db.insert('machines', { mill_id: m.id, name: x.name, service_every_days: x.service_every_days });
+      }
+      Fx.kind = ''; sheet(false);
+      dirty.clear();
+      toast(t('millAdded')(name));
+      await refresh({ force: true });
+      S.mill = m.id;
+      if (mode === 'phone') pShow('mill', 'in-push'); else wShow('mill');
+      return;
     } else if (kind === 'addmill') {
       await db.insert('mills', { org_id: S.orgId, name: v.name.trim(), capacity_t_day: num(v.capacity_t_day) });
     } else if (kind === 'tax') {
-      await db.update('tax_settings', { org_id: S.orgId }, { pph25_monthly: Math.round(num(v.pph25_monthly)), pph21_monthly: Math.round(num(v.pph21_monthly)), pph23_monthly: Math.round(num(v.pph23_monthly)), updated_at: new Date().toISOString() });
+      const whole = (x) => { const k = Math.round(num(x)); if (!(k >= 0)) throw { code: 'P0001', message: t('badValue') }; return k; };
+      const reg = v.registered_on || null;
+      if (reg && !(reg >= '1950-01-01' && reg <= today())) throw { code: 'P0001', message: t('badValue') };
+      await db.update('tax_settings', { org_id: S.orgId }, {
+        entity: v.entity, regime: v.regime, registered_on: reg, prior_year: Number(today().slice(0, 4)), prior_turnover_rp: whole(v.prior_turnover_rp),
+        pph25_monthly: whole(v.pph25_monthly), pph21_monthly: whole(v.pph21_monthly), pph23_monthly: whole(v.pph23_monthly), updated_at: new Date().toISOString(),
+      });
+    } else if (kind === 'permit') {
+      const name = v.name.trim();
+      if (!name) throw { code: 'P0001', message: t('nameNeeded') };
+      const from = v.issued_on || null, until = v.expires_on || null;
+      if (from && until && until < from) throw { code: 'P0001', message: t('permitDates') };
+      const renew = f.dataset.renew || null;
+      db.queue(S.orgId, 'permits', { org_id: S.orgId, mill_id: v.mill_id || null, kind: v.kind, name, number: v.number.trim() || null, issued_on: from, expires_on: until, note: v.note.trim() || null });
+      Fx.kind = ''; sheet(false);
+      await sendOutbox();
+      if (renew) { try { await db.update('permits', { id: renew }, { deleted_at: new Date().toISOString() }); } catch (e) { toast(errMsg(e)); } }
+      dirty.clear();
+      toast(renew ? t('permitRenewed') : t('permitSaved'));
+      await refresh({ force: true });
+      return;
     } else if (kind === 'adjust') {
       if (!num(v.kg)) throw { code: 'P0001', message: t('mustPos') };
       db.queue(S.orgId, 'stock_adjustments', { mill_id: v.mill_id, item: v.item, kg: num(v.kg), note: v.note || null });
@@ -1248,6 +1365,19 @@ const keypad = (dec) => `<div class="keys">${['1', '2', '3', '4', '5', '6', '7',
 const num = (s) => parseFloat(String(s ?? '').replace(',', '.')) || 0;
 const showNum = (s, pctMode) => (s ? (pctMode ? s : fmt(num(s))) : '0');
 
+/** The sheet for adding a mill: name, size, and the first mill's settings and machines to start from. */
+function millSheet() {
+  Fx.kind = 'newmill';
+  const from = V.mills[0];
+  const mach = (S.data.machines || []).filter((m) => m.mill_id === from?.id && !m.deleted_at);
+  sh().innerHTML = `<div class="grab"></div><div class="shd" style="justify-content:space-between"><h2 style="padding-left:10px">${t('addMill')}</h2><button data-close aria-label="${t('close')}">${I.x}</button></div>
+<form class="set" data-form="newmill" style="border:0;padding-top:4px">${fieldB('name', t('millName'), 'required maxlength="80" autocomplete="off"')}<label class="fld"><span>${t('capT')}</span><input name="capacity_t_day" type="number" inputmode="decimal" step="any" min="0.1" max="100000" required value="${esc(from?.capacity_t_day ?? 50)}"></label>
+${from ? `<label class="choice" style="cursor:pointer"><input type="checkbox" name="copy" checked style="width:22px;height:22px;accent-color:var(--ink)"><span style="flex:1">${t('copyFrom')(esc(from.name))}<small>${t('copyWhat')(mach.length)}</small></span></label>` : ''}
+<p class="lab" style="margin:12px 0">${t('addMillHint')}</p><button class="pill y" style="width:100%" type="submit">${I.plus}${t('addMill')}</button></form>`;
+  sheet(true);
+  setTimeout(() => sh().querySelector('input[name=name]')?.focus(), 250);
+}
+const addMillBtn = (web) => (V.owner ? (web ? `<button class="nv" data-newmill>${I.plus}${t('addMill')}</button>` : `<button class="row addm" data-newmill><span class="plusc">${I.plus}</span><div class="main"><div class="t">${t('addMill')}</div><div class="s">${t('addMillS')}</div></div>${I.chev}</button>`) : '');
 function menu() {
   Fx.kind = '';
   const opts = [['truck', 'truck', t('aTruck'), t('aTruckS')], ['buy', 'scale', t('aBuy'), t('aBuyS')], ['mill', 'gear', t('aMill'), t('aMillS')], ['sell', 'sack', t('aSell'), t('aSellS')]].filter((o) => addKinds().includes(o[0]));
@@ -1670,6 +1800,14 @@ document.addEventListener('change', (e) => {
   if (e.target.matches('[data-hmill]')) { S.hist.mill = e.target.value; rerender(true); }
   if (e.target.matches('[data-forder]')) Fx.order = e.target.value;
   if (e.target.matches('[data-logwho]')) { S.logWho = e.target.value; rerender(true); }
+  if (e.target.matches('[data-pkind]')) {
+    // a new kind fills in its usual name, unless someone typed their own
+    const f = e.target.form, name = f.elements.name, k = e.target.value;
+    const words = Object.values(t('permitKinds')).map((w) => w[0]);
+    if (!name.value.trim() || words.includes(name.value.trim())) name.value = k === 'other' ? '' : permitWord(k)[0];
+    const h = f.querySelector('[data-phint]');
+    if (h) h.textContent = permitWord(k)[1];
+  }
   if (e.target.matches('[data-photoin]')) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -1728,13 +1866,14 @@ document.addEventListener('click', async (e) => {
   if ('flush' in d) { sendOutbox(); return; }
   if ('lbclose' in d) { closePhoto(); return; }
   if (d.tab || d.go || d.wv || d.wmill || d.mill || d.watchgo || 'back' in d) dirty.clear();
+  if (d.watchgo === 'legal') { if (mode === 'phone') pShow('legal', 'in-push'); else wShow('legal'); return; }
   if (d.watchgo) { S.watch = d.watchgo; if (mode === 'phone') pShow('watch', 'in-push'); else wShow('watch'); return; }
   if (d.tab) pShow(d.tab);
   else if (d.go) pShow(d.go);
   else if (d.wv) wShow(d.wv);
   else if (d.wmill) openMill(d.wmill);
   else if (d.mill) openMill(d.mill);
-  else if ('back' in d) pShow(S.pv === 'money' || S.pv === 'history' || S.pv === 'books' || S.pv === 'watch' ? S.back : 'home', 'in-pop');
+  else if ('back' in d) pShow(S.pv === 'money' || S.pv === 'history' || S.pv === 'books' || S.pv === 'watch' || S.pv === 'legal' ? S.back : 'home', 'in-pop');
   else if (d.cmp) { S.cmp = d.cmp; rerender(); }
   else if (d.hkind || d.hper) { if (d.hkind) S.hist.kind = d.hkind; if (d.hper) S.hist.period = d.hper; rerender(true); }
   else if ('xlsx' in d) downloadXlsx();
@@ -1802,7 +1941,9 @@ document.addEventListener('click', async (e) => {
     if (!v) return;
     S.mill = v.mill_id;
     startFlow('buy', { gate: v.id, who: v.farmer_id || null, whoName: S.data.farmers.find((f) => f.id === v.farmer_id)?.name || '' });
-  } else if ('add' in d) { sh().classList.contains('on') ? sheet(false) : (addKinds().length === 1 ? startFlow(addKinds()[0]) : menu()); }
+  } else if ('newmill' in d) millSheet();
+  else if (d.permit) permitSheet(d.permit, d.renew || null);
+  else if ('add' in d) { sh().classList.contains('on') ? sheet(false) : (addKinds().length === 1 ? startFlow(addKinds()[0]) : menu()); }
   else if (d.flow) startFlow(d.flow);
   else if (d.fm) { const keep = { who: Fx.who, whoName: Fx.whoName, item: Fx.item, plate: Fx.plate, phone: Fx.phone }; S.mill = d.fm; startFlow(Fx.kind, keep); }
   else if (d.fgate) {
@@ -1853,6 +1994,7 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'r') wShow('history');
   else if (k === 'k' && V.books.length) wShow('books');
   else if (k === 'p' && V.watch.length) wShow('watch');
+  else if (k === 'l' && V.legal) wShow('legal');
 });
 let rz;
 addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { const old = mode; setMode(); if (old !== mode) render(); }, 200); });

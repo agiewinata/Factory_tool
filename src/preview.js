@@ -36,6 +36,9 @@ export async function seed(storageKey) {
     const days = Math.round((Date.now() - Date.parse(snap.at)) / DAY);
     const data = shift(snap.data, days);
     data.at = Date.now(); data.fullAt = Date.now();
+    // the sales per month, worked out again from the moved dates
+    data.turnover = [];
+    for (const r of data.sales || []) if (!r.deleted_at) effects(data, 'sales', { ...r, kg: 0 }, 1);
     ls.setItem('giling:data:' + snap.orgId, JSON.stringify(data));
     ls.setItem('giling:me', JSON.stringify(snap.me));
     ls.setItem('giling:org', JSON.stringify(snap.orgId));
@@ -53,7 +56,7 @@ export async function seed(storageKey) {
 
 // ------------------------------------------------------------ the server's work, done here
 
-const TABLE_KEY = { gate_visits: 'gate', paddy_purchases: 'buys', milling_runs: 'runs', sales: 'sales', stock_adjustments: 'adj', farmers: 'farmers', buyers: 'buyers', expenses: 'expenses', advances: 'advances', orders: 'orders', cash_counts: 'cash', machines: 'machines', mills: 'mills', memberships: 'members' };
+const TABLE_KEY = { gate_visits: 'gate', paddy_purchases: 'buys', milling_runs: 'runs', sales: 'sales', stock_adjustments: 'adj', farmers: 'farmers', buyers: 'buyers', expenses: 'expenses', advances: 'advances', orders: 'orders', cash_counts: 'cash', machines: 'machines', mills: 'mills', memberships: 'members', permits: 'permits' };
 const n = (v) => Number(v) || 0;
 
 function stockMove(d, millId, item, kg) {
@@ -77,6 +80,12 @@ function effects(d, table, r, sign) {
     for (const [k, c] of [['rice', 'rice_kg'], ['broken', 'broken_kg'], ['bran', 'bran_kg'], ['husk', 'husk_kg']]) stockMove(d, r.mill_id, k, sign * n(r[c]));
   } else if (table === 'sales') {
     stockMove(d, r.mill_id, r.item || 'rice', -sign * n(r.kg));
+    // sales per month (Jakarta time), for the tax sums
+    const month = new Date(Date.parse(r.created_at) + 7 * 3600000).toISOString().slice(0, 7);
+    let t = (d.turnover || []).find((x) => x.month === month);
+    if (!t) { t = { month, total_rp: 0, other_rp: 0 }; (d.turnover ||= []).push(t); d.turnover.sort((a, b) => (a.month < b.month ? -1 : 1)); }
+    t.total_rp = n(t.total_rp) + sign * n(r.total_rp);
+    if (r.item === 'bran' || r.item === 'husk') t.other_rp = n(t.other_rp) + sign * n(r.total_rp);
     if (r.order_id) {
       let o = (d.orderStatus || []).find((x) => x.order_id === r.order_id);
       if (!o) { o = { order_id: r.order_id, mill_id: r.mill_id, delivered_kg: 0 }; (d.orderStatus ||= []).push(o); }

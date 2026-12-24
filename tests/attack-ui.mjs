@@ -52,6 +52,8 @@ const someSales = ok(await sb.from('sales').select('id').eq('mill_id', mill.id).
 for (const x of someSales) ok(await sb.from('sales').update({ deleted_at: new Date().toISOString() }).eq('id', x.id));
 ok(await sb.from('farmers').update({ phone: null }).eq('id', farmers[0].id));
 ok(await sb.from('organizations').update({ approve_over_rp: 1000000 }).eq('id', org));
+// permits with planted names, numbers and notes; some ending soon so they show in the alerts too
+for (const [i, x] of P.entries()) ok(await sb.from('permits').insert({ org_id: org, mill_id: i % 2 ? mill.id : null, kind: 'other', name: x.slice(0, 80), number: x.slice(0, 60), note: x.slice(0, 200), expires_on: new Date(Date.now() + (i * 9 - 5) * 864e5).toISOString().slice(0, 10) }));
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox'] });
 let failed = false;
@@ -81,11 +83,15 @@ try {
       await p.click('.mc[data-mill]'); await p.waitForTimeout(800); await check(p, 'phone mill');
       await p.click('[data-back]'); await p.waitForTimeout(400);
       for (const tab of ['margin', 'alerts', 'more']) { await p.click(`[data-tab=${tab}]`); await p.waitForTimeout(700); await check(p, `phone ${tab}`); }
-      for (const go of ['money', 'history', 'books', 'watch']) {
+      for (const go of ['money', 'history', 'books', 'watch', 'legal']) {
         await p.click('[data-tab=more]'); await p.waitForTimeout(300);
         await p.click(`#p-more [data-go=${go}]`); await p.waitForTimeout(700); await check(p, `phone ${go}`);
         if (go === 'history') for (const k of ['runs', 'sales', 'buys']) { await p.click(`#p-history [data-hkind=${k}]`); await p.waitForTimeout(400); await check(p, `phone history ${k}`); }
         if (go === 'books') for (const k of ['exp', 'adv', 'ord']) { await p.click(`#p-books [data-book=${k}]`); await p.waitForTimeout(400); await check(p, `phone books ${k}`); }
+        if (go === 'legal') {
+          await p.locator('#p-legal [data-renew]').first().click(); await p.waitForTimeout(400); await check(p, 'phone renew permit');
+          await p.locator('.sheet.on [data-close]').first().click(); await p.waitForTimeout(300);
+        }
         if (go === 'watch') for (const k of ['ok', 'cash', 'sig', 'log']) {
           await p.click(`#p-watch [data-watch=${k}]`); await p.waitForTimeout(400);
           for (const d of await p.locator('#p-watch details.parts summary').all()) await d.click();
@@ -104,7 +110,7 @@ try {
         await p.waitForTimeout(300);
       }
     } else {
-      for (const key of ['1', '2', 'B', 'R', 'K', 'P']) { await p.keyboard.press(key); await p.waitForTimeout(700); await check(p, `desktop key ${key}`); }
+      for (const key of ['1', '2', 'B', 'R', 'K', 'L', 'P']) { await p.keyboard.press(key); await p.waitForTimeout(700); await check(p, `desktop key ${key}`); }
       for (const k of ['ok', 'cash', 'sig', 'log']) {
         const b = p.locator(`#wm [data-watch=${k}]`);
         if (!(await b.count())) { failed = true; console.log('NOT OK - desktop oversight tab missing', k); continue; }

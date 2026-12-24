@@ -11,7 +11,7 @@
     "db:start": "supabase start -x studio,imgproxy,vector,logflare,edge-runtime,realtime,postgres-meta,supavisor",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
-    "test": "node --test tests/model.test.js tests/sync.test.js tests/features.test.js tests/money.test.js tests/watch.test.js",
+    "test": "node --test tests/model.test.js tests/sync.test.js tests/features.test.js tests/money.test.js tests/watch.test.js tests/legal.test.js",
     "test:db": "node --test tests/db.test.js tests/attack.test.js",
     "test:e2e": "node tests/e2e.mjs",
     "test:offline": "node tests/offline.mjs",

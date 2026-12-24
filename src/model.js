@@ -259,28 +259,119 @@ export function gateQueue(data, millIds, now = Date.now()) {
     .sort((a, b) => b.waitMin - a.waitMin);
 }
 
+/** The rule for the 0.5% final income tax (PP 55/2022, changed by PP 20/2026 from 22 April 2026). */
+export const TAX = {
+  rate: 0.005,
+  freeRp: 500000000, // a person's first Rp500 juta of sales in a year are free of it
+  capRp: 4800000000, // above Rp4,8 miliar a year the business must use the normal rules from next year
+  newBadanFrom: '2026-04-22', // CV, firma and PT registered from this day cannot use it
+  years: { cv: 4, firma: 4, koperasi: 4, pt: 3 }, // tax years a company may use it (PP 55/2022)
+};
+
 /**
- * This month's tax estimate from the amounts the owner typed in.
- * PPh 21, 23 and 25 for a month are paid by the 15th and reported by the 20th of the next month.
- * Rice and paddy are basic staples, so there is no VAT on them.
+ * Tax for the month being paid now. Up to the 15th that is last month's, after it this month's.
+ * Under the 0.5% rule it is worked out from the recorded sales (turnover: [{ month: 'YYYY-MM', total_rp }]);
+ * PPh 21, 23 and 25 are the amounts typed in Settings. Paid by the 15th; PPh 21 and 23 reported by the 20th.
+ * Rice, broken rice and paddy are basic staples, so there is no VAT on them (PP 49/2022).
  */
-export function taxMonth(settings, now = Date.now()) {
+export function taxMonth(settings, now = Date.now(), turnover = null, pending = []) {
   const today = dayKey(now);
   const [y, m, d] = today.split('-').map(Number);
   const pad = (x) => String(x).padStart(2, '0');
-  // Up to the 15th, the payment that is coming is last month's; after that, this month's.
   const late = d > 15;
   const py = late ? y : m === 1 ? y - 1 : y, pm = late ? m : m === 1 ? 12 : m - 1; // the month being taxed
   const dy = pm === 12 ? py + 1 : py, dm = pm === 12 ? 1 : pm + 1; // the month it is paid in
   const payBy = `${dy}-${pad(dm)}-15`, reportBy = `${dy}-${pad(dm)}-20`;
   const s = settings || {};
+  const plan = taxPlan(s, py, pm, turnover, pending);
   const items = [
-    { key: 'pph25', rp: n(s.pph25_monthly) },
+    ...(plan.final ? [{ key: 'final', rp: plan.tax }] : [{ key: 'pph25', rp: n(s.pph25_monthly) }]),
     { key: 'pph21', rp: n(s.pph21_monthly) },
     { key: 'pph23', rp: n(s.pph23_monthly) },
     { key: 'ppn', rp: 0 },
   ];
-  return { month: pm, year: py, items, total: items.reduce((a, x) => a + x.rp, 0), payBy, reportBy, daysLeft: daysBetween(today, payBy) };
+  return { month: pm, year: py, items, total: items.reduce((a, x) => a + x.rp, 0), payBy, reportBy, daysLeft: daysBetween(today, payBy), plan, yearly: yearlyReturn(s.entity || 'person', now) };
+}
+
+/** Sales per month from the server plus sales still waiting on this phone. */
+function monthSales(turnover, pending) {
+  const out = new Map();
+  for (const r of turnover || []) out.set(r.month, { total: n(r.total_rp), other: n(r.other_rp) });
+  for (const r of pending || []) {
+    if (r.deleted_at) continue;
+    const k = dayKey(r.created_at || Date.now()).slice(0, 7), x = out.get(k) || { total: 0, other: 0 };
+    const rp = n(r.total_rp) || Math.round(n(r.kg) * n(r.price_per_kg));
+    x.total += rp;
+    if (r.item === 'bran' || r.item === 'husk') x.other += rp;
+    out.set(k, x);
+  }
+  return out;
+}
+
+/**
+ * How the 0.5% rule applies to this business in year y, month m.
+ * { final, tax, base, monthRp, yearRp, beforeRp, free, freeLeft, over, until, why }
+ *  final: the 0.5% rule is used for this month. why: a reason it is not (or a thing to check).
+ */
+export function taxPlan(s, y, m, turnover, pending = []) {
+  const entity = s.entity || 'person', regime = s.regime || 'normal';
+  const months = monthSales(turnover, pending);
+  const key = (k) => `${y}-${String(k).padStart(2, '0')}`;
+  const prior = Number(s.prior_year) === y ? n(s.prior_turnover_rp) : 0; // sales of this year before the app
+  let beforeRp = prior;
+  for (let k = 1; k < m; k++) beforeRp += months.get(key(k))?.total || 0;
+  const monthRp = months.get(key(m))?.total || 0, otherRp = months.get(key(m))?.other || 0;
+  let yearRp = beforeRp + monthRp;
+  for (let k = m + 1; k <= 12; k++) yearRp += months.get(key(k))?.total || 0;
+  const free = entity === 'person' ? TAX.freeRp : 0;
+  // Only the part of this month's sales above the free Rp500 juta (counted from January) is taxed.
+  const base = Math.max(0, beforeRp + monthRp - free) - Math.max(0, beforeRp - free);
+  const lastYearRp = [...months].filter(([k]) => k.startsWith(`${y - 1}-`)).reduce((a, [, v]) => a + v.total, 0);
+  // Which years a company may use it.
+  let until = null, why = null;
+  const reg = s.registered_on || null, regYear = reg ? Number(reg.slice(0, 4)) : null;
+  if (TAX.years[entity]) {
+    if (!reg) why = 'regDate';
+    else if (entity !== 'koperasi' && reg >= TAX.newBadanFrom) why = 'newBadan';
+    else { until = regYear + TAX.years[entity] - 1; if (y > until) why = 'yearsUsed'; }
+  } else if (entity === 'pt_one') why = 'ptOne';
+  const blocked = why === 'newBadan' || why === 'yearsUsed';
+  const final = regime === 'final05' && !blocked;
+  return {
+    entity, regime, final, tax: final ? Math.floor(base * TAX.rate) : 0, base, monthRp, otherRp, beforeRp, yearRp, lastYearRp,
+    free, freeLeft: Math.max(0, free - beforeRp - monthRp), over: yearRp > TAX.capRp, overLast: lastYearRp > TAX.capRp,
+    until, why: regime === 'final05' ? why : null,
+  };
+}
+
+/** When the yearly tax return is due: persons by 31 March, companies by 30 April. */
+export function yearlyReturn(entity, now = Date.now()) {
+  const today = dayKey(now), y = Number(today.slice(0, 4)), md = entity === 'person' ? '03-31' : '04-30';
+  // after this year's date has passed, the next one is for this year, due next year
+  const due = today <= `${y}-${md}` ? `${y}-${md}` : `${y + 1}-${md}`;
+  return { year: Number(due.slice(0, 4)) - 1, due, daysLeft: daysBetween(today, due) };
+}
+
+/** Permits a rice mill usually needs, in the order they are usually done. */
+export const PERMIT_KINDS = ['nib', 'standard', 'env', 'building', 'scale', 'bpjs', 'k3', 'halal', 'food', 'land', 'other'];
+/** Which of these to suggest: every company needs these; halal and food permits only for packed rice. */
+export const PERMIT_CORE = ['nib', 'env', 'building', 'scale', 'bpjs', 'land'];
+
+/**
+ * Permits with how many days are left: [{ ...permit, daysLeft, state: 'gone' | 'soon' | 'ok' | 'none' }], soonest first.
+ * soon = ends within 60 days. none = no end date (like the NIB).
+ */
+export function permitRows(data, millIds, now = Date.now()) {
+  return memo(data, `permits:${millIds.join(',')}:${dayKey(now)}`, () => {
+    const today = dayKey(now);
+    return live(data.permits)
+      .filter((p) => !p.mill_id || millIds.includes(p.mill_id))
+      .map((p) => {
+        const daysLeft = p.expires_on ? daysBetween(today, p.expires_on) : null;
+        return { ...p, daysLeft, state: daysLeft == null ? 'none' : daysLeft < 0 ? 'gone' : daysLeft <= 60 ? 'soon' : 'ok' };
+      })
+      .sort((a, b) => (a.daysLeft ?? 1e9) - (b.daysLeft ?? 1e9) || (a.name < b.name ? -1 : 1));
+  });
 }
 
 /** Today's events across mills, newest last. */
@@ -314,6 +405,12 @@ export function alerts(data, snaps, tax, now = Date.now()) {
     if (o.done || o.daysLeft == null || o.daysLeft > 2) continue;
     out.push({ id: `order:${o.id}`, mill: o.mill_id, millName: snaps.find((s) => s.id === o.mill_id)?.name, level: o.daysLeft < 0 ? 'bad' : 'warn', kind: 'orderDue', buyerId: o.buyer_id, item: o.item, leftKg: o.leftKg, days: o.daysLeft });
   }
+  for (const p of permitRows(data, snaps.map((s) => s.id), now)) {
+    if (p.state !== 'gone' && p.state !== 'soon') continue;
+    if (p.state === 'soon' && p.daysLeft > 30) continue;
+    out.push({ id: `permit:${p.id}`, mill: p.mill_id, millName: snaps.find((s) => s.id === p.mill_id)?.name, level: p.daysLeft <= 7 ? 'bad' : 'warn', kind: 'permit', name: p.name, days: p.daysLeft, go: 'legal' });
+  }
+  if (tax?.yearly && tax.yearly.daysLeft >= 0 && tax.yearly.daysLeft <= 14) out.push({ id: `yearly:${tax.yearly.due}`, mill: null, level: tax.yearly.daysLeft <= 3 ? 'bad' : 'warn', kind: 'yearly', days: tax.yearly.daysLeft, due: tax.yearly.due, go: 'legal' });
   if (tax && tax.total > 0 && tax.daysLeft <= 5) out.push({ id: `tax:${tax.payBy}`, mill: null, level: tax.daysLeft <= 1 ? 'bad' : 'warn', kind: 'tax', days: tax.daysLeft, total: tax.total });
   const rank = { bad: 0, warn: 1 };
   return out.sort((a, b) => rank[a.level] - rank[b.level]);
@@ -329,6 +426,8 @@ export const CAN = {
   hide: ['owner', 'manager'],
   settings: ['owner'],
   tax: ['owner', 'accountant'],
+  permitsSee: ['owner', 'manager', 'accountant', 'viewer'],
+  permitsAdd: ['owner', 'manager'],
   stock: ['owner', 'manager', 'operator', 'accountant', 'viewer'],
   adjust: ['owner', 'manager'],
   payFarmer: ['owner', 'manager'],

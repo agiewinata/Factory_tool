@@ -249,10 +249,15 @@ try {
     await f.locator('input[name=note]').fill('Stok awal');
     await f.locator('button[type=submit]').click();
     await p.waitForTimeout(1500);
+    await p.click('#p-more [data-go=legal]');
+    await p.waitForSelector('#p-legal form[data-form=tax]');
     const t = p.locator('form[data-form=tax]');
+    await t.locator('select[name=regime]').selectOption('normal');
     await t.locator('input[name=pph25_monthly]').fill('5000000');
     await t.locator('button[type=submit]').click();
     await p.waitForTimeout(1200);
+    await p.click('#p-legal [data-back]');
+    await p.waitForSelector('form[data-form=member]');
     const m = p.locator('form[data-form=member]');
     await m.locator('input[name=email]').fill(mail('clerk'));
     await m.locator('select[name=role]').selectOption('clerk');
@@ -318,12 +323,14 @@ try {
 
   await step('settings being typed are not wiped by the background refresh', async () => {
     await p.click('[data-tab=more]');
+    await p.click('#p-more [data-go=legal]');
     await p.waitForSelector('form[data-form=tax]');
     const f = p.locator('form[data-form=tax] input[name=pph21_monthly]');
     await f.fill('1234567');
     await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await p.waitForTimeout(2000);
     assert.equal(await p.locator('form[data-form=tax] input[name=pph21_monthly]').inputValue(), '1234567');
+    await p.click('#p-legal [data-back]');
     await p.click('[data-tab=home]');
     await settle(p);
   });
@@ -793,6 +800,83 @@ try {
   await step('the gate clerk does not see the oversight screen', async () => {
     await c.click('[data-tab=more]');
     assert.equal(await c.locator('#p-more [data-go=watch]').count(), 0);
+    assert.equal(await c.locator('#p-more [data-go=legal]').count(), 0, 'the clerk sees no permits and tax screen');
+  });
+  await step('add a mill from the home screen: it starts with the first mill\'s machines and settings', async () => {
+    assert.equal(await c.locator('[data-newmill]').count(), 0, 'the clerk sees no add-mill button');
+    await p.click('[data-tab=home]');
+    await p.waitForTimeout(500);
+    const orgId = (await adm.from('memberships').select('org_id').eq('email', mail('owner')).eq('role', 'owner').single()).data.org_id;
+    const before = (await adm.from('mills').select('id').eq('org_id', orgId)).data.length;
+    await p.locator('#p-home [data-newmill]').click();
+    await sheet(p).locator('form[data-form=newmill]').waitFor();
+    await shot(p, '36-phone-add-mill');
+    await sheet(p).locator('input[name=name]').fill('Haurgeulis');
+    await sheet(p).locator('button[type=submit]').click();
+    await p.waitForTimeout(800);
+    assert.match(await text(p, '#toast'), /Sudah ada pabrik dengan nama itu/);
+    await sheet(p).locator('input[name=name]').fill('Pabrik Tiga');
+    await sheet(p).locator('input[name=capacity_t_day]').fill('35');
+    await sheet(p).locator('button[type=submit]').click();
+    await p.waitForSelector('#p-mill:not([hidden])');
+    await p.waitForTimeout(800);
+    assert.match(await text(p, '#p-mill'), /Pabrik Tiga/);
+    const { data: m } = await adm.from('mills').select('*').eq('org_id', orgId).eq('name', 'Pabrik Tiga').single();
+    const { data: first } = await adm.from('mills').select('*').eq('org_id', orgId).order('created_at').limit(1).single();
+    assert.equal(Number(m.capacity_t_day), 35);
+    assert.equal(m.milling_cost_per_kg, first.milling_cost_per_kg);
+    assert.equal(m.hpp_per_kg, first.hpp_per_kg);
+    const { data: mach } = await adm.from('machines').select('name').eq('mill_id', m.id);
+    const { data: mach1 } = await adm.from('machines').select('name').eq('mill_id', first.id);
+    assert.deepEqual(mach.map((x) => x.name).sort(), mach1.map((x) => x.name).sort());
+    const after = (await adm.from('mills').select('id').eq('org_id', m.org_id)).data.length;
+    assert.equal(after, before + 1);
+    await shot(p, '37-phone-new-mill');
+    await p.click('[data-back]');
+  });
+  await step('permits and tax: a permit ending soon warns, renewing it hides the old one, the 0.5% tax is worked out from sales', async () => {
+    const orgId = (await adm.from('memberships').select('org_id').eq('email', mail('owner')).eq('role', 'owner').single()).data.org_id;
+    await p.click('[data-tab=more]');
+    await p.click('#p-more [data-go=legal]');
+    await p.waitForSelector('#p-legal:not([hidden])');
+    // tax: back to the 0.5% rule as a person
+    const t = p.locator('form[data-form=tax]');
+    await t.locator('select[name=entity]').selectOption('person');
+    await t.locator('select[name=regime]').selectOption('final05');
+    await t.locator('input[name=prior_turnover_rp]').fill('480000000');
+    await t.locator('button[type=submit]').click();
+    await p.waitForTimeout(1500);
+    const legal = await text(p, '#p-legal');
+    assert.match(legal, /PPh final 0,5%/);
+    assert.match(legal, /Sisa bebas pajak tahun ini/);
+    const { data: tx } = await adm.from('tax_settings').select('*').eq('org_id', orgId).single();
+    assert.equal(tx.regime, 'final05'); assert.equal(Number(tx.prior_turnover_rp), 480000000);
+    // a permit that ends in 10 days
+    await p.locator('#p-legal [data-permit=scale]').click();
+    await sheet(p).locator('form[data-form=permit]').waitFor();
+    assert.equal(await sheet(p).locator('input[name=name]').inputValue(), 'Tera ulang timbangan');
+    await sheet(p).locator('input[name=number]').fill('TR-001');
+    await sheet(p).locator('input[name=expires_on]').fill(new Date(Date.now() + 10 * 864e5 + 7 * 3600e3).toISOString().slice(0, 10));
+    await sheet(p).locator('button[type=submit]').click();
+    await p.waitForTimeout(1500);
+    assert.match(await text(p, '#p-legal'), /Habis dalam 10 hari/);
+    await shot(p, '38-phone-permits');
+    await p.click('#p-legal [data-back]');
+    await p.click('[data-tab=alerts]');
+    assert.match(await text(p, '#p-alerts'), /Tera ulang timbangan habis dalam 10 hari/);
+    await p.locator('#p-alerts [data-watchgo=legal]').first().click();
+    await p.waitForSelector('#p-legal:not([hidden])');
+    await p.locator('#p-legal [data-renew]').first().click();
+    await sheet(p).locator('form[data-form=permit]').waitFor();
+    await sheet(p).locator('input[name=expires_on]').fill(new Date(Date.now() + 375 * 864e5).toISOString().slice(0, 10));
+    await sheet(p).locator('button[type=submit]').click();
+    await p.waitForTimeout(1800);
+    assert.doesNotMatch(await text(p, '#p-legal'), /Habis dalam 10 hari/);
+    const { data: pm } = await adm.from('permits').select('*').eq('org_id', orgId).order('created_at');
+    assert.equal(pm.length, 2);
+    assert.ok(pm[0].deleted_at && !pm[1].deleted_at);
+    assert.equal(pm[1].number, 'TR-001');
+    await p.click('#p-legal [data-back]');
   });
 
   // ------------------------------------------------ desktop, sample data

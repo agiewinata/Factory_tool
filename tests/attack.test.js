@@ -52,7 +52,7 @@ before(async () => {
 
 test('with no login, nothing can be read, written or called', async () => {
   const anon = fresh();
-  for (const t of ['organizations', 'mills', 'memberships', 'farmers', 'buyers', 'gate_visits', 'paddy_purchases', 'milling_runs', 'sales', 'stock_adjustments', 'machines', 'tax_settings', 'audit_log', 'mill_stock']) {
+  for (const t of ['organizations', 'mills', 'memberships', 'farmers', 'buyers', 'gate_visits', 'paddy_purchases', 'milling_runs', 'sales', 'stock_adjustments', 'machines', 'tax_settings', 'audit_log', 'mill_stock', 'permits', 'monthly_turnover']) {
     denied(await anon.from(t).select(), `${t} readable with no login`);
   }
   refused(await anon.from('farmers').insert({ org_id: org, name: 'x' }));
@@ -625,4 +625,71 @@ test('who changed what: only the owner sees it, and never phone numbers or villa
   assert.ok(ok(await manager.from('org_people').select().eq('org_id', org)).some((x) => x.email === mail('clerk')));
   for (const c of [clerk, viewer, operator, rival, fresh()]) denied(await c.from('org_people').select().eq('org_id', org), 'staff list leaked');
   refused(await owner.from('audit_log').select(), 'raw change history readable');
+});
+
+// ------------------------------------------------------------ permits and tax
+
+test('permits: only owner and manager add or hide them, never edited, never another company\'s', async () => {
+  const day = (k) => new Date(Date.now() + k * 864e5).toISOString().slice(0, 10);
+  const a = ok(await owner.from('permits').insert({ org_id: org, kind: 'nib', name: 'NIB' }).select().single());
+  const b = ok(await manager.from('permits').insert({ org_id: org, mill_id: mill.id, kind: 'scale', name: 'Tera ulang', expires_on: day(30) }).select().single());
+  for (const c of [clerk, operator, accountant, viewer, rival]) refused(await c.from('permits').insert({ org_id: org, kind: 'other', name: 'x' }).select(), 'a permit added by someone who may not');
+  // reading: accountant and viewer yes; clerk, operator, rival, no login: no
+  for (const c of [accountant, viewer]) assert.equal(ok(await c.from('permits').select('id').in('id', [a.id, b.id])).length, 2);
+  for (const c of [clerk, operator, rival, fresh()]) denied(await c.from('permits').select('id').in('id', [a.id, b.id]), 'permits read by someone who may not');
+  // another company's mill, or a permit put into another company
+  refused(await rival.from('permits').insert({ org_id: org2, mill_id: mill.id, kind: 'other', name: 'x' }).select(), 'rival permit on our mill');
+  refused(await owner.from('permits').insert({ org_id: org, mill_id: mill3.id, kind: 'other', name: 'x' }).select(), 'our permit on the rival mill');
+  refused(await owner.from('permits').insert({ org_id: org2, kind: 'other', name: 'x' }).select(), 'permit put into the rival company');
+  // never edited: name, date, number, mill, company
+  for (const ch of [{ name: 'Palsu' }, { expires_on: day(900) }, { number: '999' }, { mill_id: mill2.id }, { org_id: org2 }, { created_by: null }]) {
+    refused(await owner.from('permits').update(ch).eq('id', b.id).select(), `permit changed: ${Object.keys(ch)}`);
+  }
+  // a faked time is replaced by the server's
+  const c2 = ok(await owner.from('permits').insert({ org_id: org, kind: 'other', name: 'Lama', created_at: '2020-01-01T00:00:00Z' }).select().single());
+  assert.ok(Date.parse(c2.created_at) > Date.now() - 600000, 'created_at was faked');
+  // bad values
+  refused(await owner.from('permits').insert({ org_id: org, kind: 'other', name: 'x'.repeat(81) }).select(), 'name too long');
+  refused(await owner.from('permits').insert({ org_id: org, kind: 'other', name: 'NIB\u202eevil' }).select(), 'hidden direction characters');
+  refused(await owner.from('permits').insert({ org_id: org, kind: 'other', name: 'x', number: '1'.repeat(61) }).select(), 'number too long');
+  refused(await owner.from('permits').insert({ org_id: org, kind: 'nope', name: 'x' }).select(), 'unknown kind');
+  refused(await owner.from('permits').insert({ org_id: org, kind: 'other', name: 'x', issued_on: day(10), expires_on: day(5) }).select(), 'ends before it starts');
+  refused(await owner.from('permits').insert({ org_id: org, kind: 'other', name: 'x', expires_on: '3000-01-01' }).select(), 'year 3000');
+  // hiding: viewer, accountant and rival cannot; manager can; a hidden one stays hidden; never deleted
+  for (const c of [viewer, accountant, clerk, rival]) denied(await c.from('permits').update({ deleted_at: new Date().toISOString() }).eq('id', b.id).select(), 'permit hidden by someone who may not');
+  ok(await manager.from('permits').update({ deleted_at: new Date().toISOString() }).eq('id', b.id).select().single());
+  refused(await owner.from('permits').update({ deleted_at: null }).eq('id', b.id).select(), 'hidden permit brought back');
+  denied(await owner.from('permits').delete().eq('id', a.id).select(), 'permit deleted for good');
+  assert.equal(ok(await admin.from('permits').select('id').eq('id', a.id)).length, 1);
+});
+
+test('permits: one login cannot flood a company with them', async () => {
+  const have = ok(await admin.from('permits').select('id').eq('org_id', org).is('deleted_at', null)).length;
+  ok(await admin.from('permits').insert(Array.from({ length: 299 - have }, (_, i) => ({ org_id: org, kind: 'other', name: 'Isi ' + i }))));
+  ok(await owner.from('permits').insert({ org_id: org, kind: 'other', name: 'Ke-300' }).select().single());
+  refused(await owner.from('permits').insert({ org_id: org, kind: 'other', name: 'Ke-301' }).select(), 'more than 300 permits');
+  ok(await admin.from('permits').update({ deleted_at: new Date().toISOString() }).eq('org_id', org).like('name', 'Isi %'));
+});
+
+test('tax details: only the owner and accountant set them, and only sensible values', async () => {
+  ok(await accountant.from('tax_settings').update({ entity: 'cv', registered_on: '2021-05-01', regime: 'final05', prior_year: 2026, prior_turnover_rp: 1000 }).eq('org_id', org).select().single());
+  for (const c of [manager, viewer, clerk, operator, rival]) denied(await c.from('tax_settings').update({ entity: 'person' }).eq('org_id', org).select(), 'tax details changed by someone who may not');
+  for (const bad of [{ entity: 'bank' }, { regime: 'none' }, { prior_turnover_rp: -1 }, { prior_year: 1800 }, { registered_on: '1900-01-01' }, { pph21_monthly: 1e15 }]) {
+    refused(await owner.from('tax_settings').update(bad).eq('org_id', org).select(), `bad tax value ${JSON.stringify(bad)}`);
+  }
+  ok(await owner.from('tax_settings').update({ entity: 'person', regime: 'final05', registered_on: null, prior_turnover_rp: 0 }).eq('org_id', org).select().single());
+});
+
+test('sales per month: counted by the server, hidden sales left out, only for people who see sales', async () => {
+  const month = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7);
+  const before = ok(await owner.from('monthly_turnover').select().eq('org_id', org).eq('month', month))[0];
+  const s1 = ok(await owner.from('sales').insert({ mill_id: mill.id, buyer_id: buyer.id, item: 'rice', kg: 100, price_per_kg: 12000 }).select().single());
+  const s2 = ok(await owner.from('sales').insert({ mill_id: mill2.id, buyer_id: buyer.id, item: 'bran', kg: 10, price_per_kg: 3000 }).select().single());
+  ok(await owner.from('sales').update({ deleted_at: new Date().toISOString() }).eq('id', ok(await owner.from('sales').insert({ mill_id: mill.id, buyer_id: buyer.id, item: 'rice', kg: 999, price_per_kg: 9999 }).select().single()).id).select());
+  const after = ok(await owner.from('monthly_turnover').select().eq('org_id', org).eq('month', month))[0];
+  assert.equal(Number(after.total_rp) - Number(before?.total_rp || 0), Number(s1.total_rp) + Number(s2.total_rp));
+  assert.equal(Number(after.other_rp) - Number(before?.other_rp || 0), Number(s2.total_rp));
+  for (const c of [accountant, viewer, manager]) assert.deepEqual(ok(await c.from('monthly_turnover').select().eq('org_id', org).eq('month', month))[0], after);
+  for (const c of [clerk, operator, rival, fresh()]) denied(await c.from('monthly_turnover').select().eq('org_id', org), 'sales totals leaked');
+  refused(await owner.from('monthly_turnover').insert({ org_id: org, month, total_rp: 1 }), 'sales totals written');
 });

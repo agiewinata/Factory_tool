@@ -113,7 +113,7 @@ export async function loadOrg(orgId, prev = null) {
     if (anyNew(prev[key], changed)) changedSmall.add(key);
     return mergeRows(prev[key], changed, cut).filter(keep);
   };
-  const [farmers, buyers, members, tax, stock, machines, expenses, advances, orders, , , cash, adj, people, activity, gate, buys, runs, sales] = await Promise.all([
+  const [farmers, buyers, members, tax, stock, machines, expenses, advances, orders, , , cash, adj, people, activity, permits, gate, buys, runs, sales] = await Promise.all([
     fetchAll(() => sb.from('farmers').select('*').eq('org_id', orgId).is('deleted_at', null).order('name')),
     fetchAll(() => sb.from('buyers').select('*').eq('org_id', orgId).is('deleted_at', null).order('name')),
     fetchAll(() => sb.from('memberships').select('*').eq('org_id', orgId).order('created_at')),
@@ -136,17 +136,22 @@ export async function loadOrg(orgId, prev = null) {
     ids.length ? fetchAll(() => sb.from('stock_adjustments').select('*').in('mill_id', ids).gte('created_at', since).is('deleted_at', null).order('id')) : [],
     fetchAll(() => sb.from('org_people').select('user_id, email').eq('org_id', orgId).order('user_id')),
     changes(),
+    // Permits: every one that is not hidden (a few dozen at most).
+    small('permits', () => sb.from('permits').select('*').eq('org_id', orgId).is('deleted_at', null).order('id'),
+      () => sb.from('permits').select('*').eq('org_id', orgId), 0),
     ...Object.entries(MILL_TABLES).map(([k, t]) => big(k, t)),
   ]);
   // What farmers still owe on advances is read every time: a purchase at a mill this person cannot
   // see can change it, and it is one short row per farmer. How much of each order was delivered is
   // read again only when the orders or sales changed (or on a full load).
   const moved = (k) => !delta || changedSmall.has(k) || (big.changed && big.changed.has(k));
-  const [advBal2, orderStatus2] = await Promise.all([
+  // Sales per month (this year and last) for the tax sums: read again only when sales changed.
+  const [advBal2, orderStatus2, turnover] = await Promise.all([
     fetchAll(() => sb.from('advance_balance').select('*').eq('org_id', orgId).order('farmer_id')),
     !ids.length ? [] : moved('orders') || moved('sales') || !prev?.orderStatus ? fetchAll(() => sb.from('order_status').select('*').in('mill_id', ids).order('order_id')) : prev.orderStatus,
+    !ids.length ? [] : moved('sales') || !prev?.turnover ? fetchAll(() => sb.from('monthly_turnover').select('month, total_rp, other_rp').eq('org_id', orgId).order('month')) : prev.turnover,
   ]);
-  const data = { orgId, at: now, fullAt: allFull ? now : prev.fullAt, mills, farmers, buyers, members, tax, stock, machines, expenses, advances, advBal: advBal2, orders, orderStatus: orderStatus2, cash, adj, people, activity, gate, buys, runs, sales, ...owed };
+  const data = { orgId, at: now, fullAt: allFull ? now : prev.fullAt, mills, farmers, buyers, members, tax, stock, machines, expenses, advances, advBal: advBal2, orders, orderStatus: orderStatus2, turnover, cash, adj, people, activity, permits, gate, buys, runs, sales, ...owed };
   LS.set('giling:data:' + orgId, data);
   return data;
 }
@@ -186,8 +191,8 @@ export async function backupOrg(orgId) {
   const byMill = (t) => (ids.length ? fetchAll(() => sb.from(t).select('*').in('mill_id', ids).order('created_at').order('id')) : []);
   const [gate_visits, paddy_purchases, milling_runs, sales, stock_adjustments, machines, expenses, orders, cash_counts] = await Promise.all(
     ['gate_visits', 'paddy_purchases', 'milling_runs', 'sales', 'stock_adjustments', 'machines', 'expenses', 'orders', 'cash_counts'].map(byMill));
-  const advances = await byOrg('advances');
-  return { organizations, mills, memberships, farmers, buyers, tax_settings, gate_visits, paddy_purchases, milling_runs, sales, stock_adjustments, machines, expenses, advances, orders, cash_counts };
+  const [advances, permits] = await Promise.all([byOrg('advances'), byOrg('permits')]);
+  return { organizations, mills, memberships, farmers, buyers, tax_settings, gate_visits, paddy_purchases, milling_runs, sales, stock_adjustments, machines, expenses, advances, orders, cash_counts, permits };
 }
 
 /** Forget saved copies of companies this person no longer belongs to. */
@@ -257,7 +262,7 @@ export function flush() {
 /** The server's records plus the ones still in the outbox, marked _pending. */
 export function withPending(data, orgId) {
   if (!data) return data;
-  const key = Object.fromEntries(Object.entries({ ...MILL_TABLES, farmers: 'farmers', buyers: 'buyers', adj: 'stock_adjustments', expenses: 'expenses', advances: 'advances', orders: 'orders', cash: 'cash_counts' }).map(([k, v]) => [v, k]));
+  const key = Object.fromEntries(Object.entries({ ...MILL_TABLES, farmers: 'farmers', buyers: 'buyers', adj: 'stock_adjustments', expenses: 'expenses', advances: 'advances', orders: 'orders', cash: 'cash_counts', permits: 'permits' }).map(([k, v]) => [v, k]));
   const d = { ...data };
   for (const it of outbox()) {
     if (it.orgId !== orgId || !key[it.table]) continue;

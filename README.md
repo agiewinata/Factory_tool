@@ -23,6 +23,10 @@ One app for the phone and the computer. Under 1000 pixels wide it shows the phon
   - *Daily cash count:* type in the cash counted; the server works out what should be there. A shortfall is shown to the owner with who counted it.
   - *Warning signs:* yield well under the usual, a stock recount that comes up short, paddy bought well above the usual price, the same farmer and weight twice in a day, money records made at night, and one person deleting many records.
   - *Who changed what:* for the owner, every deletion, payment, approval and change of the last 30 days, with the person's name.
+- **More mills:** the owner adds a mill from the home screen ("Tambah pabrik") or the side menu. A new mill can start with the first mill's machines, milling cost, prices and photo rule.
+- **Permits & tax (More > "Izin & pajak", key L on the computer):**
+  - *Permits:* each permit (NIB, SPPL or UKL-UPL, building approval, scale calibration, BPJS, safety checks, halal, food permit, land tax) with its number and end date. A list of the ones a rice mill usually needs that are not recorded yet. A warning 30 days before one ends; renewing it records the new one and hides the old.
+  - *Tax help:* the 0.5% final income tax (PP 55/2022, changed by PP 20/2026) worked out from the sales the app records: for a person the first Rp500 million of the year are free; companies get the year limits; it warns above Rp4.8 billion a year. PPh 21, 23 and 25 are typed in. Due dates (the 15th, the yearly return on 31 March or 30 April). Rice and paddy are VAT-free (PP 49/2022). It is a helper sum, not official tax advice.
 - A backup button for the owner: every record of the company in one Excel file.
 - A privacy notice (`/privasi.html`), a one-page staff guide in Indonesian (`/panduan.html`), and a button to erase a farmer's or buyer's phone number and village when they ask.
 - No signal: new records are kept on the phone and sent when signal comes back. The app also opens with no signal once it has been opened before.
@@ -55,7 +59,7 @@ You need [Node.js](https://nodejs.org) 22 or newer.
 ### Option A: with a free Supabase project (easiest)
 
 1. Go to [supabase.com](https://supabase.com), sign up, and create a new project. Pick the **Southeast Asia (Singapore)** region. The free plan is enough.
-2. In the project, open **SQL Editor**, paste everything from `supabase/migrations/20261223000000_phase1.sql`, and press **Run**. Then do the same with `20261224000000_speed_and_checks.sql`, then `20261224200000_security.sql`, then `20261224300000_two_step.sql`, then `20261224400000_expenses_advances_orders.sql`, then `20261224500000_tune_new_features.sql`, then `20261224600000_watch.sql`. Keep this order. The last one also makes the private photo store (a Storage bucket called `scale`), which every Supabase project has, the free one too. (If you ran some of them earlier, just run the ones after.)
+2. In the project, open **SQL Editor**, paste everything from `supabase/migrations/20261223000000_phase1.sql`, and press **Run**. Then do the same with `20261224000000_speed_and_checks.sql`, then `20261224200000_security.sql`, then `20261224300000_two_step.sql`, then `20261224400000_expenses_advances_orders.sql`, then `20261224500000_tune_new_features.sql`, then `20261224600000_watch.sql`, then `20261224700000_permits_tax.sql`. Keep this order. The seventh one also makes the private photo store (a Storage bucket called `scale`), which every Supabase project has, the free one too. (If you ran some of them earlier, just run the ones after.)
 3. Open **Project Settings > API**. Copy the **Project URL** and the **anon public** key.
 4. In this folder, copy `.env.example` to a new file called `.env` and paste the two values in.
 5. In **Authentication > URL Configuration**, set **Site URL** to `http://localhost:5173`.

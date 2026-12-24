@@ -15,6 +15,8 @@ It also has:
 - A button to erase a farmer's or buyer's phone number and village (UU PDP).
 - Expenses, farmer advances (kasbon), buyer orders (screen "Pengeluaran, kasbon & pesanan", view `books`), a daily WhatsApp report, and printing receipts on a Bluetooth thermal printer.
 - Oversight against cheating (screen "Pengawasan", view `watch`, key P): scale photos, owner approval above a limit, daily cash counts, warning signs, and the owner's list of who changed what.
+- More mills: an owner-only "Tambah pabrik" button on the phone home screen and the web side menu (`millSheet`, form `newmill`); the new mill can copy the first mill's costs, prices, photo rule and machines.
+- Permits and tax help (screen "Izin & pajak", view `legal`, key L): permits with end dates and renewals, and the 0.5% final income tax worked out from recorded sales (`M.taxPlan`).
 
 **Phase 1 is built:** one company, its mills, daily use. Phases 2 to 5 of the backend plan are not built yet: sensors, live dryer readings, prices from other regions, billing and trials.
 
@@ -108,6 +110,11 @@ Migrations, which **must run in this order**. The owner pastes them into the Sup
    - Views (owner-run, `security_barrier`, filter themselves): `activity` (owner only; whitelisted `fields` and the list of `changed` columns, never phone, village or note values) and `org_people` (user id and email of staff, for owner, manager, accountant).
    - `guard_update` (replaced): cash counts hidden only by the owner; mills.need_photo only by the owner.
 
+8. `20261224700000_permits_tax.sql` (permits and tax help):
+   - `tax_settings` gets `entity` (person, pt_one, koperasi, cv, firma, pt), `regime` (final05 or normal; default final05), `registered_on`, `prior_year` and `prior_turnover_rp` (sales of this year before the app). CHECKs are NOT VALID.
+   - Table `permits` (org, optional mill, kind, name ≤80, number ≤60, issued_on, expires_on ≥ issued_on, note ≤200, updated_at). Read: owner, manager, accountant, viewer (a mill's permit only for those who see that mill). Add and hide: owner, manager. Never edited (`locked`); `check_permit` (trigger `links`) refuses another company's mill and sets created_at to the server's time from the app. 300 open permits per company (`limit_rows`).
+   - View `monthly_turnover` (owner-run, `security_barrier`): sales per Jakarta month, this year and last, `total_rp` and `other_rp` (bran and husk), only for mills whose sales the person may read. Index `sales_mill_created`.
+
 **Rule:** never edit a migration that has already been released, because the owner has run it. Add a new, dated file and tell the owner to run it. Use `NOT VALID` for new CHECK constraints, so old rows don't block the migration.
 
 **Key ideas:**
@@ -146,6 +153,10 @@ Migrations, which **must run in this order**. The owner pastes them into the Sup
 | who changed what (`activity`) | ✓ | | | | | |
 | staff names (`org_people`) | ✓ | ✓ | | | ✓ | |
 | team (memberships) | ✓ | | | | | |
+| permits: read | ✓ | ✓ | | | ✓ | ✓ |
+| permits: add, renew, hide | ✓ | ✓ | | | | |
+| tax details (kind of business, 0.5% or normal) | ✓ | read | | | ✓ | read |
+| sales per month (`monthly_turnover`) | ✓ | ✓ | | | ✓ | ✓ |
 
 ## 4. Security model: invariants that must keep holding
 
@@ -169,7 +180,7 @@ Migrations, which **must run in this order**. The owner pastes them into the Sup
   - `paid: true` on a new record needs the right to pay.
 - **Limits:**
   - Text: village 80, phone 30, note 200 and email 254 characters. Names may not contain control characters or text-direction characters.
-  - Counts (`limit_rows`, with advisory locks): 50 mills per company, 200 memberships per company, 100 machines per mill, 500 open orders per mill, 5 owned companies per person. Per 24 hours: 300 expenses per mill, 500 advances per company, 50 cash counts per mill.
+  - Counts (`limit_rows`, with advisory locks): 50 mills per company, 200 memberships per company, 100 machines per mill, 500 open orders per mill, 300 open permits per company, 5 owned companies per person. Per 24 hours: 300 expenses per mill, 500 advances per company, 50 cash counts per mill.
 - **Oversight:** approvals, paid and approval times, expected cash and photos are decided by the server only (section 3, migration 7). The app's warning signs are worked out in `model.signals()` from what the person may already read; they are hints, never proof.
 - **Starting a company:** `create_org` works only if `app_settings.anyone_can_create_company` is true, or there are no companies yet, or the caller already owns one. Otherwise it raises P0001 with `hint = 'no_new_company'`, which the app shows as `t('noNewOrg')`. The default is false.
 - **Auth:**
@@ -202,6 +213,7 @@ Migrations, which **must run in this order**. The owner pastes them into the Sup
   - The db.js wrappers attach the HTTP `status` to errors. Keep that, or every refusal shows as "needs signal".
 - **Expenses, advances and orders**: a full load takes expenses of the last 90 days, every advance, and open orders plus those of the last 90 days. After that, `small()` in loadOrg fetches only rows changed since the newest updated_at (minus 60 s), like the big tables. `advance_balance` is read on every load (a purchase at a mill this person cannot see changes it, and it is one row per farmer). `order_status` is read again only when orders or sales really changed: `sync.anyNew()` ignores rows that come back unchanged in the 60 s overlap. They go through the outbox like other records. `M.advanceLeft` and `M.orderRows` add what is still waiting on the phone.
 - **Oversight data:** loadOrg also takes `cash` (cash counts, delta by updated_at), `adj` (stock adjustments of 90 days, for the recount sign), `people` (org_people) and `activity` (owners only: changes, not inserts, of 30 days; after the first load only ids above the newest). Scale photos ride on the purchase's outbox item (`photo: { path, data }`, a data: URL under 350 KB from `shrinkPhoto`); `flush` uploads the photo first (an "already exists" answer counts as sent), marks `photoSent`, then sends the purchase. `db.photoUrl` downloads with the person's own login into a blob URL (note: db.js has a `const URL` for the Supabase address, so use `globalThis.URL`). `dataBlob` turns the data: URL back into a file without fetch, which the CSP would block.
+- **Permits and tax:** loadOrg takes `permits` with `small()` (delta by updated_at) and `turnover` (monthly_turnover) again only when sales changed. `M.taxMonth(settings, now, turnover, pendingSales)` returns the month being paid (up to the 15th last month's), items `final` or `pph25`, plus `pph21`, `pph23`, `ppn`, a `plan` from `M.taxPlan` and `yearly` from `M.yearlyReturn`. The rule's numbers live in `M.TAX` (0.5%, Rp500 juta free for a person, Rp4.8 miliar cap, CV/firma/PT registered from 22 April 2026 cannot use it, years per kind from PP 55/2022). If the law changes, change `M.TAX` and the words in i18n (`taxWhy`, `taxPerson`). `M.permitRows` is memoised; alerts warn 30 days before a permit ends (bad within 7). Preview: `preview.js` rebuilds `turnover` from the sample's sales after moving the dates.
 - **Memo:** `M.advanceLeft`, `M.orderRows`, `M.expenseSummary`, `M.approvals`, `M.cashRows` and `M.signals` remember their result per data object (WeakMap `MEMO`), and `reportLink()` in app.js per data copy, language and minute. A new data object (every `withPending`) works them out again. Never mutate what they return.
 - **Real milling cost:** `millTerms` uses expenses ÷ rice kg over 30 days as `proc` when there are both (`procReal: true`), otherwise the mill's setting.
 - **Loading** (`db.loadOrg`):
@@ -235,9 +247,9 @@ Every test must pass before you push:
 
 | command | what it covers | last result |
 |---|---|---|
-| `npm test` | the sums, sync helpers, receipts, xlsx, the backup file, and expenses, advances, orders, the daily report and printer bytes (tests/money.test.js) | 44 pass (also tests/watch.test.js) |
-| `npm run test:db` | 13 access-rule tests + 37 attacks (also approvals, payments above the limit, faked paid times, cash counts, scale photos in Storage, the change history and staff names) (tests/attack.test.js, including password-only login with 2-step on, the new tables, 10 phones taking an advance at once, repayments at once, hiding an advance while it is taken off, floods, order dates, a sale for a removed order, faked change times) | 50 pass |
-| `CHROME_PATH=... LAN_URL=http://<lan-ip>:5173/ npm run test:e2e` | 46 real-browser flows (also the approval limit, a required scale photo taken and sent, opening it, clearing a payment, a short cash count and its warning, the change list, a delta refresh of expenses, advances and orders, expenses, advances on a purchase and cash repayment, orders counted by a sale, the daily report link, printing to a pretend Bluetooth printer) at 390/360/1440 px: sign-up with email confirm via Mailpit, every record flow, no signal, payments, history + Excel, WhatsApp receipt, backup file, erasing personal details, privacy and guide pages, 2-step login on and off, clerk limits, sample company, stranger cannot start a company, password reset, sign-out wipe, plain-http LAN save | 46 pass, no script errors |
+| `npm test` | the sums, sync helpers, receipts, xlsx, the backup file, and expenses, advances, orders, the daily report and printer bytes (tests/money.test.js) | 49 pass (also tests/watch.test.js and tests/legal.test.js: the 0.5% tax, company year limits, the Rp4.8 miliar warning, the yearly return, permit states) |
+| `npm run test:db` | 13 access-rule tests + 37 attacks (also approvals, payments above the limit, faked paid times, cash counts, scale photos in Storage, the change history and staff names; permits, tax details and sales per month) (tests/attack.test.js, including password-only login with 2-step on, the new tables, 10 phones taking an advance at once, repayments at once, hiding an advance while it is taken off, floods, order dates, a sale for a removed order, faked change times) | 54 pass |
+| `CHROME_PATH=... LAN_URL=http://<lan-ip>:5173/ npm run test:e2e` | 48 real-browser flows (also adding a mill that copies the first one's machines, a permit ending soon in the alerts and renewing it, the 0.5% tax from sales, the approval limit, a required scale photo taken and sent, opening it, clearing a payment, a short cash count and its warning, the change list, a delta refresh of expenses, advances and orders, expenses, advances on a purchase and cash repayment, orders counted by a sale, the daily report link, printing to a pretend Bluetooth printer) at 390/360/1440 px: sign-up with email confirm via Mailpit, every record flow, no signal, payments, history + Excel, WhatsApp receipt, backup file, erasing personal details, privacy and guide pages, 2-step login on and off, clerk limits, sample company, stranger cannot start a company, password reset, sign-out wipe, plain-http LAN save | 48 pass, no script errors |
 | `APP_URL=http://localhost:4173/ npm run test:offline` | built app opens with no signal; no CSP violations | pass |
 | `APP_URL=... npm run test:attack-ui` | script injection on every screen, frame refusal, removed staff lose the saved copy; run on dev (5173) and preview (4173) | pass on both |
 
@@ -308,6 +320,13 @@ Also fixed:
 - The photo viewer failed: db.js's `const URL` hid the browser's URL, so `URL.createObjectURL` was undefined.
 - `M.approvals` took 0.5 s with 20,000 purchases (findIndex in a filter); it now uses a Set and a memo.
 
+**Dec 24, mills, permits and tax pass:**
+- The add-mill sheet's capacity field took whole numbers only (step 1), so a decimal like 35.5 blocked the form. It now takes any number.
+- A new `.row .plusc` style broke the add-mill button's look; renamed to `.pls`.
+- The yearly tax return pointed at the date already gone (31 March of this year in December); it now points at the next one.
+- The "how it is worked out" lines overlapped on phones because the hidden colour square left an empty grid column.
+- Research note: KBLI 10611 is not rice in KBLI 2025; rice milling is 10631 ("Industri Penggilingan Padi dan Penyosohan Beras").
+
 ## 8. Git
 
 - Repo: `agiewinata/Factory_tool`. Work and push on branch `claude/project-thread-czi9kz`, which is the repo's default branch. There is no `main`.
@@ -325,7 +344,7 @@ Also fixed:
 
 **Waiting on the owner:**
 - Create the Supabase cloud project.
-- Run the 7 SQL files in order.
+- Run the 8 SQL files in order.
 - Apply the dashboard settings in README "Keeping it safe": confirm email on, secure password change, 8-character minimum, Site URL, no service key in the app, TOTP on, own SMTP sender.
 - Accounts only the owner can make: own email sender (SMTP), Supabase Pro for restorable backups and no pausing, Sentry for error reports, a second Supabase project as a test copy, hosting on Cloudflare Pages or Netlify.
 - Host on https.
