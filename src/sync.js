@@ -20,8 +20,11 @@ export function uuid() {
 export function isRetryable(e) {
   if (!e) return true;
   const st = Number(e.status ?? 0);
-  if (!st || st === 401 || st === 408 || st === 429 || st >= 500) return true;
+  if (st === 401 || st === 408 || st === 429 || st >= 500) return true; // 401: the login ran out, so try again after renewing it
   if (/^PGRST30[0-3]$/.test(e.code || '')) return true; // login token missing or expired
+  // A database error code (like 42501 or 23514) means the server answered and said no.
+  if (/^[0-9A-Z]{5}$/.test(e.code || '')) return false;
+  if (!st) return true;
   return /fetch|network|load failed|timeout|jwt/i.test(`${e.message || ''} ${e.details || ''}`);
 }
 

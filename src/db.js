@@ -110,6 +110,11 @@ export function clearCache() {
   try { Object.keys(localStorage).filter((k) => k.startsWith('giling:data:') || k === 'giling:me').forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ }
 }
 
+/** Forget saved copies of companies this person no longer belongs to. */
+export function forgetOtherOrgs(keepIds) {
+  try { Object.keys(localStorage).filter((k) => k.startsWith('giling:data:') && !keepIds.includes(k.slice(12))).forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ }
+}
+
 /**
  * Save a new record. It goes into the outbox first (with an id made here),
  * then is sent. Sending the same id twice saves it once.
@@ -138,7 +143,8 @@ export function flush() {
       if (!item) break;
       let error = null;
       try {
-        ({ error } = await sb.from(item.table).upsert(item.row, { onConflict: 'id', ignoreDuplicates: true }));
+        const r = await sb.from(item.table).upsert(item.row, { onConflict: 'id', ignoreDuplicates: true });
+        if (r.error) error = Object.assign(r.error, { status: r.status });
       } catch (e) { error = { message: String(e), status: 0 }; }
       if (error && isRetryable(error)) { offline = true; break; }
       // Sent, or refused for good (no permission, bad number): either way it leaves the outbox.
@@ -169,25 +175,25 @@ export function withPending(data, orgId) {
 export async function update(table, match, values) {
   let q = sb.from(table).update(values);
   for (const [k, v] of Object.entries(match)) q = q.eq(k, v);
-  const { data, error } = await q.select();
-  if (error) throw error;
+  const { data, error, status } = await q.select();
+  if (error) throw Object.assign(error, { status });
   if (!data.length) throw Object.assign(new Error('not allowed'), { code: '42501' });
   return data;
 }
 export async function insert(table, row) {
-  const { data, error } = await sb.from(table).insert(row).select();
-  if (error) throw error;
+  const { data, error, status } = await sb.from(table).insert(row).select();
+  if (error) throw Object.assign(error, { status });
   return data;
 }
 export async function remove(table, match) {
   let q = sb.from(table).delete();
   for (const [k, v] of Object.entries(match)) q = q.eq(k, v);
-  const { data, error } = await q.select();
-  if (error) throw error;
+  const { data, error, status } = await q.select();
+  if (error) throw Object.assign(error, { status });
   if (!data.length) throw Object.assign(new Error('not allowed'), { code: '42501' });
 }
 export async function rpc(name, args) {
-  const { data, error } = await sb.rpc(name, args);
-  if (error) throw error;
+  const { data, error, status } = await sb.rpc(name, args);
+  if (error) throw Object.assign(error, { status });
   return data;
 }

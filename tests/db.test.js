@@ -26,6 +26,8 @@ const denied = (r) => assert.ok(r.error, 'expected the database to refuse this')
 let owner, clerk, operator, accountant, viewer, stranger, org, mill, mill2, farmer, buyer;
 
 before(async () => {
+  // These tests make more than one company, so let anyone start one while they run.
+  assert.ifError((await admin.from('app_settings').update({ anyone_can_create_company: true }).eq('id', true)).error);
   owner = await user('owner');
   org = ok(await owner.rpc('create_org', { p_name: 'PB Winata', p_mill_name: 'Indramayu', p_capacity: 60 }));
   mill = ok(await owner.from('mills').select().eq('org_id', org).single());
@@ -111,7 +113,8 @@ test('someone outside the company sees and changes nothing', async () => {
   denied(await stranger.from('mills').insert({ org_id: org, name: 'Fake' }));
   denied(await stranger.from('organizations').insert({ name: 'Fake' }));
   const anon = createClient(URL, ANON, { auth: { persistSession: false } });
-  assert.equal((ok(await anon.from('mills').select())).length, 0);
+  const am = await anon.from('mills').select();
+  assert.ok(am.error || am.data.length === 0, 'no login reads mills');
   denied(await anon.rpc('create_org', { p_name: 'x', p_mill_name: 'y' }));
 });
 

@@ -41,7 +41,7 @@ You need [Node.js](https://nodejs.org) 20 or newer.
 ### Option A: with a free Supabase project (easiest)
 
 1. Go to [supabase.com](https://supabase.com), sign up, and create a new project. Pick the **Southeast Asia (Singapore)** region. The free plan is enough.
-2. In the project, open **SQL Editor**, paste everything from `supabase/migrations/20261223000000_phase1.sql`, and press **Run**. Then do the same with `supabase/migrations/20261224000000_speed_and_checks.sql`. Keep this order. (If you already ran the first file earlier, just run the second one.)
+2. In the project, open **SQL Editor**, paste everything from `supabase/migrations/20261223000000_phase1.sql`, and press **Run**. Then do the same with `20261224000000_speed_and_checks.sql`, then `20261224200000_security.sql`. Keep this order. (If you ran some of them earlier, just run the ones after.)
 3. Open **Project Settings > API**. Copy the **Project URL** and the **anon public** key.
 4. In this folder, copy `.env.example` to a new file called `.env` and paste the two values in.
 5. In **Authentication > URL Configuration**, set **Site URL** to `http://localhost:5173`.
@@ -54,7 +54,7 @@ You need [Node.js](https://nodejs.org) 20 or newer.
 
 7. Open http://localhost:5173, press **Daftar** (sign up), confirm your email from the message Supabase sends, then sign in. Create your company, or press **Coba dengan contoh data** to try it with sample data first.
 
-Keep **Confirm email** turned on in Supabase (it is on by default). People join a company by their confirmed email, so this is what stops someone signing up with another person's email.
+Then lock it down (two minutes, see **Keeping it safe** below).
 
 ### Option B: everything on your laptop, no account
 
@@ -66,7 +66,7 @@ npm run db:start        # starts a local Supabase and loads the tables
 npx supabase status     # shows the API URL and the anon key
 ```
 
-Put `VITE_SUPABASE_URL=http://127.0.0.1:54321` and the `ANON_KEY` from that output in `.env`, then `npm run dev`. Locally, sign-up needs no email confirmation, and "forgot password" emails land in a test inbox at http://127.0.0.1:54324.
+Put `VITE_SUPABASE_URL=http://127.0.0.1:54321` and the `ANON_KEY` from that output in `.env`, then `npm run dev`. Sign-up confirmation and "forgot password" emails land in a test inbox at http://127.0.0.1:54324.
 
 ### Use it on your phone
 
@@ -74,18 +74,40 @@ Run `npm run dev`; it prints a **Network** address such as `http://192.168.1.5:5
 
 ### Adding staff
 
-In **Lainnya > Pengaturan > Tim**, the owner adds a person's email and role (and a mill, if they should only see one). That person signs up with the same email and sees the company straight away.
+In **Lainnya > Pengaturan > Tim**, the owner adds a person's email and role (and a mill, if they should only see one). That person signs up with the same email, confirms it from the email they get, and sees the company straight away.
+
+## Keeping it safe
+
+The database itself decides who sees and changes what, so even someone who takes the app apart cannot get around the rules. What the rules do:
+
+- People with no login get nothing, not even the list of tables.
+- Each company only ever sees its own data. Records can only point at the same company's farmers, buyers and trucks.
+- Each role does only its job. The gate clerk records trucks and paddy for their own mill. The operator records milling and marks machines serviced. The accountant marks sales paid and edits tax. Only owners and managers delete records or record a payment to a farmer. Only owners change mills, prices and staff.
+- Staff cannot backdate or future-date records. Owners and managers can enter older records.
+- Nothing is ever deleted for good through the app, and records are never rewritten. Who wrote a record and when never changes. Every change goes into the audit log, which no app user can read or change.
+- Only the first person, or an existing owner, can start a company. So a stranger who signs up gets nothing. To let anyone start a company (for example if you sell the app to other mills), run this once in the SQL Editor: `update app_settings set anyone_can_create_company = true;`
+- Limits stop one account from filling the database: 5 companies per person, 50 mills per company, 200 staff per company, and size limits on every text.
+- A person you remove from the team, or ban in **Authentication > Users**, loses access at once, and the company's copy on their phone is deleted the next time the app opens with signal. Signing out also deletes it.
+- The built app tells the browser to run only its own code and to talk only to your Supabase and the weather service, and it refuses to run inside another website.
+
+**Do these in the Supabase dashboard** (the files cannot set them for you; the menu names may move a little):
+
+1. **Authentication > Sign In / Providers > Email**: keep **Confirm email** on. People join a company by their confirmed email, so this stops someone signing up with another person's email. Turn on **Secure password change**. Set **Minimum password length** to 8.
+2. **Authentication > URL Configuration**: set **Site URL** to the app's real address once it is online, and remove `localhost` addresses from the redirect list.
+3. Never put the **service_role** key (or any key marked secret) in `.env` or the app. Only the **anon public** key goes there.
+4. Host the app on **https**. The `public/_headers` file (Netlify, Cloudflare Pages) and `vercel.json` (Vercel) add the safety headers by themselves.
 
 ## Tests
 
 ```
 npm test               # the sums, syncing, receipts and the Excel file (no database needed)
-npm run test:db        # who can see and change what (needs npm run db:start)
+npm run test:db        # who can see and change what, plus 18 attacks that must all fail (needs npm run db:start)
 npm run test:e2e       # clicks through every screen at phone and desktop sizes (needs db:start and npm run dev)
 npm run test:offline   # opens the built app with no signal (needs npm run build && npm run preview)
+npm run test:attack-ui # plants scripts in every name and opens every screen; none may run (needs the app running)
 ```
 
-The browser test covers 30 flows, including no signal, the gate clerk's limits, payments, history and the Excel download, the WhatsApp receipt, and the forgotten-password email. Set `LAN_URL` to the app's Wi-Fi address to also check saving over plain http. The Excel check uses Python's openpyxl if it is installed. The browser tests use Playwright. If it has no browser yet, run `npx playwright install chromium` once, or point `CHROME_PATH` at a Chrome or Chromium program.
+The browser test covers 31 flows, including no signal, the gate clerk's limits, payments, history and the Excel download, the WhatsApp receipt, and the forgotten-password email. Set `LAN_URL` to the app's Wi-Fi address to also check saving over plain http. The Excel check uses Python's openpyxl if it is installed. The browser tests use Playwright. If it has no browser yet, run `npx playwright install chromium` once, or point `CHROME_PATH` at a Chrome or Chromium program.
 
 ## Numbers and rules worth knowing
 

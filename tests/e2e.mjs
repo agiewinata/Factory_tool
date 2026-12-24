@@ -43,13 +43,41 @@ async function keys(p, str) {
 async function clearKeys(p) {
   for (let i = 0; i < 8; i++) await sheet(p).locator('[data-key="⌫"]').click();
 }
+// The local test database catches every email (Mailpit). Finds the newest link of one kind sent to a person.
+const MAIL = process.env.MAIL_URL || 'http://127.0.0.1:54324';
+async function mailLink(to, type) {
+  for (let i = 0; i < 30; i++) {
+    const list = await (await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent('to:' + to)}`)).json();
+    for (const msg of list.messages || []) {
+      const m = await (await fetch(`${MAIL}/api/v1/message/${msg.ID}`)).json();
+      const link = (m.Text.match(/https?:\/\/\S+verify\S+/g) || []).map((l) => l.replace(/&amp;/g, '&')).find((l) => l.includes(`type=${type}`));
+      if (link) return link;
+    }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error(`no ${type} email for ${to}`);
+}
+// Signs up, confirms the email from the message (as the real person would), then signs in.
 async function signUp(p, who) {
   await p.goto(APP);
   await p.click('[data-authmode=up]');
   await p.fill('input[name=email]', mail(who));
   await p.fill('input[name=password]', PW);
   await p.click('form[data-form=auth] button[type=submit]');
+  await p.waitForFunction(() => document.querySelector('#auth-ok')?.textContent);
+  const r = await fetch(await mailLink(mail(who), 'signup'), { redirect: 'manual' });
+  assert.ok(r.status === 303 || r.status === 302, 'confirm link works');
+  await p.fill('input[name=email]', mail(who));
+  await p.fill('input[name=password]', PW);
+  await p.click('form[data-form=auth] button[type=submit]');
 }
+// Only the first person or an existing owner may start a company; the tests make several.
+const st = JSON.parse(execFileSync('npx', ['supabase', 'status', '-o', 'json'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString());
+const setSwitch = async (on) => {
+  const r = await fetch(`${st.API_URL}/rest/v1/app_settings?id=eq.true`, { method: 'PATCH', headers: { apikey: st.SERVICE_ROLE_KEY, Authorization: `Bearer ${st.SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ anyone_can_create_company: on }) });
+  assert.ok(r.ok, 'switch set');
+};
+await setSwitch(true);
 async function add(p, kind) {
   await p.click('[data-add]');
   await sheet(p).locator(`[data-flow="${kind}"]`).click();
@@ -509,6 +537,22 @@ try {
     });
   }
 
+  // ------------------------------------------------ a stranger cannot start a company
+  await step('a stranger who signs up is told to ask the owner, and cannot start a company', async () => {
+    await setSwitch(false);
+    try {
+      const z = await newPage(390, 844);
+      await signUp(z, 'stranger');
+      await z.waitForSelector('form[data-form=org]');
+      await z.fill('input[name=org]', 'Bukan punya saya');
+      await z.fill('input[name=mill]', 'X');
+      await z.click('form[data-form=org] button[type=submit]');
+      await z.waitForFunction(() => document.querySelector('#org-err')?.textContent);
+      assert.match(await z.locator('#org-err').innerText(), /belum bisa membuat perusahaan/);
+      await z.close();
+    } finally { await setSwitch(true); }
+  });
+
   // ------------------------------------------------ forgot password
   await step('forgot password: the email link is requested', async () => {
     const q = await newPage(390, 844);
@@ -520,19 +564,8 @@ try {
     assert.equal(await q.locator('#auth-err').innerText(), '');
     assert.match(await q.locator('#auth-ok').innerText(), /tautannya sudah dikirim/);
     await shot(q, '26-forgot');
-    // The local test database catches emails (Mailpit). Open the link from the email.
-    const MAIL = process.env.MAIL_URL || 'http://127.0.0.1:54324';
-    let link = null;
-    for (let i = 0; i < 20 && !link; i++) {
-      const list = await (await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent('to:' + mail('owner'))}`)).json();
-      const id = list.messages?.[0]?.ID;
-      if (id) {
-        const m = await (await fetch(`${MAIL}/api/v1/message/${id}`)).json();
-        link = (m.Text.match(/https?:\/\/\S+verify\S+/) || [])[0]?.replace(/&amp;/g, '&');
-      }
-      if (!link) await q.waitForTimeout(500);
-    }
-    assert.ok(link, 'reset email arrived');
+    // Open the link from the email.
+    const link = await mailLink(mail('owner'), 'recovery');
     await q.goto(link);
     await q.waitForFunction(() => /Kata sandi baru/.test(document.querySelector('#A')?.innerText || ''));
     await q.fill('input[name=password]', 'new-password-456');
@@ -541,6 +574,7 @@ try {
     await q.click('[data-tab=more]');
     await q.click('[data-signout]');
     await q.waitForSelector('form[data-form=auth]');
+    assert.equal(await q.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('giling:data:') || k === 'giling:me' || /auth-token/.test(k)).length), 0, 'sign-out leaves company data or the login on the phone');
     await q.fill('input[name=email]', mail('owner'));
     await q.fill('input[name=password]', 'new-password-456');
     await q.click('form[data-form=auth] button[type=submit]');

@@ -23,6 +23,11 @@ test('which failed saves are kept for later', () => {
   assert.equal(isRetryable({ status: 403, code: '42501', message: 'new row violates row-level security policy' }), false);
   assert.equal(isRetryable({ status: 400, code: '23514', message: 'violates check constraint' }), false);
   assert.equal(isRetryable({ status: 409, code: '23505', message: 'duplicate key' }), false);
+  // a refusal that reached us without its status is still a refusal, not "no signal"
+  assert.equal(isRetryable({ code: 'P0001', message: 'Hanya pemilik yang bisa membuat perusahaan baru.' }), false);
+  assert.equal(isRetryable({ code: '42501', message: 'permission denied' }), false);
+  // but a refusal because the login ran out is tried again
+  assert.equal(isRetryable({ status: 401, code: '42501', message: 'permission denied for table farmers' }), true);
 });
 
 test('merging changed records', () => {

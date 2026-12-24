@@ -78,6 +78,7 @@ test('WhatsApp numbers and links', () => {
   assert.equal(waNumber('123'), '');
   assert.equal(waLink('', 'a b'), 'https://wa.me/?text=a%20b');
   assert.equal(waLink('0812345678', 'x&y'), 'https://wa.me/62812345678?text=x%26y');
+  assert.equal(waLink('', 'a\ud800b'), 'https://wa.me/?text=a%EF%BF%BDb', 'a broken character does not stop the screen');
 });
 
 test('the Excel file opens with the right cells', () => {

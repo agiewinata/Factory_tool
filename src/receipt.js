@@ -11,7 +11,9 @@ export function waNumber(phone) {
 /** A WhatsApp link that opens a chat with the text ready to send. Without a number, WhatsApp asks who to send it to. */
 export function waLink(phone, text) {
   const nr = waNumber(phone);
-  return `https://wa.me/${nr}?text=${encodeURIComponent(text)}`;
+  // A broken character in a name must not stop the screen from drawing.
+  const safe = String(text).replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '\uFFFD');
+  return `https://wa.me/${nr}?text=${encodeURIComponent(safe)}`;
 }
 
 /**

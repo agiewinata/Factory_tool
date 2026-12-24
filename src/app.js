@@ -82,7 +82,9 @@ function toast(m) {
 }
 function errMsg(e) {
   if (db.isNetErr(e)) return t('needSignal');
-  if (e?.code === '42501') return t('noPermission');
+  // The database explains its own refusals in Indonesian; its built-in ones are in English.
+  if (e?.code === '42501') return isId() && e.message && !/permission denied|row-level security/i.test(e.message) ? e.message : t('noPermission');
+  if (e?.hint === 'no_new_company') return t('noNewOrg');
   if (e?.code === 'P0001') return e.message;
   if (e?.code === '23505') return t('dupErr');
   if (e?.code === '23514' || e?.code === '22P02' || e?.code === '23502') return t('badValue');
@@ -333,7 +335,7 @@ async function loadWeather(mill) {
   if (c && (c.busy || Date.now() - c.at < 30 * 60000)) return c;
   WX[key] = { busy: true, at: Date.now() };
   try {
-    const u = `https://api.open-meteo.com/v1/forecast?latitude=${mill.lat}&longitude=${mill.lon}&hourly=precipitation_probability&forecast_days=2&timezone=Asia%2FJakarta`;
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${Number(mill.lat)}&longitude=${Number(mill.lon)}&hourly=precipitation_probability&forecast_days=2&timezone=Asia%2FJakarta`;
     const r = await fetch(u);
     if (!r.ok) throw new Error(r.status);
     const j = await r.json();
@@ -1013,6 +1015,7 @@ async function loadMe() {
     const r = await db.myOrgs();
     S.orgs = r.orgs; S.mine = r.mine;
     db.store.set('giling:me', { orgs: r.orgs, mine: r.mine, email: S.email });
+    db.forgetOtherOrgs(r.orgs.map((o) => o.id)); // removed from a company: its saved copy goes too
   } catch (e) {
     const c = db.store.get('giling:me', null);
     if (c && c.email === S.email) { S.orgs = c.orgs; S.mine = c.mine; } else if (!db.isNetErr(e)) toast(errMsg(e));
@@ -1225,7 +1228,13 @@ document.addEventListener('click', async (e) => {
   const d = b.dataset;
   if (d.lang) { S.lang = d.lang; db.store.set('giling:lang', d.lang); document.documentElement.lang = d.lang; if (S.session && S.data && !S.setup) rerender(); else render(); return; }
   if (d.authmode) { S.authMode = d.authmode; authScreen(); return; }
-  if ('signout' in d) { await db.sb.auth.signOut(); db.clearCache(); S.orgId = null; db.store.set('giling:org', null); return; }
+  if ('signout' in d) {
+    // Forget this phone's copy of the company data first, so nothing stays behind even with no signal.
+    db.clearCache(); S.orgId = null; db.store.set('giling:org', null);
+    try { await db.sb.auth.signOut(); } catch { /* no signal */ }
+    try { await db.sb.auth.signOut({ scope: 'local' }); } catch { /* already out */ }
+    return;
+  }
   if ('demo' in d) { onDemo(b); return; }
   if ('newOrg' in d) { S.setup = true; render(); return; }
   if ('cancelSetup' in d) { S.setup = false; render(); return; }
