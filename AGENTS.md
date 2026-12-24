@@ -191,7 +191,7 @@ Every test must pass before you push:
 | `APP_URL=http://localhost:4173/ npm run test:offline` | built app opens with no signal; no CSP violations | pass |
 | `APP_URL=... npm run test:attack-ui` | script injection on every screen, frame refusal, removed staff lose the saved copy; run on dev (5173) and preview (4173) | pass on both |
 
-**On GitHub:** `.github/workflows/tests.yml` runs all of the above on every push, on ubuntu-latest with Playwright's own Chromium and the Supabase CLI. I could not watch it run from the container, so check the first run in the Actions tab.
+**On GitHub:** `.github/workflows/tests.yml` runs all of the above on every push, on ubuntu-latest with Playwright's own Chromium and the Supabase CLI. It passed in full on GitHub on Dec 24, 2026 (commit bddaa5c). It needs Node 22, because supabase-js needs the built-in WebSocket.
 
 **Notes on the tests:**
 - The tests turn on `app_settings.anyone_can_create_company` with the service key, because they make several companies.
