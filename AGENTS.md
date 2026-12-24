@@ -231,7 +231,7 @@ Also fixed:
   - 5c95ac1 speed and bug pass
   - 5e0fb71 payments, history, Excel, WhatsApp
   - 559d892 security hardening
-  - and this guide
+  - 8fc76a7 this guide (AGENTS.md, CLAUDE.md)
 
 ## 9. Open items
 
