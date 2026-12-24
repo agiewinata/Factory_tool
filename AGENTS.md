@@ -8,6 +8,12 @@ Read this first. It says what Giling is, how it is built, the rules that must ke
 
 It records the day at a mill (trucks at the gate, paddy bought, milling results, sales of rice / broken rice / bran / husk, stock counts, machine service) and works out stock, profit per kg, break-even, a buy-or-wait calculator, charts, farmer ranking by yield, tax due dates, drying weather and alerts. It also tracks money owed (unpaid purchases and sales of any age), shows a 7 to 90 day history with an Excel download, and sends receipts on WhatsApp.
 
+It also has:
+- A backup button for the owner: every record of the company, hidden ones too, one sheet per table, in one .xlsx file.
+- 2-step login: TOTP from an authenticator app, for anyone, recommended for owners.
+- A privacy notice and an Indonesian staff guide, as static pages.
+- A button to erase a farmer's or buyer's phone number and village (UU PDP).
+
 **Phase 1 is built:** one company, its mills, daily use. Phases 2 to 5 of the backend plan are not built yet: sensors, live dryer readings, prices from other regions, billing and trials.
 
 **Design (approved by the owner, do not change without asking):** black text on white. Colour is used only for profit (positive), loss (negative) and warnings. Mills are swipe cards on the phone home screen. The original prototype was `rice-mill-app/index.html` in the project's shared files. The CSS in `src/style.css` comes from it.
@@ -41,7 +47,9 @@ src/sync.js           uuid(), isRetryable(), mergeRows(), newestChange()
 src/demo.js           "Coba dengan contoh data": builds a sample company (seeded random, mulberry32)
 src/i18n.js           every word on screen, id and en. Add new keys to BOTH languages
 src/receipt.js        WhatsApp receipt text and wa.me link (Indonesian numbers 08.. become 628..)
-src/xlsx.js           minimal .xlsx writer (inline strings, so no formula injection)
+src/xlsx.js           minimal .xlsx writer, makeXlsx (one sheet) and makeWorkbook (several); inline strings, so no formula injection
+public/privasi.html   privacy notice (UU PDP), id + en; public/panduan.html one-page staff guide (id); both use public/pages.css
+.github/workflows/    tests.yml runs every test on GitHub on each push
 src/style.css         design from the prototype; src/fonts.css bundled Geist
 vite.config.js        PWA + "lockdown" plugin that injects the Content-Security-Policy at build
 public/_headers       safety headers for Netlify / Cloudflare Pages; vercel.json same for Vercel
@@ -65,6 +73,7 @@ Migrations, which **must run in this order**. The owner pastes them into the Sup
    - An `updated_at` column with the `z_touch` trigger on gate_visits, paddy_purchases, milling_runs and sales, used for delta sync.
    - The `links` trigger (`check_links`): a record may only point at a farmer, buyer or truck of the same company or mill.
 3. `20261224200000_security.sql`: the hardening (section 4).
+4. `20261224300000_two_step.sql`: `my_email()` also returns null when the person has a verified 2-step factor (`auth.mfa_factors`) but the token is not `aal2`. So with 2-step login on, a password alone reads and writes nothing.
 
 **Rule:** never edit a migration that has already been released, because the owner has run it. Add a new, dated file and tell the owner to run it. Use `NOT VALID` for new CHECK constraints, so old rows don't block the migration.
 
@@ -122,6 +131,11 @@ Migrations, which **must run in this order**. The owner pastes them into the Sup
   - Minimum password length is 8.
   - Secure password change is on.
   - Locally these are set in `supabase/config.jsonc`. In the cloud, the owner sets them in the dashboard (README "Keeping it safe").
+- **2-step login (TOTP):**
+  - The `20261224300000_two_step.sql` migration enforces it in the database (see section 3).
+  - In the app, `onSession` checks `mfa.getAuthenticatorAssuranceLevel()`. When the next level is aal2 and the current one isn't, `S.needCode` is set and `codeScreen()` shows before anything else, even the copy saved on the phone.
+  - The settings screen uses `mfaBlock()`, `loadMfa()` and `mfaStart()`, with the `data-mfa*` buttons. Codes are checked by `onCode()`, for the forms `mfaon` and `mfa`.
+  - Locally, TOTP is turned on in `config.jsonc` under auth.mfa.totp. The tests compute codes with `tests/totp.js`.
 - **Frontend:**
   - Every value from the database that goes into HTML passes through `esc()` in app.js. `tests/attack-ui.mjs` plants script payloads in every name and opens every screen. Run it after any UI change.
   - The built app has a CSP meta tag (script-src 'self'; connect-src self + Supabase + api.open-meteo.com; style-src-attr 'unsafe-inline' because the screens set inline widths and animation delays).
@@ -171,11 +185,13 @@ Every test must pass before you push:
 
 | command | what it covers | last result |
 |---|---|---|
-| `npm test` | the sums, sync helpers, receipts, xlsx (read back with openpyxl if present) | 28 pass |
-| `npm run test:db` | 13 access-rule tests + 18 attacks (tests/attack.test.js) | 31 pass |
-| `CHROME_PATH=... LAN_URL=http://<lan-ip>:5173/ npm run test:e2e` | 31 real-browser flows at 390/360/1440 px: sign-up with email confirm via Mailpit, every record flow, no signal, payments, history + Excel, WhatsApp receipt, clerk limits, sample company, stranger cannot start a company, password reset, sign-out wipe, plain-http LAN save | 31 pass, no script errors |
+| `npm test` | the sums, sync helpers, receipts, xlsx and the multi-sheet backup file (read back with openpyxl if present) | 29 pass |
+| `npm run test:db` | 13 access-rule tests + 19 attacks (tests/attack.test.js, including password-only login with 2-step on) | 32 pass |
+| `CHROME_PATH=... LAN_URL=http://<lan-ip>:5173/ npm run test:e2e` | 34 real-browser flows at 390/360/1440 px: sign-up with email confirm via Mailpit, every record flow, no signal, payments, history + Excel, WhatsApp receipt, backup file, erasing personal details, privacy and guide pages, 2-step login on and off, clerk limits, sample company, stranger cannot start a company, password reset, sign-out wipe, plain-http LAN save | 34 pass, no script errors |
 | `APP_URL=http://localhost:4173/ npm run test:offline` | built app opens with no signal; no CSP violations | pass |
 | `APP_URL=... npm run test:attack-ui` | script injection on every screen, frame refusal, removed staff lose the saved copy; run on dev (5173) and preview (4173) | pass on both |
+
+**On GitHub:** `.github/workflows/tests.yml` runs all of the above on every push, on ubuntu-latest with Playwright's own Chromium and the Supabase CLI. I could not watch it run from the container, so check the first run in the Actions tab.
 
 **Notes on the tests:**
 - The tests turn on `app_settings.anyone_can_create_company` with the service key, because they make several companies.
@@ -232,13 +248,15 @@ Also fixed:
   - 5e0fb71 payments, history, Excel, WhatsApp
   - 559d892 security hardening
   - 8fc76a7 this guide (AGENTS.md, CLAUDE.md)
+  - then: backup button, 2-step login, privacy notice and erase button, staff guide, tests on GitHub
 
 ## 9. Open items
 
 **Waiting on the owner:**
 - Create the Supabase cloud project.
-- Run the 3 SQL files in order.
-- Apply the dashboard settings in README "Keeping it safe": confirm email on, secure password change, 8-character minimum, Site URL, no service key in the app.
+- Run the 4 SQL files in order.
+- Apply the dashboard settings in README "Keeping it safe": confirm email on, secure password change, 8-character minimum, Site URL, no service key in the app, TOTP on, own SMTP sender.
+- Accounts only the owner can make: own email sender (SMTP), Supabase Pro for restorable backups and no pausing, Sentry for error reports, a second Supabase project as a test copy, hosting on Cloudflare Pages or Netlify.
 - Host on https.
 
 **Not verified from the container:**
@@ -252,3 +270,4 @@ Also fixed:
 - A cap on records per day per mill, against a stolen staff login.
 - Turning off pg_graphql in the cloud. It is harmless with the current grants.
 - Phases 2 to 5: sensors, dryer, regional prices, billing and trials.
+- Importing the mill's existing records from Excel or paper books. This needs a sample of how they keep them now.

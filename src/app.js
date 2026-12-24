@@ -4,7 +4,7 @@ import { T } from './i18n.js';
 import * as M from './model.js';
 import * as db from './db.js';
 import { makeDemo } from './demo.js';
-import { makeXlsx } from './xlsx.js';
+import { makeXlsx, makeWorkbook } from './xlsx.js';
 import { receiptText, waLink } from './receipt.js';
 
 const $ = (id) => document.getElementById(id);
@@ -48,6 +48,8 @@ const S = {
   dismissed: new Set(db.store.get('giling:dismissed', [])),
   authMode: 'in', busy: false, online: navigator.onLine,
   hist: { kind: 'buys', period: 'week', mill: 'all' }, back: 'home',
+  needCode: false, // signed in with a password, the 2-step code is still to come
+  mfa: null, // { on: factor | null, enroll: { id, qr, secret } | null } once read
 };
 let mode = 'phone';
 const t = (k) => T[S.lang][k] ?? T.id[k] ?? k;
@@ -515,14 +517,36 @@ function downloadXlsx() {
   });
   const name = { buys: t('hBuys'), runs: t('hRuns'), sales: t('hSales') }[k];
   const bytes = makeXlsx(`${name} ${h.from} ${h.to}`, head, rows);
+  saveFile(bytes, `giling-${name.toLowerCase()}-${h.from}-${h.to}.xlsx`);
+}
+function saveFile(bytes, filename) {
   const url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = `giling-${name.toLowerCase()}-${h.from}-${h.to}.xlsx`;
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+/** The owner's backup: every record of the company, hidden ones too, one sheet per table. */
+async function downloadBackup(b) {
+  b.disabled = true;
+  b.textContent = t('backupMaking');
+  try {
+    const all = await db.backupOrg(S.orgId);
+    const cellv = (v) => (v == null ? null : typeof v === 'number' ? v : typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : typeof v === 'object' ? JSON.stringify(v) : String(v));
+    const org = all.organizations[0];
+    const now = new Date();
+    const sheets = [{ name: 'Info', header: [t('backupWhat'), t('backupVal')], rows: [[t('company'), org?.name || ''], [t('backupAt'), `${M.dayKey(now)} ${M.clock(now)} WIB`], ...Object.entries(all).map(([k, rows]) => [k, rows.length])] }];
+    for (const [k, rows] of Object.entries(all)) {
+      const cols = [...new Set(rows.flatMap((r) => Object.keys(r)))];
+      sheets.push({ name: k, header: cols.length ? cols : ['id'], rows: rows.map((r) => cols.map((c) => cellv(r[c]))) });
+    }
+    const slug = String(org?.name || 'perusahaan').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'perusahaan';
+    saveFile(makeWorkbook(sheets), `giling-cadangan-${slug}-${M.dayKey(now)}.xlsx`);
+    toast(t('backupDone'));
+  } catch (e) { toast(errMsg(e)); } finally { if (document.body.contains(b)) { b.disabled = false; b.textContent = t('backupBtn'); } }
 }
 function pMoney() {
   $('p-money').innerHTML = `<div class="ptop dhd"><button class="back" data-back aria-label="${isId() ? 'Kembali' : 'Back'}">${I.back}</button></div><h1 class="ttl">${t('moneyT')}</h1><p class="lab" style="font-size:16px">${t('moneyS')}</p>${moneyBody(false)}<div style="height:24px"></div>`;
@@ -616,6 +640,7 @@ function pMore() {
   const link = (v, icon, title, sub) => `<button class="row" data-go="${v}"><span style="color:var(--ink)">${icon}</span><div class="main"><div class="t">${title}</div><div class="s">${sub}</div></div>${I.chev}</button>`;
   $('p-more').innerHTML = `<div class="ptop"><span class="d">${esc(S.email)}</span></div><h1 class="ttl">${t('settings')}</h1>${pendingBar()}
 ${V.money ? link('money', I.wallet, t('moneyT'), t('moneyS')) : ''}${V.canSee('history') ? link('history', I.list, t('historyT'), t('historyS')) : ''}${settingsBody()}`;
+  if (!S.mfa) loadMfa();
 }
 function pNav() {
   const tabs = [['home', I.home, t('nHome')], ...(V.money ? [['margin', I.coin, t('nMargin')]] : []), ['add'], ['alerts', I.bell, t('nAlerts')], ['more', I.more, t('nMore')]];
@@ -713,7 +738,7 @@ ${V.snaps.length > 1 ? `<div class="seg" role="group">${V.snaps.map((s) => `<but
 <div class="cres"><span class="lab">${t('margin')}, <span id="wc-m">${esc(o.s.name)}</span></span><div class="verdict big reveal ${o.cls}" id="wc-v">${o.v}</div><div class="g ${o.cls}" id="wc-g">${sg(o.g)} / kg</div><p id="wc-p">${o.p}</p></div></div>`;
 }
 function wAlerts() { $('wm').innerHTML = `${wBar(t('aTitle'))}<div class="wh"><div><h1>${t('aTitle')}</h1><p>${t('aSub')}</p></div></div><div class="alist" style="max-width:760px;border-top:1px solid var(--ink)">${alertRows()}</div>`; }
-function wMore() { $('wm').innerHTML = `${wBar(t('settings'))}<div class="wh"><div><h1>${t('settings')}</h1><p>${esc(S.email)}</p></div></div>${pendingBar()}<div style="max-width:640px">${settingsBody()}</div>`; }
+function wMore() { $('wm').innerHTML = `${wBar(t('settings'))}<div class="wh"><div><h1>${t('settings')}</h1><p>${esc(S.email)}</p></div></div>${pendingBar()}<div style="max-width:640px">${settingsBody()}</div>`; if (!S.mfa) loadMfa(); }
 const WR = { overview: wOverview, mill: wMill, margin: wMargin, alerts: wAlerts, more: wMore, money: wMoney, history: wHistory };
 function wShow(v) {
   if ((v === 'margin' || v === 'money') && !V.money) v = 'overview';
@@ -758,11 +783,53 @@ ${owner ? `<div class="set"><h2 class="sec">${t('team')}</h2>${members.map((m) =
 <label class="fld"><span>${t('role')}</span><select name="role">${roleOpts('clerk')}</select></label>
 <label class="fld"><span>${t('mills')}</span><select name="mill_id"><option value="">${t('allMills')}</option>${V.mills.map((m) => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select></label>
 <p class="lab">${t('inviteHint')}</p><button class="pill o" type="submit">${t('invite')}</button></form></div>` : ''}
+${owner ? `<div class="set"><h2 class="sec">${t('backupT')}</h2><p class="lab">${t('backupS')}</p><button class="pill o" data-backup style="width:100%;margin-top:10px">${t('backupBtn')}</button></div>` : ''}
+${privacyBlock()}
+<div class="set" data-mfa>${mfaBlock()}</div>
+<div class="set"><h2 class="sec">${t('helpT')}</h2><div class="alinks" style="justify-content:flex-start"><a class="swap" href="/panduan.html" target="_blank" rel="noopener">${t('guideL')}</a><a class="swap" href="/privasi.html" target="_blank" rel="noopener">${t('privacyL')}</a></div></div>
 <div class="set"><button class="pill o" data-new-org style="width:100%;margin-top:20px">${t('setupT')}: ${t('company').toLowerCase()}</button><button class="pill o" data-signout style="width:100%;margin-top:10px">${t('signOut')}</button></div>`;
 }
+// Personal details of farmers and buyers (UU PDP): owners and managers can erase a phone number or village.
+function privacyBlock() {
+  const ok = V.canSee('adjust');
+  if (!ok) return '';
+  const people = [...S.data.farmers.map((p) => ['farmers', p]), ...(S.data.buyers || []).map((p) => ['buyers', p])].filter(([, p]) => p.phone || p.village);
+  return `<div class="set"><h2 class="sec">${t('pdpT')}</h2><p class="lab">${t('pdpS')}</p>${people.length ? people.map(([tb, p]) => `<div class="row"><div class="main"><div class="t" style="font-size:16px">${esc(p.name)}</div><div class="s">${[p.phone, p.village].filter(Boolean).map(esc).join(' · ')}</div></div><button class="swap" data-unpd="${tb}:${p.id}">${t('pdpErase')}</button></div>`).join('') : `<p class="lab">${t('pdpNone')}</p>`}</div>`;
+}
+// 2-step login: a 6-digit code from an authenticator app, on top of the password.
+function mfaBlock() {
+  const m = S.mfa;
+  const head = `<h2 class="sec">${t('mfaT')}</h2>`;
+  if (!m) return `${head}<p class="lab">…</p>`;
+  if (m.on) return `${head}<p class="lab"><b class="pos">${t('mfaOn')}</b> ${t('mfaOnS')}</p><button class="pill o" data-mfaoff="${esc(m.on.id)}" style="margin-top:10px">${t('mfaOffBtn')}</button>`;
+  if (m.enroll) return `${head}<p class="lab">${t('mfaScan')}</p><img class="qr" alt="QR" src="${esc(m.enroll.qr)}" width="180" height="180"><p class="lab">${t('mfaKey')} <code class="sec-key">${esc(m.enroll.secret)}</code></p>
+<form data-form="mfaon"><label class="fld"><span>${t('mfaCode')}</span><input name="code" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"></label><button class="pill k" type="submit">${t('mfaConfirm')}</button> <button class="swap" type="button" data-mfacancel>${t('cancel')}</button></form>`;
+  return `${head}<p class="lab">${t('mfaS')}</p><button class="pill o" data-mfastart style="margin-top:10px">${t('mfaStart')}</button>`;
+}
+async function loadMfa() {
+  try {
+    const { data, error } = await db.sb.auth.mfa.listFactors();
+    if (error) throw error;
+    S.mfa = { on: (data.totp || []).find((f) => f.status === 'verified') || null, enroll: S.mfa?.enroll || null };
+  } catch { S.mfa = S.mfa || null; }
+  document.querySelectorAll('[data-mfa]').forEach((e) => { if (!e.querySelector('form') || !e.contains(document.activeElement)) e.innerHTML = mfaBlock(); });
+}
+async function mfaStart() {
+  try {
+    // An earlier setup that was never finished blocks a new one, so clear those first.
+    const { data: f } = await db.sb.auth.mfa.listFactors();
+    for (const x of (f?.all || []).filter((x) => x.factor_type === 'totp' && x.status !== 'verified')) await db.sb.auth.mfa.unenroll({ factorId: x.id });
+    const { data, error } = await db.sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: `Giling ${Date.now().toString(36)}` });
+    if (error) throw error;
+    S.mfa = { on: null, enroll: { id: data.id, qr: data.totp.qr_code, secret: data.totp.secret } };
+  } catch (e) { toast(errMsg(e)); }
+  document.querySelectorAll('[data-mfa]').forEach((e) => { e.innerHTML = mfaBlock(); });
+}
+
 async function onForm(f) {
   const kind = f.dataset.form, v = Object.fromEntries(new FormData(f).entries());
   const num = (x) => (x === '' || x == null ? null : Number(x));
+  if (kind === 'mfaon' || kind === 'mfa') return onCode(f, kind);
   try {
     if (kind === 'mill') {
       await db.update('mills', { id: f.dataset.id }, { name: v.name.trim(), capacity_t_day: num(v.capacity_t_day), milling_cost_per_kg: Math.round(num(v.milling_cost_per_kg)), byproduct_per_kg: Math.round(num(v.byproduct_per_kg)), hpp_per_kg: Math.round(num(v.hpp_per_kg)), het_per_kg: Math.round(num(v.het_per_kg)), lat: num(v.lat), lon: num(v.lon) });
@@ -782,6 +849,36 @@ async function onForm(f) {
     dirty.clear();
     await refresh({ force: true });
   } catch (e) { toast(errMsg(e)); }
+}
+
+async function onCode(f, kind) {
+  const code = String(new FormData(f).get('code') || '').replace(/\D/g, '');
+  const err = f.querySelector('.ferr');
+  const btn = f.querySelector('button[type=submit]');
+  btn.disabled = true;
+  try {
+    let factorId = S.mfa?.enroll?.id;
+    if (kind === 'mfa') {
+      const { data } = await db.sb.auth.mfa.listFactors();
+      factorId = (data?.totp || []).find((x) => x.status === 'verified')?.id;
+    }
+    const { error } = await db.sb.auth.mfa.challengeAndVerify({ factorId, code });
+    if (error) throw error;
+    if (kind === 'mfaon') {
+      S.mfa = { on: { id: factorId }, enroll: null };
+      dirty.delete(f);
+      toast(t('mfaDone'));
+      document.querySelectorAll('[data-mfa]').forEach((e) => { e.innerHTML = mfaBlock(); });
+    } else {
+      S.needCode = false;
+      const { data: s2 } = await db.sb.auth.getSession();
+      onSession(s2.session);
+    }
+  } catch (e) {
+    const msg = db.isNetErr(e) ? t('needSignal') : /invalid|expired|code/i.test(e.message || '') ? t('mfaWrong') : errMsg(e);
+    if (err) err.textContent = msg; else toast(msg);
+    btn.disabled = false;
+  }
 }
 
 // ------------------------------------------------------------ add-a-record sheet
@@ -839,7 +936,7 @@ function peoplePicker(list, kind) {
   const exact = list.find((p) => p.name.toLowerCase() === q);
   return `<label class="fld"><span>${t('typeName')}</span><input data-who-input value="${esc(Fx.whoName)}" autocomplete="off" maxlength="80"></label>
 <div style="margin:4px 0 14px">${kind === 'mill' ? `<button class="choice" data-fw="" aria-pressed="${!Fx.who && !Fx.whoName}"><span class="rad"></span><span style="flex:1">${t('mixed')}</span></button>` : ''}${shown.map((p) => `<button class="choice" data-fw="${p.id}" aria-pressed="${Fx.who === p.id}"><span class="rad"></span><span style="flex:1">${esc(p.name)}${p.village ? `<small>${esc(p.village)}</small>` : ''}</span></button>`).join('')}${q && !exact ? `<button class="choice" data-fwnew aria-pressed="${!Fx.who && !!Fx.whoName}"><span class="rad"></span><span style="flex:1">${esc(Fx.whoName.trim())}<small>${t('newPerson')}</small></span></button>` : ''}</div>
-${q && !exact && kind !== 'mill' ? `<label class="fld sm"><span>${t('phoneL')} <i>(${t('optional')})</i></span><input data-phone value="${esc(Fx.phone)}" inputmode="tel" autocomplete="off" maxlength="20"></label>` : ''}`;
+${q && !exact && kind !== 'mill' ? `<label class="fld sm"><span>${t('phoneL')} <i>(${t('optional')})</i></span><input data-phone value="${esc(Fx.phone)}" inputmode="tel" autocomplete="off" maxlength="20"><small class="lab" style="display:block;margin-top:4px">${t('phoneHint')}</small></label>` : ''}`;
 }
 function flow() {
   const k = Fx.kind, n = Fx.step, of = FL[k], s = V.snapOf(Fx.mill), e = sh();
@@ -1041,6 +1138,13 @@ function sameScreen(key) {
   $('A').dataset.screen = key;
   return false;
 }
+function codeScreen() {
+  if (sameScreen(`code:${S.lang}:${S.email}`)) return;
+  $('A').innerHTML = `<div class="auth"><div class="brand">${I.mill}Giling</div><h1 class="ttl">${t('mfaT')}</h1><p class="lab">${t('mfaAsk')}</p>
+<form data-form="mfa"><label class="fld"><span>${t('mfaCode')}</span><input name="code" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" autofocus></label>
+<p class="ferr" role="alert"></p><button class="pill k" type="submit" style="width:100%">${t('signIn')}</button></form>
+<p class="lab" style="margin-top:18px">${t('mfaLost')}</p><button class="swap" data-signout style="margin-top:10px">${t('signOut')}</button></div>`;
+}
 function authScreen(msg = '') {
   const m = S.authMode; // 'in', 'up', 'forgot' or 'newpw'
   if (sameScreen(`auth:${m}:${S.lang}:${db.configured}`) && !msg) return;
@@ -1055,7 +1159,7 @@ ${!db.configured ? `<p class="ferr">${t('notConfigured')}</p>` : `
 <form data-form="auth">${m === 'newpw' ? '' : emailF}${m === 'forgot' ? '' : pwF}
 <p class="ferr" id="auth-err" role="alert"></p><p class="fok" id="auth-ok" role="status">${esc(msg)}</p>
 <button class="pill k" type="submit" style="width:100%">${btn}</button></form>
-${m === 'newpw' ? '' : `<div class="alinks">${m !== 'in' ? `<button class="swap" data-authmode="in">${t('haveAcc')}</button>` : ''}${m !== 'up' ? `<button class="swap" data-authmode="up">${t('noAcc')}</button>` : ''}${m === 'in' ? `<button class="swap" data-authmode="forgot">${t('forgotQ')}</button>` : ''}</div>`}`}
+${m === 'newpw' ? '' : `<div class="alinks">${m !== 'in' ? `<button class="swap" data-authmode="in">${t('haveAcc')}</button>` : ''}${m !== 'up' ? `<button class="swap" data-authmode="up">${t('noAcc')}</button>` : ''}${m === 'in' ? `<button class="swap" data-authmode="forgot">${t('forgotQ')}</button>` : ''}<a class="swap" href="/privasi.html" target="_blank" rel="noopener">${t('privacyL')}</a></div>`}`}
 <div class="lang" role="group" style="margin-top:28px"><button data-lang="id" aria-pressed="${isId()}">ID</button><button data-lang="en" aria-pressed="${!isId()}">EN</button></div></div>`;
 }
 async function onAuth(f) {
@@ -1155,12 +1259,13 @@ function rerender(force = false) {
 }
 function render() {
   setMode();
-  const signedIn = !!S.session, ready = signedIn && S.orgId && S.data && !S.setup && !S.recover;
+  const signedIn = !!S.session, ready = signedIn && !S.needCode && S.orgId && S.data && !S.setup && !S.recover;
   $('A').hidden = ready;
   if (ready) $('A').dataset.screen = '';
   $('P').hidden = !ready || mode !== 'phone';
   $('W').hidden = !ready || mode !== 'web';
   document.documentElement.lang = S.lang;
+  if (signedIn && S.needCode) return codeScreen();
   if (!signedIn || S.recover) { if (S.recover) S.authMode = 'newpw'; return authScreen(); }
   if (!ready) {
     if (!S.orgId || S.setup) return setupScreen();
@@ -1197,7 +1302,7 @@ document.addEventListener('change', (e) => {
 document.addEventListener('input', (e) => {
   const el = e.target;
   const fm = el.closest?.('form[data-form]');
-  if (fm && !['auth', 'org', 'reset', 'newpw'].includes(fm.dataset.form)) dirty.add(fm);
+  if (fm && !['auth', 'org', 'reset', 'newpw', 'mfa'].includes(fm.dataset.form)) dirty.add(fm);
   if (el.type === 'range' && el.dataset.k && S.calc && el.dataset.k in S.calc) { S.calc[el.dataset.k] = +el.value; updCalc(el.id.slice(0, 2)); return; }
   if (el.matches('[data-who-input]')) {
     Fx.whoName = el.value;
@@ -1265,6 +1370,25 @@ document.addEventListener('click', async (e) => {
     try { await db.update(table, { id }, { deleted_at: new Date().toISOString() }); toast(t('hidden')); await refresh(); } catch (er) { toast(errMsg(er)); }
   } else if (d.svc) {
     try { await db.update('machines', { id: d.svc }, { last_service_on: V.day }); toast(t('servicedOk')); await refresh(); } catch (er) { toast(errMsg(er)); }
+  } else if ('backup' in d) downloadBackup(b);
+  else if ('mfastart' in d) mfaStart();
+  else if ('mfacancel' in d) {
+    const id = S.mfa?.enroll?.id;
+    S.mfa = { on: null, enroll: null };
+    document.querySelectorAll('[data-mfa]').forEach((x) => { x.innerHTML = mfaBlock(); });
+    if (id) db.sb.auth.mfa.unenroll({ factorId: id }).catch(() => {});
+  } else if (d.mfaoff) {
+    if (!confirm(t('mfaOffQ'))) return;
+    const { error } = await db.sb.auth.mfa.unenroll({ factorId: d.mfaoff });
+    if (error) { toast(db.isNetErr(error) ? t('needSignal') : errMsg(error)); return; }
+    await db.sb.auth.refreshSession().catch(() => {});
+    S.mfa = { on: null, enroll: null };
+    toast(t('mfaOffDone'));
+    document.querySelectorAll('[data-mfa]').forEach((x) => { x.innerHTML = mfaBlock(); });
+  } else if (d.unpd) {
+    if (!confirm(t('pdpQ'))) return;
+    const [table, id] = d.unpd.split(':');
+    try { await db.update(table, { id }, table === 'farmers' ? { phone: null, village: null } : { phone: null }); toast(t('pdpDone')); await refresh({ force: true }); } catch (er) { toast(errMsg(er)); }
   } else if (d.unmember) {
     if (!confirm(t('remove') + '?')) return;
     try { await db.remove('memberships', { id: d.unmember }); await refresh(); } catch (er) { toast(errMsg(er)); }
@@ -1338,7 +1462,13 @@ async function onSession(session) {
   S.session = session;
   S.email = session?.user?.email?.toLowerCase() || '';
   db.setUser(S.email);
-  if (!session) { S.orgs = []; S.mine = []; S.raw = S.data = null; V = null; S.pv = 'home'; S.wv = 'overview'; S.mill = null; S.calc = null; S.setup = false; render(); return; }
+  if (!session) { S.needCode = false; S.mfa = null; S.orgs = []; S.mine = []; S.raw = S.data = null; V = null; S.pv = 'home'; S.wv = 'overview'; S.mill = null; S.calc = null; S.setup = false; render(); return; }
+  // With 2-step login on, a password alone opens nothing: not even the copy saved on this phone.
+  try {
+    const { data: lv } = await db.sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    S.needCode = lv?.nextLevel === 'aal2' && lv?.currentLevel !== 'aal2';
+  } catch { S.needCode = false; }
+  if (S.needCode) { S.raw = S.data = null; V = null; render(); return; }
   if (S.recover) { render(); if (S.data) return; }
   if (before === session.user.id && S.data) return;
   await loadMe();

@@ -110,6 +110,24 @@ export function clearCache() {
   try { Object.keys(localStorage).filter((k) => k.startsWith('giling:data:') || k === 'giling:me').forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ }
 }
 
+/**
+ * Everything one company has on the server, hidden records too, for the owner's backup file.
+ * Read fresh (never from the phone's copy), so the file is complete.
+ */
+export async function backupOrg(orgId) {
+  const byOrg = (t) => fetchAll(() => sb.from(t).select('*').eq('org_id', orgId).order('created_at').order('id'));
+  const [organizations, mills, memberships, farmers, buyers, tax_settings] = await Promise.all([
+    fetchAll(() => sb.from('organizations').select('*').eq('id', orgId)),
+    byOrg('mills'), byOrg('memberships'), byOrg('farmers'), byOrg('buyers'),
+    fetchAll(() => sb.from('tax_settings').select('*').eq('org_id', orgId)),
+  ]);
+  const ids = mills.map((m) => m.id);
+  const byMill = (t) => (ids.length ? fetchAll(() => sb.from(t).select('*').in('mill_id', ids).order('created_at').order('id')) : []);
+  const [gate_visits, paddy_purchases, milling_runs, sales, stock_adjustments, machines] = await Promise.all(
+    ['gate_visits', 'paddy_purchases', 'milling_runs', 'sales', 'stock_adjustments', 'machines'].map(byMill));
+  return { organizations, mills, memberships, farmers, buyers, tax_settings, gate_visits, paddy_purchases, milling_runs, sales, stock_adjustments, machines };
+}
+
 /** Forget saved copies of companies this person no longer belongs to. */
 export function forgetOtherOrgs(keepIds) {
   try { Object.keys(localStorage).filter((k) => k.startsWith('giling:data:') && !keepIds.includes(k.slice(12))).forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ }

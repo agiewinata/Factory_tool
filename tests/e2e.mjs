@@ -5,6 +5,7 @@ import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { totp } from './totp.js';
 
 const APP = process.env.APP_URL || 'http://localhost:5173/';
 const SHOTS = 'test-shots';
@@ -407,6 +408,73 @@ try {
     assert.match(await text(p, '#p-history'), /Rendemen/);
     await p.click('#p-history [data-back]');
     await p.waitForSelector('#p-more:not([hidden])');
+    await p.click('[data-tab=home]');
+  });
+
+  await step('backup: the owner downloads every record, deleted ones too, as one Excel file', async () => {
+    await p.click('[data-tab=more]');
+    await p.waitForSelector('#p-more [data-backup]');
+    const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#p-more [data-backup]')]);
+    const file = `${SHOTS}/backup.xlsx`;
+    await dl.saveAs(file);
+    assert.match(dl.suggestedFilename(), /^giling-cadangan-pb-tes-\d{4}-\d{2}-\d{2}\.xlsx$/);
+    const wb = JSON.parse(execFileSync('python3', ['-c', 'import openpyxl,json,sys;wb=openpyxl.load_workbook(sys.argv[1]);print(json.dumps({ws.title:[[c.value for c in r] for r in ws.iter_rows()] for ws in wb.worksheets}))', file]).toString());
+    for (const sh of ['Info', 'organizations', 'mills', 'farmers', 'paddy_purchases', 'milling_runs', 'sales', 'machines', 'memberships']) assert.ok(wb[sh], `sheet ${sh}`);
+    const buys = wb.paddy_purchases;
+    const col = (name) => buys[0].indexOf(name);
+    assert.ok(buys.length > 2, 'purchases are in the backup');
+    assert.ok(buys.slice(1).some((r) => r[col('deleted_at')]), 'the deleted purchase is in the backup too');
+    assert.ok(wb.farmers.slice(1).some((r) => r.includes('Pak Wahyu')));
+    assert.equal(wb.organizations[1][wb.organizations[0].indexOf('name')], 'PB Tes');
+  });
+
+  await step('privacy: a farmer\'s phone number and village can be erased, and the notice and guide open', async () => {
+    const btn = p.locator('#p-more [data-unpd^="farmers:"]').first();
+    await btn.waitFor();
+    const n = await p.locator('#p-more [data-unpd]').count();
+    await btn.click();
+    await p.waitForFunction((k) => document.querySelectorAll('#p-more [data-unpd]').length === k - 1, n);
+    assert.match(await text(p, '#p-more'), /Minta izin|Data pribadi/);
+    const g = await newPage(390, 844);
+    await g.goto(new URL('privasi.html', APP).href);
+    assert.match(await g.locator('main').innerText(), /UU No\. 27 Tahun 2022/);
+    await g.goto(new URL('panduan.html', APP).href);
+    assert.match(await g.locator('main').innerText(), /Tidak ada sinyal/);
+    await g.close();
+    assert.equal(await p.locator('#p-more a[href="/privasi.html"]').count(), 1);
+  });
+
+  await step('2-step login: once on, a password alone opens nothing, and the code lets the owner in', async () => {
+    await p.waitForSelector('#p-more [data-mfastart]');
+    await p.click('#p-more [data-mfastart]');
+    await p.waitForSelector('#p-more code.sec-key');
+    assert.ok(await p.locator('#p-more img.qr').count());
+    const secret = await p.locator('#p-more code.sec-key').innerText();
+    await p.fill('form[data-form=mfaon] input[name=code]', totp(secret));
+    await p.click('form[data-form=mfaon] button[type=submit]');
+    await p.waitForSelector('#p-more [data-mfaoff]');
+    await shot(p, '31-two-step-on');
+    await p.click('#p-more [data-signout]');
+    await p.waitForSelector('form[data-form=auth]');
+    await p.fill('input[name=email]', mail('owner'));
+    await p.fill('input[name=password]', PW);
+    await p.click('form[data-form=auth] button[type=submit]');
+    await p.waitForSelector('form[data-form=mfa]');
+    assert.equal(await p.locator('#P').isHidden(), true, 'company data shown before the code');
+    await shot(p, '32-two-step-code');
+    await p.fill('form[data-form=mfa] input[name=code]', '000000');
+    await p.click('form[data-form=mfa] button[type=submit]');
+    await p.waitForFunction(() => document.querySelector('#A .ferr')?.textContent);
+    // a fresh code, from the next 30-second window, as the phone app would show
+    await p.waitForTimeout(30000 - (Date.now() % 30000) + 500);
+    await p.fill('form[data-form=mfa] input[name=code]', totp(secret));
+    await p.click('form[data-form=mfa] button[type=submit]');
+    await p.waitForSelector('#p-home h1.ttl', { timeout: 20000 });
+    // turn it off again for the steps after this one
+    await p.click('[data-tab=more]');
+    await p.waitForSelector('#p-more [data-mfaoff]');
+    await p.click('#p-more [data-mfaoff]');
+    await p.waitForSelector('#p-more [data-mfastart]');
     await p.click('[data-tab=home]');
   });
 

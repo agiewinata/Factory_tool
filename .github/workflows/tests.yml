@@ -1,0 +1,71 @@
+# Runs every test by itself each time code is pushed. A red cross on GitHub means something broke.
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  all:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install
+        run: |
+          npm ci
+          pip install openpyxl
+          npx playwright-core install --with-deps chromium
+
+      - name: Sums, syncing, receipts, Excel
+        run: npm test
+
+      - name: Start a local Supabase (database, logins, test inbox)
+        run: |
+          npm run db:start
+          npx supabase status -o json > /tmp/st.json
+          node -e "const s=require('/tmp/st.json');require('fs').writeFileSync('.env','VITE_SUPABASE_URL='+s.API_URL+'\nVITE_SUPABASE_ANON_KEY='+s.ANON_KEY+'\n')"
+
+      - name: Database rules and attacks
+        run: npm run test:db
+
+      - name: Start the app (live and built)
+        run: |
+          npm run build
+          nohup npx vite --port 5173 --strictPort > /tmp/dev.log 2>&1 &
+          nohup npx vite preview --port 4173 --strictPort > /tmp/preview.log 2>&1 &
+          for i in $(seq 60); do curl -sf http://localhost:5173/ >/dev/null && curl -sf http://localhost:4173/ >/dev/null && exit 0; sleep 1; done; cat /tmp/dev.log /tmp/preview.log; exit 1
+
+      - name: Every screen in a real browser
+        run: npm run test:e2e
+
+      - name: Opens with no signal, under its safety rules
+        run: APP_URL=http://localhost:4173/ npm run test:offline
+
+      - name: Planted scripts never run (live and built)
+        run: |
+          APP_URL=http://localhost:5173/ npm run test:attack-ui
+          APP_URL=http://localhost:4173/ npm run test:attack-ui
+
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: test-shots/
+          if-no-files-found: ignore
+          retention-days: 7

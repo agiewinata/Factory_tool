@@ -11,7 +11,9 @@ One app for the phone and the computer. Under 1000 pixels wide it shows the phon
 - History of every purchase, milling result and sale (7 days up to 90 days), downloadable as an Excel file.
 - Receipts (nota) for a purchase or sale, sent on WhatsApp straight to the farmer's or buyer's number.
 - Roles: owner, manager, gate clerk, operator, accountant, view only. The database itself enforces who sees and changes what.
-- Sign up, sign in and "forgot password" by email.
+- Sign up, sign in and "forgot password" by email, and 2-step login with an authenticator app.
+- A backup button for the owner: every record of the company in one Excel file.
+- A privacy notice (`/privasi.html`), a one-page staff guide in Indonesian (`/panduan.html`), and a button to erase a farmer's or buyer's phone number and village when they ask.
 - No signal: new records are kept on the phone and sent when signal comes back. The app also opens with no signal once it has been opened before.
 - Indonesian and English.
 
@@ -42,7 +44,7 @@ You need [Node.js](https://nodejs.org) 20 or newer.
 ### Option A: with a free Supabase project (easiest)
 
 1. Go to [supabase.com](https://supabase.com), sign up, and create a new project. Pick the **Southeast Asia (Singapore)** region. The free plan is enough.
-2. In the project, open **SQL Editor**, paste everything from `supabase/migrations/20261223000000_phase1.sql`, and press **Run**. Then do the same with `20261224000000_speed_and_checks.sql`, then `20261224200000_security.sql`. Keep this order. (If you ran some of them earlier, just run the ones after.)
+2. In the project, open **SQL Editor**, paste everything from `supabase/migrations/20261223000000_phase1.sql`, and press **Run**. Then do the same with `20261224000000_speed_and_checks.sql`, then `20261224200000_security.sql`, then `20261224300000_two_step.sql`. Keep this order. (If you ran some of them earlier, just run the ones after.)
 3. Open **Project Settings > API**. Copy the **Project URL** and the **anon public** key.
 4. In this folder, copy `.env.example` to a new file called `.env` and paste the two values in.
 5. In **Authentication > URL Configuration**, set **Site URL** to `http://localhost:5173`.
@@ -89,6 +91,8 @@ The database itself decides who sees and changes what, so even someone who takes
 - Only the first person, or an existing owner, can start a company. So a stranger who signs up gets nothing. To let anyone start a company (for example if you sell the app to other mills), run this once in the SQL Editor: `update app_settings set anyone_can_create_company = true;`
 - Limits stop one account from filling the database: 5 companies per person, 50 mills per company, 200 staff per company, and size limits on every text.
 - A person you remove from the team, or ban in **Authentication > Users**, loses access at once, and the company's copy on their phone is deleted the next time the app opens with signal. Signing out also deletes it.
+- 2-step login: in **Pengaturan > Login 2 langkah**, anyone can add a 6-digit code from an authenticator app (Google Authenticator or similar). Once it is on, the database gives nothing to a login that has only the password. If someone loses their phone, remove their factor in **Authentication > Users** in the Supabase dashboard. Owners should turn it on.
+- The owner can download a backup of everything in **Pengaturan > Cadangan data**. Do it every week and keep the file somewhere safe. The free Supabase plan has no backups you can restore.
 - The built app tells the browser to run only its own code and to talk only to your Supabase and the weather service, and it refuses to run inside another website.
 
 **Do these in the Supabase dashboard** (the files cannot set them for you; the menu names may move a little):
@@ -96,7 +100,10 @@ The database itself decides who sees and changes what, so even someone who takes
 1. **Authentication > Sign In / Providers > Email**: keep **Confirm email** on. People join a company by their confirmed email, so this stops someone signing up with another person's email. Turn on **Secure password change**. Set **Minimum password length** to 8.
 2. **Authentication > URL Configuration**: set **Site URL** to the app's real address once it is online, and remove `localhost` addresses from the redirect list.
 3. Never put the **service_role** key (or any key marked secret) in `.env` or the app. Only the **anon public** key goes there.
-4. Host the app on **https**. The `public/_headers` file (Netlify, Cloudflare Pages) and `vercel.json` (Vercel) add the safety headers by themselves.
+4. **Authentication > Multi-Factor**: keep **TOTP (authenticator app)** on. It is on by default.
+5. **Authentication > SMTP Settings**: connect your own email sender (for example Resend, which has a free plan). Supabase's built-in sender only sends a few emails an hour and is meant for testing, so staff could wait a long time for their confirmation email.
+6. Edit `public/privasi.html` if your mill works differently from what it says.
+7. Host the app on **https**. The `public/_headers` file (Netlify, Cloudflare Pages) and `vercel.json` (Vercel) add the safety headers by themselves.
 
 ## Tests
 
@@ -108,7 +115,9 @@ npm run test:offline   # opens the built app with no signal (needs npm run build
 npm run test:attack-ui # plants scripts in every name and opens every screen; none may run (needs the app running)
 ```
 
-The browser test covers 31 flows, including no signal, the gate clerk's limits, payments, history and the Excel download, the WhatsApp receipt, and the forgotten-password email. Set `LAN_URL` to the app's Wi-Fi address to also check saving over plain http. The Excel check uses Python's openpyxl if it is installed. The browser tests use Playwright. If it has no browser yet, run `npx playwright install chromium` once, or point `CHROME_PATH` at a Chrome or Chromium program.
+All of these also run by themselves on GitHub after every push (`.github/workflows/tests.yml`). A green tick next to a commit means everything passed; a red cross means something broke, and the **Actions** tab shows what.
+
+The browser test covers 34 flows, including the backup file, erasing personal details and 2-step login, including no signal, the gate clerk's limits, payments, history and the Excel download, the WhatsApp receipt, and the forgotten-password email. Set `LAN_URL` to the app's Wi-Fi address to also check saving over plain http. The Excel check uses Python's openpyxl if it is installed. The browser tests use Playwright. If it has no browser yet, run `npx playwright install chromium` once, or point `CHROME_PATH` at a Chrome or Chromium program.
 
 ## Numbers and rules worth knowing
 

@@ -4,6 +4,7 @@ import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { execSync } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
+import { totp } from './totp.js';
 
 const st = JSON.parse(execSync('npx supabase status -o json', { stdio: ['ignore', 'pipe', 'ignore'] }).toString());
 const URL = st.API_URL, ANON = st.ANON_KEY, SERVICE = st.SERVICE_ROLE_KEY;
@@ -263,4 +264,25 @@ test('someone cannot sign up with a staff member\'s email and take their place',
 test('short passwords are refused at sign-up', async () => {
   const r = await fresh().auth.signUp({ email: mail('shortpw'), password: '1234567' });
   assert.ok(r.error, 'a 7-character password was accepted');
+});
+
+test('with 2-step login on, a stolen password alone opens nothing', async () => {
+  const c = await user('twostep');
+  ok(await owner.from('memberships').insert({ org_id: org, email: mail('twostep'), role: 'manager' }));
+  const f = ok(await c.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'test' }));
+  ok(await c.auth.mfa.challengeAndVerify({ factorId: f.id, code: totp(f.totp.secret) }));
+  assert.ok(ok(await c.from('mills').select()).length > 0, 'with the code, the manager sees the mills');
+  // the thief has the password but not the phone
+  const thief = fresh();
+  ok(await thief.auth.signInWithPassword({ email: mail('twostep'), password: PW }));
+  denied(await thief.from('mills').select(), 'password alone reads the mills');
+  denied(await thief.from('paddy_purchases').select(), 'password alone reads purchases');
+  denied(await thief.from('memberships').select(), 'password alone reads the team');
+  refused(await thief.from('farmers').insert({ org_id: org, name: 'Thief' }), 'password alone adds a farmer');
+  refused(await thief.rpc('create_org', { p_name: 'T', p_mill_name: 'T' }), 'password alone starts a company');
+  refused(await thief.auth.mfa.unenroll({ factorId: f.id }), 'password alone turns 2-step login off');
+  // a wrong code does not help either
+  const bad = String((Number(totp(f.totp.secret)) + 1) % 1e6).padStart(6, '0');
+  refused(await thief.auth.mfa.challengeAndVerify({ factorId: f.id, code: bad }), 'a wrong code was accepted');
+  denied(await thief.from('mills').select());
 });

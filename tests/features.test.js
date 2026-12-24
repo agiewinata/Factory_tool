@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as M from '../src/model.js';
-import { makeXlsx } from '../src/xlsx.js';
+import { makeXlsx, makeWorkbook } from '../src/xlsx.js';
 import { receiptText, waNumber, waLink } from '../src/receipt.js';
 
 const NOW = Date.parse('2026-12-23T07:00:00Z');
@@ -101,4 +101,26 @@ test('the Excel file opens with the right cells', () => {
   assert.deepEqual(rows[0], ['Tanggal', 'Petani', 'Berat (kg)', 'Total (Rp)']);
   assert.deepEqual(rows[1], ['2026-12-24 08.12', 'Pak "Budi" & <Sri>', 4950, 37620000]);
   assert.deepEqual(rows[2], ['2026-12-24 09.00', 'Bu Ani', 2000.5, null]);
+});
+
+test('a backup file with several sheets opens in Excel with every sheet and value', () => {
+  const bytes = makeWorkbook([
+    { name: 'Info', header: ['Kunci', 'Isi'], rows: [['Perusahaan', 'PB <Tes>'], ['Dibuat', '2026-12-24']] },
+    { name: 'paddy_purchases', header: ['id', 'gross_kg', 'paid'], rows: [['a1', 4950.5, 'TRUE'], ['a2', 1000, 'FALSE']] },
+    { name: 'paddy_purchases', header: ['id'], rows: [] }, // same name twice must not break the file
+  ]);
+  const file = join(tmpdir(), `giling-backup-${process.pid}.xlsx`);
+  writeFileSync(file, bytes);
+  let out;
+  try {
+    out = execFileSync('python3', ['-c', 'import openpyxl,json,sys;wb=openpyxl.load_workbook(sys.argv[1]);print(json.dumps({ws.title:[[c.value for c in r] for r in ws.iter_rows()] for ws in wb.worksheets}))', file]).toString();
+  } catch (e) {
+    if (/No module named/.test(String(e.stderr))) return;
+    throw e;
+  }
+  const wb = JSON.parse(out);
+  assert.deepEqual(Object.keys(wb), ['Info', 'paddy_purchases', 'paddy_purchases 3']);
+  assert.deepEqual(wb.Info[1], ['Perusahaan', 'PB <Tes>']);
+  assert.deepEqual(wb.paddy_purchases[1], ['a1', 4950.5, 'TRUE']);
+  assert.deepEqual(wb['paddy_purchases 3'], [['id']]);
 });
