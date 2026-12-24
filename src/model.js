@@ -6,17 +6,22 @@ const DAY = 86400000;
 const n = (v) => (v == null || v === '' ? 0 : Number(v));
 const live = (rows) => (rows || []).filter((r) => !r.deleted_at);
 
+// Jakarta has been UTC+7 all year, with no summer time, since 1964, so a fixed offset is exact
+// and thousands of times faster than asking the browser's time-zone database for every record.
+const JKT = 7 * 3600000;
+const ms = (ts) => (typeof ts === 'number' ? ts : ts instanceof Date ? ts.getTime() : Date.parse(ts));
 /** 'YYYY-MM-DD' of a moment, in Jakarta time. */
 export function dayKey(ts) {
-  return new Date(ts).toLocaleDateString('en-CA', { timeZone: TZ });
+  return new Date(ms(ts) + JKT).toISOString().slice(0, 10);
 }
 /** Hour 0-23 in Jakarta time. */
 export function hourOf(ts) {
-  return Number(new Date(ts).toLocaleString('en-GB', { timeZone: TZ, hour: '2-digit', hour12: false })) % 24;
+  return new Date(ms(ts) + JKT).getUTCHours();
 }
 /** 'HH.MM' in Jakarta time. */
 export function clock(ts) {
-  return new Date(ts).toLocaleTimeString('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).replace(':', '.');
+  const d = new Date(ms(ts) + JKT);
+  return String(d.getUTCHours()).padStart(2, '0') + '.' + String(d.getUTCMinutes()).padStart(2, '0');
 }
 /** Day key `k` days before the day key `day`. */
 export function addDays(day, k) {
@@ -64,22 +69,53 @@ export function avgPrice(rows, kgKey = 'kg', priceKey = 'price_per_kg') {
 // ------------------------------------------------------------ per mill
 
 const inMill = (rows, id) => live(rows).filter((r) => r.mill_id === id);
-const onDay = (rows, day) => rows.filter((r) => dayKey(r.created_at) === day);
-const inWindow = (rows, from, to) => rows.filter((r) => { const d = dayKey(r.created_at); return d >= from && d <= to; });
+// Each record's day is worked out once and remembered.
+const DAYS = new WeakMap();
+const dk = (r) => { let v = DAYS.get(r); if (v === undefined) { v = dayKey(r.created_at); DAYS.set(r, v); } return v; };
+const onDay = (rows, day) => rows.filter((r) => dk(r) === day);
+const inWindow = (rows, from, to) => rows.filter((r) => { const d = dk(r); return d >= from && d <= to; });
 const riceSales = (rows) => rows.filter((r) => (r.item || 'rice') === 'rice');
+
+// Daily totals per mill, added up once for each set of records: mill -> day -> totals.
+const BUCKETS = new WeakMap();
+const emptyDay = () => ({ buyKg: 0, buyRp: 0, paddyKg: 0, riceKg: 0, saleKg: 0, saleRp: 0 });
+function buckets(data) {
+  let b = BUCKETS.get(data);
+  if (b) return b;
+  b = new Map();
+  const at = (r) => {
+    let m = b.get(r.mill_id);
+    if (!m) b.set(r.mill_id, (m = new Map()));
+    const d = dk(r);
+    let x = m.get(d);
+    if (!x) m.set(d, (x = emptyDay()));
+    return x;
+  };
+  for (const r of live(data.buys)) { const x = at(r); x.buyKg += n(r.net_kg); x.buyRp += n(r.net_kg) * n(r.price_per_kg); }
+  for (const r of live(data.runs)) { const x = at(r); x.paddyKg += n(r.paddy_kg); x.riceKg += n(r.rice_kg); }
+  for (const r of live(data.sales)) if ((r.item || 'rice') === 'rice') { const x = at(r); x.saleKg += n(r.kg); x.saleRp += n(r.kg) * n(r.price_per_kg); }
+  BUCKETS.set(data, b);
+  return b;
+}
+const NONE = emptyDay();
+const dayOf = (data, millId, day) => buckets(data).get(millId)?.get(day) || NONE;
+/** Totals for the `days` days ending on `day`. */
+function windowSum(data, millIds, day, days) {
+  const s = emptyDay();
+  for (let k = 0; k < days; k++) {
+    const d = addDays(day, -k);
+    for (const id of millIds) { const x = dayOf(data, id, d); for (const f in s) s[f] += x[f]; }
+  }
+  return s;
+}
 
 /** Prices and yield over the 30 days up to `day` (the numbers the profit sums use). */
 export function millTerms(data, mill, day, days = 30) {
-  const from = addDays(day, -(days - 1));
-  const buys = inWindow(inMill(data.buys, mill.id), from, day);
-  const runs = inWindow(inMill(data.runs, mill.id), from, day);
-  const sales = riceSales(inWindow(inMill(data.sales, mill.id), from, day));
-  const pk = runs.reduce((a, r) => a + n(r.paddy_kg), 0);
-  const rk = runs.reduce((a, r) => a + n(r.rice_kg), 0);
+  const w = windowSum(data, [mill.id], day, days);
   return {
-    paddy: avgPrice(buys, 'net_kg'),
-    sell: avgPrice(sales),
-    yield: pk > 0 ? (rk / pk) * 100 : null,
+    paddy: w.buyKg > 0 ? w.buyRp / w.buyKg : null,
+    sell: w.saleKg > 0 ? w.saleRp / w.saleKg : null,
+    yield: w.paddyKg > 0 ? (w.riceKg / w.paddyKg) * 100 : null,
     proc: n(mill.milling_cost_per_kg),
     byp: n(mill.byproduct_per_kg),
   };
@@ -87,7 +123,7 @@ export function millTerms(data, mill, day, days = 30) {
 
 /** Profit for one mill on one day: rice milled that day x profit per kg at that time's prices. */
 export function dayProfit(data, mill, day) {
-  const rice = onDay(inMill(data.runs, mill.id), day).reduce((a, r) => a + n(r.rice_kg), 0);
+  const rice = dayOf(data, mill.id, day).riceKg;
   if (!rice) return 0;
   const g = margin(millTerms(data, mill, day));
   return g == null ? null : rice * g;
@@ -102,6 +138,7 @@ export function millStock(data, millId) {
     s.paddy -= n(r.paddy_kg); s.rice += n(r.rice_kg); s.broken += n(r.broken_kg); s.bran += n(r.bran_kg); s.husk += n(r.husk_kg);
   }
   for (const r of inMill(data.sales, millId)) if (r._pending && (r.item || 'rice') in s) s[r.item || 'rice'] -= n(r.kg);
+  for (const r of inMill(data.adj, millId)) if (r._pending && r.item in s) s[r.item] += n(r.kg);
   return s;
 }
 
@@ -179,11 +216,11 @@ export function profitDays(data, mills, now = Date.now(), days = 7) {
 /** Average paddy price paid per day, last `days` days (null on days with no purchases). */
 export function paddyPriceDays(data, millIds, now = Date.now(), days = 30) {
   const today = dayKey(now);
-  const buys = live(data.buys).filter((r) => millIds.includes(r.mill_id));
   const out = [];
   for (let k = days - 1; k >= 0; k--) {
     const day = addDays(today, -k);
-    out.push({ day, price: avgPrice(onDay(buys, day), 'net_kg') });
+    const w = windowSum(data, millIds, day, 1);
+    out.push({ day, price: w.buyKg > 0 ? w.buyRp / w.buyKg : null });
   }
   return out;
 }
@@ -243,10 +280,10 @@ export function timeline(data, mills, now = Date.now()) {
   const farmers = new Map(live(data.farmers).map((f) => [f.id, f.name]));
   const buyers = new Map(live(data.buyers).map((b) => [b.id, b.name]));
   const ev = [];
-  for (const v of onDay(live(data.gate), day)) if (ids.includes(v.mill_id)) ev.push({ at: v.arrived_at || v.created_at, kind: 'truck', mill: name.get(v.mill_id), plate: v.plate, who: farmers.get(v.farmer_id) || '', pending: !!v._pending });
-  for (const r of onDay(live(data.buys), day)) if (ids.includes(r.mill_id)) ev.push({ at: r.created_at, kind: 'buy', mill: name.get(r.mill_id), kg: n(r.net_kg), who: farmers.get(r.farmer_id) || '', pending: !!r._pending });
-  for (const r of onDay(live(data.runs), day)) if (ids.includes(r.mill_id)) ev.push({ at: r.created_at, kind: 'mill', mill: name.get(r.mill_id), kg: n(r.rice_kg), yield: (n(r.rice_kg) / n(r.paddy_kg)) * 100, pending: !!r._pending });
-  for (const r of onDay(live(data.sales), day)) if (ids.includes(r.mill_id)) ev.push({ at: r.created_at, kind: 'sell', mill: name.get(r.mill_id), kg: n(r.kg), item: r.item || 'rice', who: buyers.get(r.buyer_id) || '', pending: !!r._pending });
+  for (const v of onDay(live(data.gate), day)) if (ids.includes(v.mill_id)) ev.push({ id: v.id, table: 'gate_visits', millId: v.mill_id, at: v.arrived_at || v.created_at, kind: 'truck', mill: name.get(v.mill_id), plate: v.plate, who: farmers.get(v.farmer_id) || '', pending: !!v._pending });
+  for (const r of onDay(live(data.buys), day)) if (ids.includes(r.mill_id)) ev.push({ id: r.id, table: 'paddy_purchases', millId: r.mill_id, at: r.created_at, kind: 'buy', mill: name.get(r.mill_id), kg: n(r.net_kg), who: farmers.get(r.farmer_id) || '', pending: !!r._pending });
+  for (const r of onDay(live(data.runs), day)) if (ids.includes(r.mill_id)) ev.push({ id: r.id, table: 'milling_runs', millId: r.mill_id, at: r.created_at, kind: 'mill', mill: name.get(r.mill_id), kg: n(r.rice_kg), yield: (n(r.rice_kg) / n(r.paddy_kg)) * 100, pending: !!r._pending });
+  for (const r of onDay(live(data.sales), day)) if (ids.includes(r.mill_id)) ev.push({ id: r.id, table: 'sales', millId: r.mill_id, at: r.created_at, kind: 'sell', mill: name.get(r.mill_id), kg: n(r.kg), item: r.item || 'rice', who: buyers.get(r.buyer_id) || '', pending: !!r._pending });
   return ev.sort((a, b) => (a.at < b.at ? -1 : 1));
 }
 

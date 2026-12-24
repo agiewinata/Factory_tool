@@ -46,6 +46,15 @@ test('days are counted in Jakarta time', () => {
   assert.equal(M.daysBetween('2026-12-23', '2027-01-15'), 23);
 });
 
+test('the fast Jakarta day matches the browser time-zone database', () => {
+  const ref = (ts) => new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+  for (let i = 0; i < 2000; i++) {
+    const ts = Date.UTC(2024, 0, 1) + Math.floor(Math.random() * 4 * 365 * 86400000);
+    assert.equal(M.dayKey(ts), ref(ts));
+    assert.equal(M.dayKey(new Date(ts).toISOString()), ref(ts));
+  }
+});
+
 test('weighted average price', () => {
   close(M.avgPrice([{ kg: 1000, price_per_kg: 7000 }, { kg: 3000, price_per_kg: 8000 }]), 7750);
 });

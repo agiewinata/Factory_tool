@@ -47,7 +47,14 @@ let mode = 'phone';
 const t = (k) => T[S.lang][k] ?? T.id[k] ?? k;
 const isId = () => S.lang === 'id';
 const L = () => (isId() ? 'id-ID' : 'en-US');
-const fmt = (v, d = 0) => Number(v || 0).toLocaleString(L(), { minimumFractionDigits: d, maximumFractionDigits: d });
+const NF = new Map(); // number formats are slow to make, so each is made once
+const fmt = (v, d = 0) => {
+  const k = L() + d;
+  let f = NF.get(k);
+  if (!f) NF.set(k, (f = new Intl.NumberFormat(L(), { minimumFractionDigits: d, maximumFractionDigits: d })));
+  const x = Number(v || 0);
+  return f.format(Object.is(x, -0) || Math.abs(x) < 0.5 * 10 ** -d ? 0 : x);
+};
 const rp = (v) => (v == null ? '–' : (v < 0 ? '−' : '') + 'Rp' + fmt(Math.abs(Math.round(v))));
 const jt = (v) => (v == null ? '–' : (v < 0 ? '−' : '') + 'Rp' + fmt(Math.abs(v) / 1e6, 1) + (isId() ? ' jt' : 'M'));
 const sg = (v) => (v == null ? '–' : (v >= 0 ? '+' : '−') + 'Rp' + fmt(Math.abs(Math.round(v))));
@@ -71,6 +78,9 @@ function errMsg(e) {
   if (db.isNetErr(e)) return t('needSignal');
   if (e?.code === '42501') return t('noPermission');
   if (e?.code === 'P0001') return e.message;
+  if (e?.code === '23505') return t('dupErr');
+  if (e?.code === '23514' || e?.code === '22P02' || e?.code === '23502') return t('badValue');
+  if (e?.code === '23503') return t('linkErr');
   return e?.message || String(e);
 }
 
@@ -107,7 +117,12 @@ function anim(root) {
 // ------------------------------------------------------------ derived view of the data
 
 let V = null; // everything the screens show, worked out once per render
+let Vkey = null;
 function derive() {
+  // Worked out again only when the records, the person, the dismissed alerts or the minute change.
+  const key = [S.data, S.mine, S.orgId, S.dismissed.size, Math.floor(Date.now() / 60000), db.store.get('giling:gatedone', []).length];
+  if (V && Vkey && key.every((x, i) => x === Vkey[i])) { fixPicks(); return; }
+  Vkey = key;
   const d = S.data, now = Date.now();
   const roles = (millId) => M.rolesFor(S.mine, S.email, S.orgId, millId);
   const mills = (d?.mills || []);
@@ -130,10 +145,13 @@ function derive() {
     gate: M.gateQueue(d, millIds, now).filter((v) => !db.store.get('giling:gatedone', []).includes(v.id)),
     tl: M.timeline(d, mills, now),
   };
-  if (!S.mill || !snapOf(S.mill)) S.mill = mills[0]?.id || null;
+  fixPicks(true);
+}
+function fixPicks(fresh = false) {
+  if (!S.mill || !V.snapOf(S.mill)) S.mill = V.mills[0]?.id || null;
   // The calculator starts from today's real numbers, except while someone is sliding it.
   const onCalc = (mode === 'phone' ? S.pv : S.wv) === 'margin';
-  if (!S.calc || !snapOf(S.calc.m) || !onCalc) setCalc(S.calc && snapOf(S.calc.m) ? S.calc.m : S.mill);
+  if (!S.calc || !V.snapOf(S.calc.m) || (fresh && !onCalc)) setCalc(S.calc && V.snapOf(S.calc.m) ? S.calc.m : S.mill);
 }
 function setCalc(millId) {
   const s = V.snapOf(millId);
@@ -280,7 +298,8 @@ function marquee() {
 function timelineBlock() {
   if (!V.tl.length) return `<p class="lab" style="padding:14px 0">${t('tlNone')}</p>`;
   const items = t('items');
-  return `<div class="tl">${V.tl.slice(-8).map((e, i) => `<div class="reveal" style="animation-delay:${i * 0.06}s"><time>${M.clock(e.at)}</time><p>${esc(t('ev')[e.kind](e, F, items))}${e.pending ? ` <span class="pend">· ${t('pending')}</span>` : ''}</p><small>${esc(e.mill)}</small></div>`).join('')}</div>`;
+  const canHide = (e) => !e.pending && e.kind !== 'truck' && M.can(V.roles(e.millId), 'hide');
+  return `<div class="tl">${V.tl.slice(-8).map((e, i) => `<div class="reveal" style="animation-delay:${i * 0.06}s"><time>${M.clock(e.at)}</time><p>${esc(t('ev')[e.kind](e, F, items))}${e.pending ? ` <span class="pend">· ${t('pending')}</span>` : ''}${canHide(e) ? ` <button class="hide" data-hide="${e.table}:${e.id}" aria-label="${t('hideRow')}">${I.x}</button>` : ''}</p><small>${esc(e.mill)}</small></div>`).join('')}</div>`;
 }
 function qualityBlock(s) {
   const q = s.quality;
@@ -296,7 +315,7 @@ function gateBlock() {
   return `<div class="e-hd"><span class="e-big">${n ? t('gateN')(n) : t('gateNone')}</span>${n ? `<span class="lab">${t('longest')(q[0].waitMin)}</span>` : ''}</div>
 <div class="e-road" aria-hidden="true"><span class="e-gate"></span>${q.slice(0, 8).map((v, i) => `<span class="e-trk" style="--i:${i}">${TRK}</span>`).join('')}</div>
 <div class="e-q">${per.map((p) => `<span>${esc(p[0])} <b style="color:var(--ink);font-weight:500">${p[1]}</b></span>`).join('')}<span>${t('gate')}</span></div>
-${q.map((v) => `<div class="row"><div class="main"><div class="t" style="font-size:16px">${esc(v.plate)}</div><div class="s">${esc(V.snapOf(v.mill_id)?.name || '')} · ${M.clock(v.arrived_at)} · ${v.waitMin} ${isId() ? 'menit' : 'min'}${pend(v)}</div></div>${!v._pending && M.can(V.roles(v.mill_id), 'buy') ? `<button class="swap" data-weigh="${v.id}">${t('aBuy')}</button>` : ''}</div>`).join('')}`;
+${q.map((v) => `<div class="row"><div class="main"><div class="t" style="font-size:16px">${esc(v.plate)}</div><div class="s">${esc(V.snapOf(v.mill_id)?.name || '')} · ${M.clock(v.arrived_at)} · ${v.waitMin} ${isId() ? 'menit' : 'min'}${pend(v)}</div></div>${!v._pending && M.can(V.roles(v.mill_id), 'buy') ? `<button class="swap" data-weigh="${v.id}">${t('aBuy')}</button><button class="gx" data-hide="gate_visits:${v.id}" aria-label="${t('hideRow')}">${I.x}</button>` : ''}</div>`).join('')}`;
 }
 
 // Drying weather from Open-Meteo (free, no account). Cached for 30 minutes.
@@ -315,7 +334,8 @@ async function loadWeather(mill) {
   } catch {
     WX[key] = { at: Date.now() - 25 * 60000, err: true }; // try again in 5 minutes
   }
-  if (S.session) rerender();
+  // Only the weather part of the screen is redrawn.
+  if (V) document.querySelectorAll('[data-wx]').forEach((e) => { e.innerHTML = weatherBlock(); anim(e); });
   return WX[key];
 }
 function weatherBlock() {
@@ -382,7 +402,8 @@ function price30Block() {
   const last = have[have.length - 1].price, ok = b == null ? null : last <= b;
   let d = '', pen = false;
   P.forEach((x, i) => { if (x.price == null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${X(i).toFixed(1)} ${y(x.price).toFixed(1)} `; pen = true; });
-  const li = P.findLastIndex((x) => x.price != null);
+  let li = P.length - 1;
+  while (li > 0 && P[li].price == null) li--;
   return `<div class="e-hd"><span class="e-big">${rp(last)}</span>${ok == null ? '' : `<span class="lab ${ok ? 'pos' : 'neg'}">${ok ? t('belowBe') : t('aboveBe')}</span>`}</div>
 <svg class="e-pc" viewBox="0 0 320 140" role="img" aria-label="${t('price30')}">${hpp ? `<line class="hp" x1="0" x2="270" y1="${y(hpp)}" y2="${y(hpp)}"/><text x="276" y="${y(hpp) + 4}">HPP</text>` : ''}${b != null ? `<line class="be" x1="0" x2="270" y1="${y(b)}" y2="${y(b)}"/><text class="g" x="276" y="${y(b) + 4}">${t('impas')}</text>` : ''}<path class="ln" d="${d.trim()}"/><circle cx="${X(li)}" cy="${y(last)}" r="4" fill="var(--grain)"/><text x="0" y="138">${dateShort(P[0].day)}</text><text x="270" y="138" text-anchor="end">${t('todayW')}</text></svg>
 <p class="e-note">${t('price30Note')}</p>`;
@@ -431,7 +452,7 @@ ${sn.map((s, i) => { const st = V.status(s); return `<button class="row reveal" 
 ${o ? `${sec(t('decide'), `<button data-go="margin">${t('open')}</button>`)}<button class="decide" data-go="margin"><div class="v"><b class="${o.cls}">${o.v}</b><span class="lab">${esc(o.s.name)}</span></div><p>${isId() ? `Gabah ${rp(S.calc.paddy)}, titik impas ${rp(o.b)}.` : `Paddy ${rp(S.calc.paddy)}, break-even ${rp(o.b)}.`}</p>
 <div class="scale"><span class="tk"></span><span class="base"></span>${hpp ? `<span class="hp" style="left:${pos(hpp)}%"><span>${t('hpp')}</span></span>` : ''}<span class="be" style="left:${pos(o.b)}%"><span>${t('be')}</span></span><span class="mk" style="left:3%" data-left="${pos(S.calc.paddy)}"></span></div></button>` : ''}
 ${V.canSee('buy') || V.money ? sec(t('atGate')) + gateBlock() : ''}
-${sec(t('weather'))}${weatherBlock()}
+${sec(t('weather'))}<div data-wx>${weatherBlock()}</div>
 ${sec(t('price30'))}${price30Block()}
 ${V.money ? sec(t('week')) + weekBlock('pw') + sec(t('cal')) + calBlock() : ''}
 ${sec(t('today'))}${timelineBlock()}
@@ -546,7 +567,7 @@ function wOverview() {
 <div class="scroll"><table><thead><tr><th>${t('mills')}</th><th>${t('riceT')}</th><th class="hm">${t('yield')}</th>${V.money ? `<th class="hm">${t('cost')}</th><th>${t('margin')}</th>` : ''}</tr></thead><tbody>
 ${sn.map((s) => `<tr data-wmill="${s.id}" tabindex="0"><td><div class="nm">${siloSvg(s)}<div>${esc(s.name)}<div class="s">${state(V.status(s))}</div></div></div></td><td>${tn(s.riceKg)}<span class="mini"><i data-w="${Math.min(100, (s.riceKg / (s.cap * 1000)) * 100)}"></i></span></td><td class="hm">${pct(s.terms.yield)}</td>${V.money ? `<td class="hm">${rp(s.cost)}</td><td class="${s.margin == null ? '' : s.margin >= 0 ? 'pos' : 'neg'}" style="font-weight:500">${sg(s.margin)}</td>` : ''}</tr>`).join('')}
 </tbody></table></div>
-<div class="e-2" style="margin-top:40px">${V.canSee('buy') || V.money ? `<div>${wsec(t('atGate'), '', 0)}${gateBlock()}</div>` : ''}<div>${wsec(t('weather'), '', 0)}${weatherBlock()}</div></div>
+<div class="e-2" style="margin-top:40px">${V.canSee('buy') || V.money ? `<div>${wsec(t('atGate'), '', 0)}${gateBlock()}</div>` : ''}<div>${wsec(t('weather'), '', 0)}<div data-wx>${weatherBlock()}</div></div></div>
 ${V.money ? wsec(t('week')) + weekBlock('ww') : ''}
 <div class="e-2">${V.money ? `<div>${wsec(t('cal'))}${calBlock()}</div>` : ''}<div>${wsec(t('price30'))}${price30Block()}</div></div>
 ${sn.length > 1 && V.money ? wsec(t('compare')) + cmpRows() : ''}
@@ -645,7 +666,8 @@ async function onForm(f) {
       await db.insert('memberships', { org_id: S.orgId, email: v.email.trim().toLowerCase(), role: v.role, mill_id: v.role === 'owner' ? null : v.mill_id || null });
     }
     toast(t('setSaved'));
-    await refresh();
+    dirty.clear();
+    await refresh({ force: true });
   } catch (e) { toast(errMsg(e)); }
 }
 
@@ -811,13 +833,16 @@ async function saveFlow() {
   }
   sh().innerHTML = `<div class="grab"></div><div class="okc"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="38"/><path d="M26 43l11 11 21-23"/></svg><h2>${t('saved')}</h2><p>${esc(msg)}</p><button class="pill o" style="width:100%" data-close>${t('close')}</button></div>`;
   S.data = db.withPending(S.raw, S.orgId);
+  S.shownSig = null;
   rerender();
   await sendOutbox();
 }
 
 // ------------------------------------------------------------ loading and saving
 
-async function sendOutbox() {
+const pendSig = () => db.outbox().map((x) => x.row.id).join() + '|' + db.store.get('giling:gatedone', []).join();
+/** Send what is waiting, then show the result. With andRefresh, also fetch what others changed. */
+async function sendOutbox({ andRefresh = false } = {}) {
   if (!db.sb) return;
   const r = await db.flush();
   // A truck that was weighed is then marked done (an update, so it waits until the outbox is empty).
@@ -828,22 +853,44 @@ async function sendOutbox() {
     }
   }
   S.online = !r.offline && navigator.onLine;
-  if (r.failed.length) toast(errMsg(r.failed[0].error));
-  if (r.sent || r.failed.length) await refresh();
-  else if (S.session && S.orgId) { S.data = db.withPending(S.raw, S.orgId); rerender(); }
+  if (r.failed.length) toast((r.failed.length > 1 ? t('refusedN')(r.failed.length) + ' ' : '') + errMsg(r.failed[0].error));
+  return refresh({ fetch: andRefresh || r.sent > 0 || r.failed.length > 0 });
 }
-async function refresh() {
-  if (!S.session || !S.orgId) return;
-  try {
-    S.raw = await db.loadOrg(S.orgId);
-    S.online = true;
-  } catch (e) {
-    if (!db.isNetErr(e)) toast(errMsg(e));
-    S.online = false;
-    S.raw = S.raw || db.cachedOrg(S.orgId);
-  }
-  S.data = db.withPending(S.raw, S.orgId);
-  rerender();
+let refreshing = null, again = null;
+/**
+ * Brings the screen up to date. fetch: download changes first. force: draw even if nothing changed.
+ * The screen is only drawn again when something actually changed, so numbers do not flicker.
+ */
+function refresh({ fetch = true, force = false } = {}) {
+  if (!S.session || !S.orgId) return Promise.resolve();
+  if (refreshing) { again = { fetch: fetch || again?.fetch, force: force || again?.force }; return refreshing; }
+  refreshing = (async () => {
+    const org = S.orgId;
+    const prev = S.raw && S.raw.orgId === org ? S.raw : null;
+    let next = prev || db.cachedOrg(org);
+    let changed = !prev;
+    if (fetch) {
+      try {
+        next = await db.loadOrg(org, prev);
+        S.online = true;
+        changed = !db.sameData(prev, next);
+      } catch (e) {
+        if (!db.isNetErr(e)) toast(errMsg(e));
+        S.online = false;
+      }
+    }
+    if (org !== S.orgId) return; // switched company in the meantime
+    S.raw = next;
+    const sig = pendSig() + '|' + S.online;
+    if (!changed && !force && sig === S.shownSig && S.data) return;
+    S.shownSig = sig;
+    S.data = db.withPending(S.raw, org);
+    rerender(force);
+  })().finally(() => {
+    refreshing = null;
+    if (again) { const a = again; again = null; refresh(a); }
+  });
+  return refreshing;
 }
 async function loadMe() {
   try {
@@ -864,43 +911,77 @@ async function pickOrg(id) {
   S.data = db.withPending(S.raw, id);
   S.mill = null; S.calc = null; S.pv = 'home'; S.wv = 'overview';
   render();
-  await refresh();
+  await refresh({ force: true });
 }
 
 // ------------------------------------------------------------ sign in and first start
 
-function authScreen() {
-  const up = S.authMode === 'up';
+/** Draws a sign-in or start screen, unless that same screen is already showing (so typing is never wiped). */
+function sameScreen(key) {
+  if ($('A').dataset.screen === key && !$('A').hidden) return true;
+  $('A').dataset.screen = key;
+  return false;
+}
+function authScreen(msg = '') {
+  const m = S.authMode; // 'in', 'up', 'forgot' or 'newpw'
+  if (sameScreen(`auth:${m}:${S.lang}:${db.configured}`) && !msg) return;
+  const title = { in: t('signIn'), up: t('signUp'), forgot: t('forgotT'), newpw: t('newPwT') }[m];
+  const sub = { in: t('authSub'), up: t('authSub'), forgot: t('forgotS'), newpw: t('newPwS') }[m];
+  const emailF = `<label class="fld"><span>${t('email')}</span><input name="email" type="email" required autocomplete="email" value="${esc(S.lastEmail || '')}"></label>`;
+  const pwF = `<label class="fld"><span>${m === 'newpw' ? t('newPw') : t('password')}</span><input name="password" type="password" required minlength="8" autocomplete="${m === 'in' ? 'current-password' : 'new-password'}"></label>`;
+  const btn = { in: t('signIn'), up: t('signUp'), forgot: t('sendLink'), newpw: t('saveSet') }[m];
   $('A').innerHTML = `<div class="auth"><div class="brand">${I.mill}Giling</div>
 ${!db.configured ? `<p class="ferr">${t('notConfigured')}</p>` : `
-<h1 class="ttl">${up ? t('signUp') : t('signIn')}</h1><p class="lab">${t('authSub')}</p>
-<form data-form="auth"><label class="fld"><span>${t('email')}</span><input name="email" type="email" required autocomplete="email"></label>
-<label class="fld"><span>${t('password')}</span><input name="password" type="password" required minlength="8" autocomplete="${up ? 'new-password' : 'current-password'}"></label>
-<p class="ferr" id="auth-err" role="alert"></p>
-<button class="pill k" type="submit" style="width:100%">${up ? t('signUp') : t('signIn')}</button></form>
-<button class="swap" data-authmode style="margin-top:18px">${up ? t('haveAcc') : t('noAcc')}</button>`}
+<h1 class="ttl">${title}</h1><p class="lab">${sub}</p>
+<form data-form="auth">${m === 'newpw' ? '' : emailF}${m === 'forgot' ? '' : pwF}
+<p class="ferr" id="auth-err" role="alert"></p><p class="fok" id="auth-ok" role="status">${esc(msg)}</p>
+<button class="pill k" type="submit" style="width:100%">${btn}</button></form>
+${m === 'newpw' ? '' : `<div class="alinks">${m !== 'in' ? `<button class="swap" data-authmode="in">${t('haveAcc')}</button>` : ''}${m !== 'up' ? `<button class="swap" data-authmode="up">${t('noAcc')}</button>` : ''}${m === 'in' ? `<button class="swap" data-authmode="forgot">${t('forgotQ')}</button>` : ''}</div>`}`}
 <div class="lang" role="group" style="margin-top:28px"><button data-lang="id" aria-pressed="${isId()}">ID</button><button data-lang="en" aria-pressed="${!isId()}">EN</button></div></div>`;
 }
 async function onAuth(f) {
   const v = Object.fromEntries(new FormData(f).entries()), err = $('auth-err');
-  const email = v.email.trim().toLowerCase();
+  const email = (v.email || '').trim().toLowerCase();
+  const m = S.authMode;
+  if (email) S.lastEmail = email;
   err.textContent = '';
-  if (v.password.length < 8) { err.textContent = t('pwShort'); return; }
-  f.querySelector('button').disabled = true;
+  $('auth-ok').textContent = '';
+  if (m !== 'forgot' && v.password.length < 8) { err.textContent = t('pwShort'); return; }
+  const button = f.querySelector('button');
+  button.disabled = true;
   try {
-    if (S.authMode === 'up') {
+    if (m === 'up') {
       const { data, error } = await db.sb.auth.signUp({ email, password: v.password, options: { emailRedirectTo: location.origin } });
       if (error) throw error;
-      if (!data.session) { err.textContent = t('checkMail'); S.authMode = 'in'; return; }
+      if (!data.session) { S.authMode = 'in'; authScreen(t('checkMail')); return; }
+    } else if (m === 'forgot') {
+      const { error } = await db.sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin });
+      if (error) throw error;
+      S.authMode = 'in';
+      authScreen(t('linkSent'));
+      return;
+    } else if (m === 'newpw') {
+      // Waits until the login from the email link has been read.
+      const { data: cur } = await db.sb.auth.getSession();
+      if (!cur.session) throw Object.assign(new Error(t('linkOld')), { code: 'P0001' });
+      const { error } = await db.sb.auth.updateUser({ password: v.password });
+      if (error) throw error;
+      S.authMode = 'in';
+      S.recover = false;
+      S.recoverDone = true;
+      toast(t('pwChanged'));
+      render();
+      return;
     } else {
       const { error } = await db.sb.auth.signInWithPassword({ email, password: v.password });
       if (error) throw error;
     }
   } catch (e) {
-    err.textContent = /invalid login/i.test(e.message) ? t('authErr') : errMsg(e);
-  } finally { f.querySelector('button') && (f.querySelector('button').disabled = false); }
+    err.textContent = m === 'forgot' && e.status >= 500 ? t('mailErr') : /invalid login/i.test(e.message) ? t('authErr') : /not confirmed/i.test(e.message) ? t('notConfirmed') : /rate limit|too many/i.test(e.message) ? t('tooMany') : errMsg(e);
+  } finally { if (document.body.contains(button)) button.disabled = false; }
 }
 function setupScreen() {
+  if (sameScreen(`setup:${S.lang}:${S.orgs.length}:${S.email}`)) return;
   $('A').innerHTML = `<div class="auth"><div class="brand">${I.mill}Giling</div><h1 class="ttl">${t('setupT')}</h1><p class="lab">${t('setupS')}</p>
 <form data-form="org"><label class="fld"><span>${t('company')}</span><input name="org" required maxlength="120" placeholder="PB Winata"></label>
 <label class="fld"><span>${t('millName')}</span><input name="mill" required maxlength="80" placeholder="Haurgeulis"></label>
@@ -939,23 +1020,32 @@ function setMode() {
   const h = location.hash.slice(1);
   mode = h === 'web' || h === 'phone' ? h : innerWidth >= 1000 ? 'web' : 'phone';
 }
-function rerender() {
+// Fields someone is typing in on the settings screen; the screen is not redrawn under them.
+const dirty = new Set();
+const formBusy = () => {
+  const a = document.activeElement;
+  return dirty.size > 0 || !!(a && a.matches?.('input,select') && a.closest('form[data-form]') && !$('A').contains(a));
+};
+function rerender(force = false) {
   if (!S.session || !S.data || S.setup || !$('A').hidden) return render();
+  if (!force && formBusy()) { S.deferred = true; return; }
+  S.deferred = false;
   derive();
   if (mode === 'phone') pShow(S.pv, 'keep'); else wShow(S.wv);
   if (Fx.kind && sh().classList.contains('on') && !sh().querySelector('.okc') && !sh().contains(document.activeElement)) flow();
 }
 function render() {
   setMode();
-  const signedIn = !!S.session, ready = signedIn && S.orgId && S.data && !S.setup;
+  const signedIn = !!S.session, ready = signedIn && S.orgId && S.data && !S.setup && !S.recover;
   $('A').hidden = ready;
+  if (ready) $('A').dataset.screen = '';
   $('P').hidden = !ready || mode !== 'phone';
   $('W').hidden = !ready || mode !== 'web';
   document.documentElement.lang = S.lang;
-  if (!signedIn) return authScreen();
+  if (!signedIn || S.recover) { if (S.recover) S.authMode = 'newpw'; return authScreen(); }
   if (!ready) {
     if (!S.orgId || S.setup) return setupScreen();
-    $('A').innerHTML = '<div class="auth"><p class="lab">…</p></div>';
+    if (!sameScreen('wait')) $('A').innerHTML = '<div class="auth"><p class="lab">…</p></div>';
     return;
   }
   derive();
@@ -974,11 +1064,20 @@ document.addEventListener('submit', (e) => {
   else if (f.dataset.form === 'org') onOrg(f);
   else onForm(f);
 });
+document.addEventListener('focusout', () => {
+  // When someone leaves a form they did not change, catch up on anything that was held back.
+  setTimeout(() => {
+    for (const f of dirty) if (!document.body.contains(f)) dirty.delete(f);
+    if (S.deferred && !formBusy()) rerender();
+  }, 0);
+});
 document.addEventListener('change', (e) => {
   if (e.target.matches('[data-org]')) pickOrg(e.target.value);
 });
 document.addEventListener('input', (e) => {
   const el = e.target;
+  const fm = el.closest?.('form[data-form]');
+  if (fm && !['auth', 'org', 'reset', 'newpw'].includes(fm.dataset.form)) dirty.add(fm);
   if (el.type === 'range' && el.dataset.k && S.calc && el.dataset.k in S.calc) { S.calc[el.dataset.k] = +el.value; updCalc(el.id.slice(0, 2)); return; }
   if (el.matches('[data-who-input]')) {
     Fx.whoName = el.value;
@@ -1007,7 +1106,7 @@ document.addEventListener('click', async (e) => {
   if (!b) return;
   const d = b.dataset;
   if (d.lang) { S.lang = d.lang; db.store.set('giling:lang', d.lang); document.documentElement.lang = d.lang; if (S.session && S.data && !S.setup) rerender(); else render(); return; }
-  if ('authmode' in d) { S.authMode = S.authMode === 'up' ? 'in' : 'up'; authScreen(); return; }
+  if (d.authmode) { S.authMode = d.authmode; authScreen(); return; }
   if ('signout' in d) { await db.sb.auth.signOut(); db.clearCache(); S.orgId = null; db.store.set('giling:org', null); return; }
   if ('demo' in d) { onDemo(b); return; }
   if ('newOrg' in d) { S.setup = true; render(); return; }
@@ -1016,6 +1115,7 @@ document.addEventListener('click', async (e) => {
   if (d.wk !== undefined && d.pre) { wkPick(b); return; }
   if (d.cdot !== undefined) { const c = $('car'), k = c.children[+d.cdot]; c.scrollTo({ left: k.offsetLeft - c.offsetLeft - 20, behavior: RM ? 'auto' : 'smooth' }); return; }
   if ('flush' in d) { sendOutbox(); return; }
+  if (d.tab || d.go || d.wv || d.wmill || d.mill || 'back' in d) dirty.clear();
   if (d.tab) pShow(d.tab);
   else if (d.go) pShow(d.go);
   else if (d.wv) wShow(d.wv);
@@ -1041,7 +1141,7 @@ document.addEventListener('click', async (e) => {
     startFlow('buy', { gate: v.id, who: v.farmer_id || null, whoName: S.data.farmers.find((f) => f.id === v.farmer_id)?.name || '' });
   } else if ('add' in d) { sh().classList.contains('on') ? sheet(false) : (addKinds().length === 1 ? startFlow(addKinds()[0]) : menu()); }
   else if (d.flow) startFlow(d.flow);
-  else if (d.fm) { const keep = Fx.kind; Fx.mill = d.fm; S.mill = d.fm; startFlow(keep); }
+  else if (d.fm) { const keep = { who: Fx.who, whoName: Fx.whoName, item: Fx.item, plate: Fx.plate }; S.mill = d.fm; startFlow(Fx.kind, keep); }
   else if (d.fgate) {
     const v = V.gate.find((x) => x.id === d.fgate);
     Fx.gate = Fx.gate === d.fgate ? null : d.fgate;
@@ -1092,8 +1192,8 @@ addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { con
 addEventListener('hashchange', () => render());
 addEventListener('online', () => { S.online = true; sendOutbox(); });
 addEventListener('offline', () => { S.online = false; if (S.session && S.data) rerender(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && S.session) sendOutbox().then(refresh); });
-setInterval(() => { if (!document.hidden && S.session && S.orgId && !sh().classList.contains('on')) sendOutbox().then(refresh); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.session) sendOutbox({ andRefresh: true }); });
+setInterval(() => { if (!document.hidden && S.session && S.orgId && !sh().classList.contains('on')) sendOutbox({ andRefresh: true }); }, 60000);
 
 // ------------------------------------------------------------ start
 
@@ -1102,19 +1202,24 @@ async function onSession(session) {
   S.session = session;
   S.email = session?.user?.email?.toLowerCase() || '';
   db.setUser(S.email);
-  if (!session) { S.orgs = []; S.mine = []; S.raw = S.data = null; V = null; render(); return; }
+  if (!session) { S.orgs = []; S.mine = []; S.raw = S.data = null; V = null; S.pv = 'home'; S.wv = 'overview'; S.mill = null; S.calc = null; S.setup = false; render(); return; }
+  if (S.recover) { render(); if (S.data) return; }
   if (before === session.user.id && S.data) return;
   await loadMe();
   if (S.orgId) {
     S.raw = db.cachedOrg(S.orgId);
     S.data = db.withPending(S.raw, S.orgId);
     render();
-    await sendOutbox();
-    await refresh();
+    await sendOutbox({ andRefresh: true });
   } else render();
 }
 export async function start() {
+  // Opened from the "forgot password" email: show the new-password form straight away.
+  if (/type=recovery/.test(location.hash + location.search)) S.recover = true;
   render();
   if (!db.configured) return;
-  db.sb.auth.onAuthStateChange((_ev, session) => { setTimeout(() => onSession(session), 0); });
+  db.sb.auth.onAuthStateChange((ev, session) => {
+    if (ev === 'PASSWORD_RECOVERY' && !S.recoverDone) S.recover = true; // came from the "forgot password" email
+    setTimeout(() => onSession(session), 0);
+  });
 }

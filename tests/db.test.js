@@ -150,3 +150,24 @@ test('bad numbers are refused by the database', async () => {
   denied(await owner.from('memberships').insert({ org_id: org, email: 'Not An Email', role: 'viewer' }));
   denied(await owner.from('memberships').insert({ org_id: org, email: 'x@test.local', role: 'owner', mill_id: mill.id }));
 });
+
+test('a record cannot point at another company\'s farmer or buyer', async () => {
+  const other = await user('other-owner');
+  const org2 = ok(await other.rpc('create_org', { p_name: 'Lain', p_mill_name: 'Lain' }));
+  const f2 = ok(await other.from('farmers').insert({ org_id: org2, name: 'Orang lain' }).select().single());
+  const b2 = ok(await other.from('buyers').insert({ org_id: org2, name: 'Toko lain' }).select().single());
+  denied(await owner.from('paddy_purchases').insert({ mill_id: mill.id, farmer_id: f2.id, gross_kg: 10, moisture_pct: 20, price_per_kg: 7000 }));
+  denied(await owner.from('milling_runs').insert({ mill_id: mill.id, farmer_id: f2.id, paddy_kg: 100, rice_kg: 60 }));
+  denied(await owner.from('sales').insert({ mill_id: mill.id, buyer_id: b2.id, kg: 10, price_per_kg: 12000 }));
+  // and the other owner still sees only their own company
+  assert.deepEqual(ok(await other.from('organizations').select('id')).map((o) => o.id), [org2]);
+});
+
+test('hiding or paying a record moves its change time, so phones pick it up', async () => {
+  const p = ok(await owner.from('paddy_purchases').insert({ mill_id: mill.id, farmer_id: farmer.id, gross_kg: 50, moisture_pct: 20, price_per_kg: 7000 }).select().single());
+  assert.ok(p.updated_at);
+  await new Promise((r) => setTimeout(r, 30));
+  const q = ok(await owner.from('paddy_purchases').update({ paid: true }).eq('id', p.id).select().single());
+  assert.ok(q.updated_at > p.updated_at);
+  denied(await owner.from('paddy_purchases').update({ updated_at: '2020-01-01' , price_per_kg: 1 }).eq('id', p.id));
+});

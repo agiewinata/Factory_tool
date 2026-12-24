@@ -7,15 +7,16 @@
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview --host",
-    "db:start": "supabase start -x studio,imgproxy,vector,logflare,edge-runtime,inbucket,realtime,storage-api,postgres-meta,supavisor,mailpit",
+    "db:start": "supabase start -x studio,imgproxy,vector,logflare,edge-runtime,realtime,storage-api,postgres-meta,supavisor",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
-    "test": "node --test tests/model.test.js",
+    "test": "node --test tests/model.test.js tests/sync.test.js",
     "test:db": "node --test tests/db.test.js",
     "test:e2e": "node tests/e2e.mjs",
     "test:offline": "node tests/offline.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
     "@supabase/supabase-js": "^2.49.0"
   },
   "devDependencies": {

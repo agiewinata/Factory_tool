@@ -44,7 +44,7 @@ async function clearKeys(p) {
 }
 async function signUp(p, who) {
   await p.goto(APP);
-  await p.click('[data-authmode]');
+  await p.click('[data-authmode=up]');
   await p.fill('input[name=email]', mail(who));
   await p.fill('input[name=password]', PW);
   await p.click('form[data-form=auth] button[type=submit]');
@@ -284,6 +284,38 @@ try {
     await p.click('#p-home [data-lang=id]');
   });
 
+  await step('settings being typed are not wiped by the background refresh', async () => {
+    await p.click('[data-tab=more]');
+    await p.waitForSelector('form[data-form=tax]');
+    const f = p.locator('form[data-form=tax] input[name=pph21_monthly]');
+    await f.fill('1234567');
+    await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await p.waitForTimeout(2000);
+    assert.equal(await p.locator('form[data-form=tax] input[name=pph21_monthly]').inputValue(), '1234567');
+    await p.click('[data-tab=home]');
+    await settle(p);
+  });
+  await step('a truck that left can be deleted from the gate list', async () => {
+    await add(p, 'truck');
+    await sheet(p).locator('[data-plate]').fill('B 9 ZZ');
+    await sheet(p).locator('[data-save]').click();
+    await sheet(p).locator('.okc').waitFor();
+    await sheet(p).locator('[data-close]').click();
+    await p.waitForTimeout(1500);
+    assert.match(await text(p, '#p-home'), /B 9 ZZ/);
+    await p.locator('#p-home .gx').first().click();
+    await p.waitForTimeout(1500);
+    assert.doesNotMatch(await text(p, '#p-home'), /B 9 ZZ/);
+  });
+  await step('a sale typed wrongly can be deleted from today\'s list', async () => {
+    const sel = '#p-home .tl [data-hide^="sales:"]';
+    assert.equal(await p.locator(sel).count(), 1);
+    await p.locator(sel).click();
+    await p.waitForTimeout(1500);
+    assert.equal(await p.locator(sel).count(), 0);
+    assert.doesNotMatch(await text(p, '#p-home .tl'), /Toko Maju/);
+  });
+
   // ------------------------------------------------ gate clerk
   const c = await newPage(360, 780);
   await step('the gate clerk sees no money and can only record trucks and paddy', async () => {
@@ -367,6 +399,67 @@ try {
     await w.locator('#p-home').evaluate((e) => e.scrollTo(0, 3000));
     await w.waitForTimeout(400);
     await shot(w, '25-phone-demo-home-3');
+  });
+
+  // ------------------------------------------------ a phone on the same Wi-Fi (plain http, not localhost)
+  const lan = process.env.LAN_URL;
+  if (lan) {
+    await step('on plain http over Wi-Fi, records still save', async () => {
+      const q = await newPage(390, 844);
+      await q.goto(lan);
+      await q.fill('input[name=email]', mail('owner'));
+      await q.fill('input[name=password]', PW);
+      await q.click('form[data-form=auth] button[type=submit]');
+      await q.waitForSelector('#p-home h1.ttl');
+      assert.equal(await q.evaluate(() => window.isSecureContext), false);
+      await add(q, 'truck');
+      await sheet(q).locator('[data-plate]').fill('T 1 WIFI');
+      await sheet(q).locator('[data-save]').click();
+      await sheet(q).locator('.okc').waitFor();
+      await sheet(q).locator('[data-close]').click();
+      await q.waitForTimeout(1500);
+      const h = await text(q, '#p-home');
+      assert.match(h, /T 1 WIFI/);
+      assert.doesNotMatch(h, /belum terkirim/);
+    });
+  }
+
+  // ------------------------------------------------ forgot password
+  await step('forgot password: the email link is requested', async () => {
+    const q = await newPage(390, 844);
+    await q.goto(APP);
+    await q.click('[data-authmode=forgot]');
+    await q.fill('input[name=email]', mail('owner'));
+    await q.click('form[data-form=auth] button[type=submit]');
+    await q.waitForFunction(() => document.querySelector('#auth-ok')?.textContent || document.querySelector('#auth-err')?.textContent);
+    assert.equal(await q.locator('#auth-err').innerText(), '');
+    assert.match(await q.locator('#auth-ok').innerText(), /tautannya sudah dikirim/);
+    await shot(q, '26-forgot');
+    // The local test database catches emails (Mailpit). Open the link from the email.
+    const MAIL = process.env.MAIL_URL || 'http://127.0.0.1:54324';
+    let link = null;
+    for (let i = 0; i < 20 && !link; i++) {
+      const list = await (await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent('to:' + mail('owner'))}`)).json();
+      const id = list.messages?.[0]?.ID;
+      if (id) {
+        const m = await (await fetch(`${MAIL}/api/v1/message/${id}`)).json();
+        link = (m.Text.match(/https?:\/\/\S+verify\S+/) || [])[0]?.replace(/&amp;/g, '&');
+      }
+      if (!link) await q.waitForTimeout(500);
+    }
+    assert.ok(link, 'reset email arrived');
+    await q.goto(link);
+    await q.waitForFunction(() => /Kata sandi baru/.test(document.querySelector('#A')?.innerText || ''));
+    await q.fill('input[name=password]', 'new-password-456');
+    await q.click('form[data-form=auth] button[type=submit]');
+    try { await q.waitForSelector('#p-home h1.ttl', { timeout: 15000 }); } catch (e) { throw new Error('after new password: ' + (await q.locator('body').innerText()).slice(0, 300)); }
+    await q.click('[data-tab=more]');
+    await q.click('[data-signout]');
+    await q.waitForSelector('form[data-form=auth]');
+    await q.fill('input[name=email]', mail('owner'));
+    await q.fill('input[name=password]', 'new-password-456');
+    await q.click('form[data-form=auth] button[type=submit]');
+    await q.waitForSelector('#p-home h1.ttl');
   });
 
   assert.deepEqual(errors, [], 'the page had script errors');

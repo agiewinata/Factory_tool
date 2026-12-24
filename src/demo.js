@@ -1,6 +1,7 @@
 // Makes a separate sample company with 45 days of made-up records, so the app
 // can be tried without typing anything. It never touches a real company.
 import { sb, rpc } from './db.js';
+import { uuid } from './sync.js';
 import { dayKey, addDays } from './model.js';
 
 // mulberry32: a small, well-known random number generator, so the sample looks the same every time
@@ -35,11 +36,11 @@ export async function makeDemo(lang = 'id') {
     if (e) throw e;
   }
   const farmers = ['Pak Darto', 'Bu Sri', 'Pak Ujang', 'Bu Narti', 'Pak Asep', 'Pak Rahmat'].map((name, i) => ({
-    id: crypto.randomUUID(), org_id: orgId, name, village: ['Lohbener', 'Jatibarang', 'Sindang', 'Kertasemaya', 'Lelea', 'Widasari'][i],
+    id: uuid(), org_id: orgId, name, village: ['Lohbener', 'Jatibarang', 'Sindang', 'Kertasemaya', 'Lelea', 'Widasari'][i],
     quality: [64.5, 63.2, 62.6, 61.4, 59.2, 62.0][i],
   }));
   const buyers = [['Toko Sumber Rejeki', 'shop'], ['CV Beras Makmur', 'distributor'], ['Pasar Induk Cipinang', 'distributor']]
-    .map(([name, kind]) => ({ id: crypto.randomUUID(), org_id: orgId, name, kind }));
+    .map(([name, kind]) => ({ id: uuid(), org_id: orgId, name, kind }));
   await ins('farmers', farmers.map(({ quality, ...f }) => f));
   await ins('buyers', buyers);
 

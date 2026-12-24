@@ -87,6 +87,11 @@ export const T = {
     clickRow: 'Klik baris untuk buka', every: 'Semua', ifRun: 'jika jalan', usually: 'biasanya', points: 'poin', against: 'Dibanding biasanya',
     stockLow: 'Stok tidak cukup.', tooBig: 'Angkanya terlalu besar.', mustPos: 'Harus lebih dari 0.', riceMore: 'Beras tidak boleh lebih dari gabah.',
     nameNeeded: 'Isi nama dulu.', plateNeeded: 'Isi nomor polisi dulu.', saving: 'Menyimpan…',
+    forgotQ: 'Lupa kata sandi?', forgotT: 'Lupa kata sandi', forgotS: 'Kami kirim tautan ke email Anda untuk membuat kata sandi baru.', sendLink: 'Kirim tautan',
+    linkSent: 'Kalau email itu terdaftar, tautannya sudah dikirim. Cek email Anda.', newPwT: 'Kata sandi baru', newPwS: 'Buat kata sandi baru untuk akun Anda.', newPw: 'Kata sandi baru',
+    pwChanged: 'Kata sandi sudah diganti.', notConfirmed: 'Email belum dikonfirmasi. Klik tautan di email dari kami dulu.', tooMany: 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.',
+    dupErr: 'Sudah ada. Tidak perlu ditambah lagi.', badValue: 'Ada angka atau isian yang tidak sesuai.', linkErr: 'Data yang dipakai sudah tidak ada. Muat ulang lalu coba lagi.',
+    refusedN: (k) => `${k} catatan ditolak.`, mailErr: 'Email tidak bisa dikirim sekarang. Coba lagi nanti.', linkOld: 'Tautan ini sudah tidak berlaku. Minta tautan baru dari Lupa kata sandi.', hideRow: 'Hapus catatan',
   },
   en: {
     mills: 'Mills', of: 'of', profit: 'Profit today', paddyIn: 'Paddy in', perkg: 'per kg',
@@ -175,5 +180,10 @@ export const T = {
     clickRow: 'Click a row to open', every: 'All', ifRun: 'if running', usually: 'usually', points: 'points', against: 'Against usual',
     stockLow: 'Not enough stock.', tooBig: 'That number is too big.', mustPos: 'Must be more than 0.', riceMore: 'Rice cannot be more than the paddy.',
     nameNeeded: 'Fill in the name first.', plateNeeded: 'Fill in the number plate first.', saving: 'Saving…',
+    forgotQ: 'Forgot your password?', forgotT: 'Forgot password', forgotS: 'We will email you a link to make a new password.', sendLink: 'Send link',
+    linkSent: 'If that email has an account, the link is on its way. Check your email.', newPwT: 'New password', newPwS: 'Make a new password for your account.', newPw: 'New password',
+    pwChanged: 'Your password is changed.', notConfirmed: 'This email is not confirmed yet. Click the link in our email first.', tooMany: 'Too many tries. Wait a moment and try again.',
+    dupErr: 'That is already there.', badValue: 'A number or field is not right.', linkErr: 'Something this record uses no longer exists. Reload and try again.',
+    refusedN: (k) => `${k} records were refused.`, mailErr: 'The email cannot be sent right now. Try again later.', linkOld: 'This link no longer works. Ask for a new one from Forgot your password.', hideRow: 'Delete record',
   },
 };

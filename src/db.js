@@ -1,6 +1,7 @@
 // Talking to Supabase: load records, and save new ones through a small outbox
 // so the gate clerk can keep working with no signal.
 import { createClient } from '@supabase/supabase-js';
+import { uuid, isRetryable, mergeRows, newestChange } from './sync.js';
 
 const URL = import.meta.env.VITE_SUPABASE_URL;
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -15,10 +16,11 @@ export const store = LS;
 
 // Which table each part of the app's data comes from.
 const MILL_TABLES = { gate: 'gate_visits', buys: 'paddy_purchases', runs: 'milling_runs', sales: 'sales' };
-const KEEP_DAYS = 62;
+const KEEP_DAYS = 90; // enough for the 8-week calendar plus the 30 days each of its days looks back on
+const FULL_EVERY = 15 * 60000; // download everything again now and then, to be safe
 
-/** True when the error means "could not reach the server" rather than "the server said no". */
-export const isNetErr = (e) => !e || e.status === 0 || /fetch|network|load failed|timeout/i.test(`${e.message} ${e.details || ''}`);
+/** True when the error means "could not reach the server (or the login ran out)" rather than "the server said no". */
+export const isNetErr = isRetryable;
 
 async function fetchAll(make) {
   const out = [];
@@ -41,24 +43,47 @@ export async function myOrgs() {
   return { orgs, mine: mem };
 }
 
-/** Everything one company needs on screen. Saved on the phone so it opens with no signal. */
-export async function loadOrg(orgId) {
-  const since = new Date(Date.now() - KEEP_DAYS * 86400000).toISOString();
+/**
+ * Everything one company needs on screen. Saved on the phone so it opens with no signal.
+ * With `prev` (the last copy), only records that changed since then are downloaded.
+ */
+export async function loadOrg(orgId, prev = null) {
+  const now = Date.now();
+  const cutoff = now - KEEP_DAYS * 86400000;
+  const since = new Date(cutoff).toISOString();
   const mills = await fetchAll(() => sb.from('mills').select('*').eq('org_id', orgId).is('deleted_at', null).order('created_at'));
   const ids = mills.map((m) => m.id);
-  const byMill = (t, extra = (q) => q) => (ids.length ? fetchAll(() => extra(sb.from(t).select('*').in('mill_id', ids)).order('id')) : Promise.resolve([]));
+  const sameIds = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+  const delta = !!prev && prev.orgId === orgId && prev.fullAt && now - prev.fullAt < FULL_EVERY && sameIds((prev.mills || []).map((m) => m.id), ids);
+  let allFull = true;
+  const big = async (key, table) => {
+    if (!ids.length) return [];
+    const t = delta ? newestChange(prev[key]) : null;
+    if (t != null) {
+      allFull = false;
+      const changed = await fetchAll(() => sb.from(table).select('*').in('mill_id', ids).gte('updated_at', new Date(t - 60000).toISOString()).order('id'));
+      return mergeRows(prev[key], changed, cutoff);
+    }
+    return fetchAll(() => sb.from(table).select('*').in('mill_id', ids).gte('created_at', since).is('deleted_at', null).order('id'));
+  };
   const [farmers, buyers, members, tax, stock, machines, gate, buys, runs, sales] = await Promise.all([
     fetchAll(() => sb.from('farmers').select('*').eq('org_id', orgId).is('deleted_at', null).order('name')),
     fetchAll(() => sb.from('buyers').select('*').eq('org_id', orgId).is('deleted_at', null).order('name')),
     fetchAll(() => sb.from('memberships').select('*').eq('org_id', orgId).order('created_at')),
     sb.from('tax_settings').select('*').eq('org_id', orgId).maybeSingle().then((r) => { if (r.error) throw r.error; return r.data; }),
     ids.length ? fetchAll(() => sb.from('mill_stock').select('*').in('mill_id', ids).order('item')) : [],
-    byMill('machines', (q) => q.is('deleted_at', null)),
-    ...Object.values(MILL_TABLES).map((t) => byMill(t, (q) => q.gte('created_at', since).is('deleted_at', null))),
+    ids.length ? fetchAll(() => sb.from('machines').select('*').in('mill_id', ids).is('deleted_at', null).order('created_at')) : [],
+    ...Object.entries(MILL_TABLES).map(([k, t]) => big(k, t)),
   ]);
-  const data = { orgId, at: Date.now(), mills, farmers, buyers, members, tax, stock, machines, gate, buys, runs, sales };
+  const data = { orgId, at: now, fullAt: allFull ? now : prev.fullAt, mills, farmers, buyers, members, tax, stock, machines, gate, buys, runs, sales };
   LS.set('giling:data:' + orgId, data);
   return data;
+}
+/** Do two copies of a company's data hold the same records? */
+export function sameData(a, b) {
+  if (!a || !b) return false;
+  const strip = ({ at, fullAt, ...rest }) => rest;
+  return JSON.stringify(strip(a)) === JSON.stringify(strip(b));
 }
 export const cachedOrg = (orgId) => LS.get('giling:data:' + orgId, null);
 
@@ -81,7 +106,7 @@ export function clearCache() {
  * `local` holds extra fields only for showing it before the server has it.
  */
 export function queue(orgId, table, row, local = {}) {
-  const item = { user: me, orgId, table, row: { id: crypto.randomUUID(), ...row }, local: { created_at: new Date().toISOString(), ...local } };
+  const item = { user: me, orgId, table, row: { id: uuid(), ...row }, local: { created_at: new Date().toISOString(), ...local } };
   LS.set(OUT, [...allOut(), item]);
   return item.row.id;
 }
@@ -93,6 +118,10 @@ export function flush() {
   flushing = (async () => {
     let sent = 0, offline = false;
     const failed = [];
+    if (outbox().length) {
+      // Renews the login first if it ran out while the phone had no signal.
+      try { await sb.auth.getSession(); } catch { /* try sending anyway */ }
+    }
     while (true) {
       const list = outbox();
       const item = list[0];
@@ -101,7 +130,7 @@ export function flush() {
       try {
         ({ error } = await sb.from(item.table).upsert(item.row, { onConflict: 'id', ignoreDuplicates: true }));
       } catch (e) { error = { message: String(e), status: 0 }; }
-      if (error && isNetErr(error)) { offline = true; break; }
+      if (error && isRetryable(error)) { offline = true; break; }
       // Sent, or refused for good (no permission, bad number): either way it leaves the outbox.
       LS.set(OUT, allOut().filter((x) => x.row.id !== item.row.id));
       if (error) failed.push({ item, error });
@@ -115,7 +144,7 @@ export function flush() {
 /** The server's records plus the ones still in the outbox, marked _pending. */
 export function withPending(data, orgId) {
   if (!data) return data;
-  const key = Object.fromEntries(Object.entries({ ...MILL_TABLES, farmers: 'farmers', buyers: 'buyers' }).map(([k, v]) => [v, k]));
+  const key = Object.fromEntries(Object.entries({ ...MILL_TABLES, farmers: 'farmers', buyers: 'buyers', adj: 'stock_adjustments' }).map(([k, v]) => [v, k]));
   const d = { ...data };
   for (const it of outbox()) {
     if (it.orgId !== orgId || !key[it.table]) continue;
