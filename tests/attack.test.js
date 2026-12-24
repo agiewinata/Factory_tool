@@ -377,3 +377,91 @@ test('the advance and order totals only ever show your own company', async () =>
   denied(await anon.from('advance_balance').select());
   denied(await anon.from('order_status').select());
 });
+
+// ------------------------------------------------------------ many phones at once, floods, odd dates
+
+test('ten phones taking an advance off purchases at the same moment never take more than is owed', async () => {
+  const f = ok(await owner.from('farmers').insert({ org_id: org, name: 'Pak Serentak' }).select().single());
+  ok(await owner.from('advances').insert({ org_id: org, farmer_id: f.id, amount_rp: 250000 }));
+  const phones = [clerk, manager, owner, clerk, manager, owner, clerk, manager, owner, clerk];
+  const res = await Promise.all(phones.map((c) => c.from('paddy_purchases').insert({ mill_id: mill.id, farmer_id: f.id, gross_kg: 100, moisture_pct: 20, price_per_kg: 7000, advance_rp: 100000 }).select().single()));
+  const taken = res.reduce((a, r) => a + Number(ok(r).advance_rp), 0);
+  assert.equal(taken, 250000, 'exactly what was owed, no more');
+  assert.equal(Number(ok(await owner.from('advance_balance').select().eq('farmer_id', f.id).single()).left_rp), 0);
+});
+
+test('cash repayments sent at the same moment never pay back more than is owed', async () => {
+  const f = ok(await owner.from('farmers').insert({ org_id: org, name: 'Bu Serentak' }).select().single());
+  ok(await owner.from('advances').insert({ org_id: org, farmer_id: f.id, amount_rp: 300000 }));
+  const res = await Promise.all(Array.from({ length: 8 }, (_, i) => (i % 2 ? owner : manager).from('advances').insert({ org_id: org, farmer_id: f.id, kind: 'repay', amount_rp: 100000 }).select()));
+  assert.equal(res.filter((r) => !r.error).length, 3, 'only three of 100,000 fit in 300,000');
+  assert.equal(Number(ok(await owner.from('advance_balance').select().eq('farmer_id', f.id).single()).left_rp), 0);
+});
+
+test('hiding an advance while a purchase takes it off cannot leave a farmer owing less than zero', async () => {
+  const f = ok(await owner.from('farmers').insert({ org_id: org, name: 'Pak Balapan' }).select().single());
+  const a = ok(await owner.from('advances').insert({ org_id: org, farmer_id: f.id, amount_rp: 100000 }).select().single());
+  const [hide, buy] = await Promise.all([
+    owner.from('advances').update({ deleted_at: new Date().toISOString() }).eq('id', a.id).select(),
+    clerk.from('paddy_purchases').insert({ mill_id: mill.id, farmer_id: f.id, gross_kg: 100, moisture_pct: 20, price_per_kg: 7000, advance_rp: 100000 }).select().single(),
+  ]);
+  const took = buy.error ? 0 : Number(buy.data.advance_rp);
+  const hid = !hide.error && hide.data.length === 1;
+  assert.ok(!(hid && took > 0), 'both the hide and the take-off went through');
+  const bal = ok(await owner.from('advance_balance').select().eq('farmer_id', f.id));
+  assert.ok(bal.every((b) => Number(b.left_rp) >= 0), 'balance below zero');
+});
+
+test('one login cannot flood the books with expenses or advances', async () => {
+  const many = (n, row) => Array.from({ length: n }, () => row());
+  // the first 300 expenses in a day go in; the next is refused
+  const e = ok(await accountant.from('expenses').insert(many(300, () => ({ mill_id: mill2.id, kind: 'other', amount_rp: 1 }))).select('id'));
+  assert.equal(e.length, 300);
+  refused(await accountant.from('expenses').insert({ mill_id: mill2.id, kind: 'other', amount_rp: 1 }), '301st expense in a day');
+  const old = new Date(Date.now() - 10 * 864e5).toISOString();
+  refused(await owner.from('expenses').insert({ mill_id: mill2.id, kind: 'other', amount_rp: 1, created_at: old, spent_on: old.slice(0, 10) }), '301st expense slipped in by backdating it');
+  // the cap is per mill, so the other mill still works
+  ok(await accountant.from('expenses').insert({ mill_id: mill.id, kind: 'other', amount_rp: 1 }));
+  const f = ok(await owner.from('farmers').insert({ org_id: org, name: 'Pak Banjir' }).select().single());
+  const already = ok(await admin.from('advances').select('id', { count: 'exact', head: false }).eq('org_id', org).gte('updated_at', new Date(Date.now() - 864e5).toISOString())).length;
+  ok(await manager.from('advances').insert(many(500 - already, () => ({ org_id: org, farmer_id: f.id, amount_rp: 1 }))));
+  refused(await manager.from('advances').insert({ org_id: org, farmer_id: f.id, amount_rp: 1 }), '501st advance in a day');
+  // clean up with the service key so later tests are not blocked by the caps
+  ok(await admin.from('expenses').delete().eq('mill_id', mill2.id).eq('amount_rp', 1));
+  ok(await admin.from('advances').delete().eq('farmer_id', f.id));
+});
+
+test('an order delivery date must be sensible, and a closed order stays closed', async () => {
+  const day = (k) => new Date(Date.now() + 7 * 3600000 + k * 864e5).toISOString().slice(0, 10);
+  refused(await owner.from('orders').insert({ mill_id: mill.id, buyer_id: buyer.id, kg: 10, due_on: '2099-01-01' }), 'order due in 2099');
+  refused(await owner.from('orders').insert({ mill_id: mill.id, buyer_id: buyer.id, kg: 10, due_on: day(-90) }), 'order due 90 days ago');
+  ok(await owner.from('orders').insert({ mill_id: mill.id, buyer_id: buyer.id, kg: 10, due_on: day(365) }));
+  const o = ok(await owner.from('orders').insert({ mill_id: mill.id, buyer_id: buyer.id, kg: 10, due_on: day(-5) }).select().single());
+  ok(await owner.from('orders').update({ closed_at: new Date().toISOString() }).eq('id', o.id).select().single());
+  refused(await owner.from('orders').update({ closed_at: null }).eq('id', o.id).select(), 'closed order reopened');
+  refused(await owner.from('orders').update({ due_on: day(1) }).eq('id', o.id).select(), 'order date rewritten');
+});
+
+test('a sale saved with no signal for an order removed meanwhile is kept, without the order', async () => {
+  const o = ok(await owner.from('orders').insert({ mill_id: mill.id, buyer_id: buyer.id, kg: 100 }).select().single());
+  ok(await owner.from('orders').update({ deleted_at: new Date().toISOString() }).eq('id', o.id).select().single());
+  const s = ok(await owner.from('sales').insert({ mill_id: mill.id, buyer_id: buyer.id, kg: 10, price_per_kg: 12000, order_id: o.id }).select().single());
+  assert.equal(s.order_id, null);
+  // a rival's removed order is not quietly dropped: the link check still refuses it
+  const ro = ok(await rival.from('orders').insert({ mill_id: mill3.id, buyer_id: buyer2.id, kg: 100 }).select().single());
+  ok(await rival.from('orders').update({ deleted_at: new Date().toISOString() }).eq('id', ro.id).select().single());
+  refused(await owner.from('sales').insert({ mill_id: mill.id, buyer_id: buyer.id, kg: 10, price_per_kg: 12000, order_id: ro.id }), 'sale linked to a rival order');
+});
+
+test('change times on expenses, advances and orders move by themselves and cannot be faked', async () => {
+  const o = ok(await owner.from('orders').insert({ mill_id: mill.id, buyer_id: buyer.id, kg: 100, updated_at: '2001-01-01T00:00:00Z' }).select().single());
+  assert.ok(Date.parse(o.updated_at) > Date.now() - 60000, 'a faked change time was kept');
+  await new Promise((r) => setTimeout(r, 20));
+  const c = ok(await owner.from('orders').update({ closed_at: new Date().toISOString() }).eq('id', o.id).select().single());
+  assert.ok(Date.parse(c.updated_at) > Date.parse(o.updated_at), 'closing did not move the change time');
+  const e = ok(await accountant.from('expenses').insert({ mill_id: mill.id, kind: 'repair', amount_rp: 5 }).select().single());
+  refused(await owner.from('expenses').update({ updated_at: '2001-01-01T00:00:00Z', amount_rp: 6 }).eq('id', e.id).select(), 'expense rewritten with a faked change time');
+  denied(await rival.from('expenses').select().gte('updated_at', '2000-01-01'), 'rival reads changed expenses');
+  denied(await rival.from('advances').select().gte('updated_at', '2000-01-01'), 'rival reads changed advances');
+  denied(await rival.from('orders').select().eq('mill_id', mill.id), 'rival reads orders');
+});

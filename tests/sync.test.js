@@ -52,3 +52,22 @@ test('newest change time', () => {
   assert.equal(newestChange([{ updated_at: '2026-12-24T01:00:00Z' }, { updated_at: '2026-12-24T02:00:00.250+00:00' }]), Date.parse('2026-12-24T02:00:00.250Z'));
   assert.equal(newestChange([{ id: 'x' }]), null);
 });
+
+test('anyNew: rows seen again unchanged do not count, new or changed ones do', async () => {
+  const { anyNew } = await import('../src/sync.js');
+  const have = [{ id: 'a', updated_at: '2026-12-24T01:00:00Z' }, { id: 'b', updated_at: '2026-12-24T01:00:01Z' }];
+  assert.equal(anyNew(have, []), false);
+  assert.equal(anyNew(have, [{ id: 'a', updated_at: '2026-12-24T01:00:00Z' }]), false);
+  assert.equal(anyNew(have, [{ id: 'a', updated_at: '2026-12-24T01:00:05Z' }]), true);
+  assert.equal(anyNew(have, [{ id: 'c', updated_at: '2026-12-24T01:00:00Z' }]), true);
+  assert.equal(anyNew(undefined, [{ id: 'c', updated_at: 'x' }]), true);
+});
+
+test('the same sums are not worked out twice for one copy of the data', async () => {
+  const M = await import('../src/model.js');
+  const data = { orders: [{ id: 'o', mill_id: 'm', kg: 10, created_at: new Date().toISOString() }], orderStatus: [], sales: [], advances: [], advBal: [{ farmer_id: 'f', left_rp: 5 }], buys: [] };
+  assert.equal(M.orderRows(data, ['m']), M.orderRows(data, ['m']));
+  assert.notEqual(M.orderRows(data, ['m']), M.orderRows(data, ['x']));
+  assert.equal(M.advanceLeft(data), M.advanceLeft(data));
+  assert.notEqual(M.advanceLeft(data), M.advanceLeft({ ...data }), 'a new copy is worked out again');
+});

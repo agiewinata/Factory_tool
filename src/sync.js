@@ -48,3 +48,11 @@ export function newestChange(rows) {
   }
   return best;
 }
+
+/** Are any of these downloaded rows new or different from the copy we have? (The download looks back
+ * a minute to be safe, so the same rows often come again unchanged.) */
+export function anyNew(have, changed) {
+  if (!changed || !changed.length) return false;
+  const seen = new Map((have || []).map((r) => [r.id, r.updated_at]));
+  return changed.some((r) => seen.get(r.id) !== r.updated_at);
+}

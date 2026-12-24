@@ -1,7 +1,7 @@
 // Talking to Supabase: load records, and save new ones through a small outbox
 // so the gate clerk can keep working with no signal.
 import { createClient } from '@supabase/supabase-js';
-import { uuid, isRetryable, mergeRows, newestChange } from './sync.js';
+import { uuid, isRetryable, mergeRows, newestChange, anyNew } from './sync.js';
 
 const URL = import.meta.env.VITE_SUPABASE_URL;
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -66,9 +66,11 @@ export async function loadOrg(orgId, prev = null) {
     if (t != null && (!OWED[key] || ok)) {
       allFull = false;
       const changed = await fetchAll(() => sb.from(table).select('*').in('mill_id', ids).gte('updated_at', new Date(t - 60000).toISOString()).order('id'));
+      if (anyNew(prev[key], changed)) (big.changed ||= new Set()).add(key);
       if (OWED[key]) owed[OWED[key]] = mergeRows(prev[OWED[key]], changed, 0).filter((r) => !r.paid);
       return mergeRows(prev[key], changed, cutoff);
     }
+    (big.changed ||= new Set()).add(key);
     const [rows, unpaid] = await Promise.all([
       fetchAll(() => sb.from(table).select('*').in('mill_id', ids).gte('created_at', since).is('deleted_at', null).order('id')),
       OWED[key] ? fetchAll(() => sb.from(table).select('*').in('mill_id', ids).eq('paid', false).is('deleted_at', null).order('id')) : null,
@@ -78,23 +80,44 @@ export async function loadOrg(orgId, prev = null) {
   };
   const sinceDay = new Date(cutoff + 7 * 3600000).toISOString().slice(0, 10);
   const none = () => [];
-  const [farmers, buyers, members, tax, stock, machines, expenses, advances, advBal, orders, orderStatus, gate, buys, runs, sales] = await Promise.all([
+  const changedSmall = new Set();
+  // A small table: everything on a full load; after that only rows whose change time moved.
+  const small = async (key, full, since2, cut, keep = () => true) => {
+    if (!full) return [];
+    const t = delta ? newestChange(prev[key]) : null;
+    if (t == null) { changedSmall.add(key); return fetchAll(full); }
+    allFull = false;
+    const changed = await fetchAll(() => since2().gte('updated_at', new Date(t - 60000).toISOString()).order('id'));
+    if (anyNew(prev[key], changed)) changedSmall.add(key);
+    return mergeRows(prev[key], changed, cut).filter(keep);
+  };
+  const [farmers, buyers, members, tax, stock, machines, expenses, advances, orders, , , gate, buys, runs, sales] = await Promise.all([
     fetchAll(() => sb.from('farmers').select('*').eq('org_id', orgId).is('deleted_at', null).order('name')),
     fetchAll(() => sb.from('buyers').select('*').eq('org_id', orgId).is('deleted_at', null).order('name')),
     fetchAll(() => sb.from('memberships').select('*').eq('org_id', orgId).order('created_at')),
     sb.from('tax_settings').select('*').eq('org_id', orgId).maybeSingle().then((r) => { if (r.error) throw r.error; return r.data; }),
     ids.length ? fetchAll(() => sb.from('mill_stock').select('*').in('mill_id', ids).order('item')) : [],
     ids.length ? fetchAll(() => sb.from('machines').select('*').in('mill_id', ids).is('deleted_at', null).order('created_at')) : [],
-    // Expenses of the last 90 days; every advance and what each farmer still owes; open orders and
-    // those of the last 90 days, with how much was delivered. Roles that may not read them get [].
-    ids.length ? fetchAll(() => sb.from('expenses').select('*').in('mill_id', ids).gte('spent_on', sinceDay).is('deleted_at', null).order('id')) : none(),
-    fetchAll(() => sb.from('advances').select('*').eq('org_id', orgId).is('deleted_at', null).order('id')),
-    fetchAll(() => sb.from('advance_balance').select('*').eq('org_id', orgId).order('farmer_id')),
-    ids.length ? fetchAll(() => sb.from('orders').select('*').in('mill_id', ids).is('deleted_at', null).or(`closed_at.is.null,created_at.gte."${since}"`).order('id')) : none(),
-    ids.length ? fetchAll(() => sb.from('order_status').select('*').in('mill_id', ids).order('order_id')) : none(),
+    // Expenses of the last 90 days; every advance; open orders and those of the last 90 days.
+    // Roles that may not read them get []. After the first load, only what changed comes down.
+    small('expenses', ids.length ? () => sb.from('expenses').select('*').in('mill_id', ids).gte('spent_on', sinceDay).is('deleted_at', null).order('id') : null,
+      () => sb.from('expenses').select('*').in('mill_id', ids), cutoff),
+    small('advances', () => sb.from('advances').select('*').eq('org_id', orgId).is('deleted_at', null).order('id'),
+      () => sb.from('advances').select('*').eq('org_id', orgId), 0),
+    small('orders', ids.length ? () => sb.from('orders').select('*').in('mill_id', ids).is('deleted_at', null).or(`closed_at.is.null,created_at.gte."${since}"`).order('id') : null,
+      () => sb.from('orders').select('*').in('mill_id', ids), 0, (o) => !o.closed_at || Date.parse(o.created_at) >= cutoff),
+    null, null, // the two totals below are filled in once the changes are known
     ...Object.entries(MILL_TABLES).map(([k, t]) => big(k, t)),
   ]);
-  const data = { orgId, at: now, fullAt: allFull ? now : prev.fullAt, mills, farmers, buyers, members, tax, stock, machines, expenses, advances, advBal, orders, orderStatus, gate, buys, runs, sales, ...owed };
+  // What farmers still owe on advances is read every time: a purchase at a mill this person cannot
+  // see can change it, and it is one short row per farmer. How much of each order was delivered is
+  // read again only when the orders or sales changed (or on a full load).
+  const moved = (k) => !delta || changedSmall.has(k) || (big.changed && big.changed.has(k));
+  const [advBal2, orderStatus2] = await Promise.all([
+    fetchAll(() => sb.from('advance_balance').select('*').eq('org_id', orgId).order('farmer_id')),
+    !ids.length ? [] : moved('orders') || moved('sales') || !prev?.orderStatus ? fetchAll(() => sb.from('order_status').select('*').in('mill_id', ids).order('order_id')) : prev.orderStatus,
+  ]);
+  const data = { orgId, at: now, fullAt: allFull ? now : prev.fullAt, mills, farmers, buyers, members, tax, stock, machines, expenses, advances, advBal: advBal2, orders, orderStatus: orderStatus2, gate, buys, runs, sales, ...owed };
   LS.set('giling:data:' + orgId, data);
   return data;
 }

@@ -421,6 +421,9 @@ export const EXPENSE_KINDS = ['diesel', 'electricity', 'wages', 'repair', 'trans
 
 /** Expenses of the `days` days up to `day`: total, per kind, and per kg of rice milled in that time. */
 export function expenseSummary(data, millIds, day, days = 30) {
+  return memo(data, 'exp|' + day + '|' + days + '|' + millIds.join(','), () => expenseSummaryNow(data, millIds, day, days));
+}
+function expenseSummaryNow(data, millIds, day, days) {
   const from = addDays(day, -(days - 1));
   const byKind = Object.fromEntries(EXPENSE_KINDS.map((k) => [k, 0]));
   const rows = [];
@@ -440,7 +443,19 @@ export function expenseSummary(data, millIds, day, days = 30) {
  * What each farmer still owes on advances: the server's sum (all mills, all time), plus advances and
  * purchases still waiting on this phone. Map farmer_id -> { left, lastGiven }.
  */
+const MEMO = new WeakMap();
+/** Remember a result per data object and key, so the same sum is not worked out twice per screen. */
+function memo(data, key, make) {
+  let m = MEMO.get(data);
+  if (!m) MEMO.set(data, (m = new Map()));
+  if (!m.has(key)) m.set(key, make());
+  return m.get(key);
+}
+
 export function advanceLeft(data) {
+  return memo(data, 'adv', () => advanceLeftNow(data));
+}
+function advanceLeftNow(data) {
   const out = new Map();
   const get = (id) => { let v = out.get(id); if (!v) out.set(id, (v = { left: 0, lastGiven: null })); return v; };
   for (const b of data.advBal || []) { const v = get(b.farmer_id); v.left += n(b.left_rp); v.lastGiven = b.last_given_on || null; }
@@ -456,6 +471,9 @@ export function advanceLeft(data) {
 
 /** Orders with what was delivered and what is left, open ones first (soonest due), then done ones. */
 export function orderRows(data, millIds, now = Date.now()) {
+  return memo(data, 'ord|' + dayKey(now) + '|' + millIds.join(','), () => orderRowsNow(data, millIds, now));
+}
+function orderRowsNow(data, millIds, now) {
   const today = dayKey(now);
   const del = new Map((data.orderStatus || []).map((x) => [x.order_id, n(x.delivered_kg)]));
   for (const s of live(data.sales)) if (s._pending && s.order_id) del.set(s.order_id, (del.get(s.order_id) || 0) + n(s.kg));

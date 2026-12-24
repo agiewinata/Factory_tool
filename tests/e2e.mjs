@@ -629,6 +629,31 @@ try {
     await q.close();
   });
 
+  await step('a refresh picks up new and removed expenses, advances and orders, and the totals follow', async () => {
+    const r = await p.evaluate(async () => {
+      const db = await import('/src/db.js');
+      const orgId = Object.keys(localStorage).find((k) => k.startsWith('giling:data:')).slice('giling:data:'.length);
+      const first = await db.loadOrg(orgId);
+      const mill = first.mills[0].id, farmer = first.farmers[0].id, buyer = first.buyers[0].id;
+      const ins = async (t, row) => { const { data, error } = await db.sb.from(t).insert(row).select().single(); if (error) throw error; return data; };
+      const e = await ins('expenses', { mill_id: mill, kind: 'repair', amount_rp: 777 });
+      await ins('advances', { org_id: orgId, farmer_id: farmer, amount_rp: 4321 });
+      const o = await ins('orders', { mill_id: mill, buyer_id: buyer, item: 'rice', kg: 77 });
+      await ins('sales', { mill_id: mill, buyer_id: buyer, item: 'rice', kg: 7, price_per_kg: 1, order_id: o.id });
+      const second = await db.loadOrg(orgId, first);
+      await db.sb.from('expenses').update({ deleted_at: new Date().toISOString() }).eq('id', e.id);
+      const third = await db.loadOrg(orgId, second);
+      const left = (d) => Number(d.advBal.find((b) => b.farmer_id === farmer)?.left_rp || 0);
+      return {
+        expAdded: second.expenses.some((x) => x.id === e.id), expGone: !third.expenses.some((x) => x.id === e.id),
+        advGrew: left(second) - left(first), ordHere: second.orders.some((x) => x.id === o.id),
+        delivered: Number(second.orderStatus.find((x) => x.order_id === o.id)?.delivered_kg || 0),
+        sameCount: second.advances.length === first.advances.length + 1,
+      };
+    });
+    assert.deepEqual(r, { expAdded: true, expGone: true, advGrew: 4321, ordHere: true, delivered: 7, sameCount: true });
+  });
+
   // ------------------------------------------------ gate clerk
   const c = await newPage(360, 780);
   await step('the gate clerk sees no money and can only record trucks and paddy', async () => {

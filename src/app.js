@@ -640,7 +640,7 @@ function ordBody(web) {
 ${fieldB('buyer', t('buyer'), 'required maxlength="80" list="dl-buyers" autocomplete="off"')}${millSel(addAt)}
 <label class="fld"><span>${isId() ? 'Barang' : 'Item'}</span><select name="item">${['rice', 'broken', 'bran', 'husk'].map((i) => `<option value="${i}">${t('items')[i]}</option>`).join('')}</select></label>
 <div class="two">${fieldB('kg', 'kg', 'required min="1" max="2000000"', 'number')}${fieldB('price_per_kg', t('priceOpt'), 'min="1" max="100000"', 'number')}</div>
-${fieldB('due_on', t('dueOn'), `min="${today()}"`, 'date')}${fieldB('note', t('note'), 'maxlength="200"')}
+${fieldB('due_on', t('dueOn'), `min="${today()}" max="${M.addDays(today(), 730)}"`, 'date')}${fieldB('note', t('note'), 'maxlength="200"')}
 <p class="lab">${t('ordHint')}</p><button class="pill k" type="submit">${t('save')}</button></form>`) : '';
   return top + part(t('ordOpenL'), open.length ? open.map(row).join('') : `<p class="lab" style="padding:14px 0">${t('ordNone')}</p>`) + form + (done.length ? part(t('ordDone'), done.map(row).join('')) : '');
 }
@@ -659,7 +659,16 @@ function pBooks() {
 function wBooks() { $('wm').innerHTML = `${wBar(t('booksT'))}<div class="wh"><div><h1>${t('booksT')}</h1><p>${t('booksS')}</p></div></div><div style="max-width:860px">${booksBody(true)}</div>`; anim($('wm')); }
 
 // The daily report: today's totals as a WhatsApp message.
+let lastReport = null;
+/** The daily report link. Worked out once per data copy, language and minute, though up to 3 buttons show it. */
 function reportLink() {
+  const key = [S.lang, V.money, Math.floor(Date.now() / 60000)].join('|');
+  if (lastReport && lastReport.data === S.data && lastReport.key === key) return lastReport.link;
+  const link = reportLinkNow();
+  lastReport = { data: S.data, key, link };
+  return link;
+}
+function reportLinkNow() {
   const r = M.dayReport(S.data, V.mills.filter((m) => M.can(V.roles(m.id), 'report')), Date.now());
   const text = reportText(r, { company: company(), lang: S.lang, money: V.money, f: { rp: (v) => rp(v), kgs: (v) => fmt(v, v % 1 ? 1 : 0) + ' kg', pct: (v) => pct(v), date: (d) => dateLong(d) } });
   return waLink('', text);

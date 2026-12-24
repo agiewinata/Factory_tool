@@ -88,6 +88,14 @@ Migrations, which **must run in this order**. The owner pastes them into the Sup
      - `guard_update` and `guard_insert` (replaced) cover the new tables and the spent_on and given_on dates.
    - Views `advance_balance` (what each farmer still owes, across all mills) and `order_status` (kg delivered per order). Both run as the owner, with `security_barrier`, and filter themselves with my_org_ids or my_mill_ids. This lets a gate clerk see the whole advance, and the operator see delivery progress, without reading sales.
    - `advance_left()` is internal only: no EXECUTE for app users.
+6. `20261224500000_tune_new_features.sql`:
+   - `advance_balance` adds up in one pass (CTEs) instead of once per farmer: 0.5 s down to 7 ms for 300 farmers and 20,000 purchases. Index `buys_advance_taken` (farmer_id include advance_rp, where advance_rp > 0) replaces the old partial one; index `advances_farmer`.
+   - `updated_at` + `z_touch` + (mill_id or org_id, updated_at) index on expenses, advances and orders, for delta sync.
+   - `limit_rows` (replaced) adds daily caps: 300 expenses per mill and 500 advances per company in any 24 hours, from the app only. It is SECURITY DEFINER, so it reads `current_setting('role') = 'authenticated'`: **`from_app()` is always false inside a SECURITY DEFINER function** (current_user is the owner there). The caps count by `updated_at`, which the server sets, so backdating created_at does not get past them.
+   - `order_dates`: due_on from 60 days ago to 2 years ahead (insert, app only).
+   - `drop_gone_order` (trigger `gone_order` on sales, runs before `links`): a sale for a hidden order of the same mill keeps the sale and sets order_id to null, so an offline sale is never lost. A rival's order is still refused by check_links.
+   - `guard_update` (replaced): orders may also move updated_at; a closed order cannot be reopened.
+   - `check_unadvance` (replaced) takes the same advisory lock as `cap_advance` and `check_repay` (`'advance:' || farmer_id`), so hiding an advance and taking it off a purchase cannot race.
 
 **Rule:** never edit a migration that has already been released, because the owner has run it. Add a new, dated file and tell the owner to run it. Use `NOT VALID` for new CHECK constraints, so old rows don't block the migration.
 
@@ -141,7 +149,7 @@ Migrations, which **must run in this order**. The owner pastes them into the Sup
   - `paid: true` on a new record needs the right to pay.
 - **Limits:**
   - Text: village 80, phone 30, note 200 and email 254 characters. Names may not contain control characters or text-direction characters.
-  - Counts (`limit_rows`, with advisory locks): 50 mills per company, 200 memberships per company, 100 machines per mill, 5 owned companies per person.
+  - Counts (`limit_rows`, with advisory locks): 50 mills per company, 200 memberships per company, 100 machines per mill, 500 open orders per mill, 5 owned companies per person. Per 24 hours: 300 expenses per mill, 500 advances per company.
 - **Starting a company:** `create_org` works only if `app_settings.anyone_can_create_company` is true, or there are no companies yet, or the caller already owns one. Otherwise it raises P0001 with `hint = 'no_new_company'`, which the app shows as `t('noNewOrg')`. The default is false.
 - **Auth:**
   - Email confirmation must stay ON. Otherwise anyone could sign up with an invited staff email and take the invite.
@@ -171,7 +179,8 @@ Migrations, which **must run in this order**. The owner pastes them into the Sup
   - It is stored in localStorage, tagged with the user's email, and sent with `upsert(..., { onConflict: 'id', ignoreDuplicates: true })`, so sending it twice saves it once.
   - `isRetryable(e)`: status 401, 408, 429, 5xx, PGRST30x or no status means try again later. Any 5-character SQLSTATE code means the server said no, and the record leaves the outbox with a toast.
   - The db.js wrappers attach the HTTP `status` to errors. Keep that, or every refusal shows as "needs signal".
-- **Expenses, advances and orders** are loaded in full every time (they are small): expenses of the last 90 days, every advance plus `advance_balance`, open orders plus those of the last 90 days, plus `order_status`. They go through the outbox like other records. `M.advanceLeft` and `M.orderRows` add what is still waiting on the phone.
+- **Expenses, advances and orders**: a full load takes expenses of the last 90 days, every advance, and open orders plus those of the last 90 days. After that, `small()` in loadOrg fetches only rows changed since the newest updated_at (minus 60 s), like the big tables. `advance_balance` is read on every load (a purchase at a mill this person cannot see changes it, and it is one row per farmer). `order_status` is read again only when orders or sales really changed: `sync.anyNew()` ignores rows that come back unchanged in the 60 s overlap. They go through the outbox like other records. `M.advanceLeft` and `M.orderRows` add what is still waiting on the phone.
+- **Memo:** `M.advanceLeft`, `M.orderRows` and `M.expenseSummary` remember their result per data object (WeakMap `MEMO`), and `reportLink()` in app.js per data copy, language and minute. A new data object (every `withPending`) works them out again. Never mutate what they return.
 - **Real milling cost:** `millTerms` uses expenses ÷ rice kg over 30 days as `proc` when there are both (`procReal: true`), otherwise the mill's setting.
 - **Loading** (`db.loadOrg`):
   - A full load keeps the last 90 days (`KEEP_DAYS`), plus every unpaid purchase and sale of any age (`owedBuys`, `owedSales`).
@@ -204,9 +213,9 @@ Every test must pass before you push:
 
 | command | what it covers | last result |
 |---|---|---|
-| `npm test` | the sums, sync helpers, receipts, xlsx, the backup file, and expenses, advances, orders, the daily report and printer bytes (tests/money.test.js) | 37 pass |
-| `npm run test:db` | 13 access-rule tests + 24 attacks (tests/attack.test.js, including password-only login with 2-step on, and the new tables) | 37 pass |
-| `CHROME_PATH=... LAN_URL=http://<lan-ip>:5173/ npm run test:e2e` | 39 real-browser flows (also expenses, advances on a purchase and cash repayment, orders counted by a sale, the daily report link, printing to a pretend Bluetooth printer) at 390/360/1440 px: sign-up with email confirm via Mailpit, every record flow, no signal, payments, history + Excel, WhatsApp receipt, backup file, erasing personal details, privacy and guide pages, 2-step login on and off, clerk limits, sample company, stranger cannot start a company, password reset, sign-out wipe, plain-http LAN save | 39 pass, no script errors |
+| `npm test` | the sums, sync helpers, receipts, xlsx, the backup file, and expenses, advances, orders, the daily report and printer bytes (tests/money.test.js) | 39 pass |
+| `npm run test:db` | 13 access-rule tests + 31 attacks (tests/attack.test.js, including password-only login with 2-step on, the new tables, 10 phones taking an advance at once, repayments at once, hiding an advance while it is taken off, floods, order dates, a sale for a removed order, faked change times) | 44 pass |
+| `CHROME_PATH=... LAN_URL=http://<lan-ip>:5173/ npm run test:e2e` | 40 real-browser flows (also a delta refresh of expenses, advances and orders, expenses, advances on a purchase and cash repayment, orders counted by a sale, the daily report link, printing to a pretend Bluetooth printer) at 390/360/1440 px: sign-up with email confirm via Mailpit, every record flow, no signal, payments, history + Excel, WhatsApp receipt, backup file, erasing personal details, privacy and guide pages, 2-step login on and off, clerk limits, sample company, stranger cannot start a company, password reset, sign-out wipe, plain-http LAN save | 40 pass, no script errors |
 | `APP_URL=http://localhost:4173/ npm run test:offline` | built app opens with no signal; no CSP violations | pass |
 | `APP_URL=... npm run test:attack-ui` | script injection on every screen, frame refusal, removed staff lose the saved copy; run on dev (5173) and preview (4173) | pass on both |
 
@@ -256,6 +265,12 @@ Also fixed:
 - Database refusals showed as "needs signal".
 - A refused record blocked the outbox.
 
+**Dec 24, new features pass (speed and attacks):**
+- `advance_balance` worked out each farmer's sum separately: 0.5 s for one big company.
+- The first daily-cap version used `from_app()` inside a SECURITY DEFINER trigger, where it is always false, so the cap never fired. The attack test caught it.
+- A cap counted by created_at could be dodged by backdating; it now counts by updated_at.
+- The delta refresh treated rows seen again in the 60 s overlap as changes, so it re-read totals every time (`anyNew`).
+
 ## 8. Git
 
 - Repo: `agiewinata/Factory_tool`. Work and push on branch `claude/project-thread-czi9kz`, which is the repo's default branch. There is no `main`.
@@ -273,7 +288,7 @@ Also fixed:
 
 **Waiting on the owner:**
 - Create the Supabase cloud project.
-- Run the 5 SQL files in order.
+- Run the 6 SQL files in order.
 - Apply the dashboard settings in README "Keeping it safe": confirm email on, secure password change, 8-character minimum, Site URL, no service key in the app, TOTP on, own SMTP sender.
 - Accounts only the owner can make: own email sender (SMTP), Supabase Pro for restorable backups and no pausing, Sentry for error reports, a second Supabase project as a test copy, hosting on Cloudflare Pages or Netlify.
 - Host on https.
