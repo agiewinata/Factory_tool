@@ -423,3 +423,12 @@ td .s{font-size:13px;color:var(--ink2);font-weight:400;display:flex;align-items:
 .tl .hide,.gx{flex:none;width:32px;height:32px;display:inline-grid;place-items:center;border-radius:50%;color:var(--ink3);vertical-align:middle}
 .tl .hide:hover,.gx:hover{color:var(--bad);background:var(--soft)}
 .tl .hide .ico,.gx .ico{width:16px;height:16px}
+.duo.owed b{font-size:30px}.duo.owed small{display:block;margin-top:2px}
+.row .wa{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;color:var(--ink2)}
+.row .wa:hover{color:var(--good);background:var(--soft)}
+.row .wa .ico{width:20px;height:20px;flex:none}
+a.wa.pill{display:flex;width:100%;margin:0 0 10px;color:var(--ink);gap:10px;text-decoration:none}
+a.wa.pill .ico{width:20px;height:20px;flex:none}
+.htot{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px;padding:16px 0;margin-top:8px;border-top:1px solid var(--line)}
+.htot b{display:block;font-size:20px;font-weight:500;letter-spacing:-.02em;margin-top:2px}
+.tl p.tlp{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.tl p.tlp .hide{margin-top:-4px}

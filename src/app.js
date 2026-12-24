@@ -4,6 +4,8 @@ import { T } from './i18n.js';
 import * as M from './model.js';
 import * as db from './db.js';
 import { makeDemo } from './demo.js';
+import { makeXlsx } from './xlsx.js';
+import { receiptText, waLink } from './receipt.js';
 
 const $ = (id) => document.getElementById(id);
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -25,6 +27,9 @@ const I = {
   sack: svg('<path d="M8.5 4h7l-1 3c2.8 1.8 4 4.6 4 7.5a5.5 5.5 0 0 1-5.5 5.5h-2A5.5 5.5 0 0 1 5.5 14.5C5.5 11.6 6.7 8.8 9.5 7z"/>'),
   x: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
   ok: svg('<path d="M5 12l5 5 9-10"/>'),
+  wallet: svg('<path d="M4 7.5h14.5v11H4z"/><path d="M4 7.5 15 4.5v3"/><circle cx="15" cy="13" r="1.2"/>'),
+  list: svg('<path d="M8 6.5h11M8 12h11M8 17.5h11"/><circle cx="4.5" cy="6.5" r=".9"/><circle cx="4.5" cy="12" r=".9"/><circle cx="4.5" cy="17.5" r=".9"/>'),
+  wa: svg('<path d="M5 19.5l1.1-3.6A7.5 7.5 0 1 1 9 18.6z"/><path d="M9.5 8.8c0 3 2.6 5.7 5.7 5.7l.9-1.5-1.8-.9-.8.8a4.3 4.3 0 0 1-2.4-2.4l.8-.8-.9-1.8z"/>'),
 };
 
 // ------------------------------------------------------------ state
@@ -42,6 +47,7 @@ const S = {
   calc: null, cmp: 'yield',
   dismissed: new Set(db.store.get('giling:dismissed', [])),
   authMode: 'in', busy: false, online: navigator.onLine,
+  hist: { kind: 'buys', period: 'week', mill: 'all' }, back: 'home',
 };
 let mode = 'phone';
 const t = (k) => T[S.lang][k] ?? T.id[k] ?? k;
@@ -56,7 +62,7 @@ const fmt = (v, d = 0) => {
   return f.format(Object.is(x, -0) || Math.abs(x) < 0.5 * 10 ** -d ? 0 : x);
 };
 const rp = (v) => (v == null ? '–' : (v < 0 ? '−' : '') + 'Rp' + fmt(Math.abs(Math.round(v))));
-const jt = (v) => (v == null ? '–' : (v < 0 ? '−' : '') + 'Rp' + fmt(Math.abs(v) / 1e6, 1) + (isId() ? ' jt' : 'M'));
+const jt = (v) => (v == null ? '–' : Math.round(v) === 0 ? 'Rp0' : (v < 0 ? '−' : '') + 'Rp' + fmt(Math.abs(v) / 1e6, 1) + (isId() ? ' jt' : 'M'));
 const sg = (v) => (v == null ? '–' : (v >= 0 ? '+' : '−') + 'Rp' + fmt(Math.abs(Math.round(v))));
 const tn = (kg, d = 1) => fmt(kg / 1000, d) + ' t';
 const kgs = (kg) => (Math.abs(kg) >= 1000 ? tn(kg) : fmt(kg) + ' kg');
@@ -144,6 +150,7 @@ function derive() {
     farmers: M.farmerRanking(d, millIds, now),
     gate: M.gateQueue(d, millIds, now).filter((v) => !db.store.get('giling:gatedone', []).includes(v.id)),
     tl: M.timeline(d, mills, now),
+    owed: M.can(anyRoles, 'money') ? M.owed(d, millIds, now) : null,
   };
   fixPicks(true);
 }
@@ -299,7 +306,7 @@ function timelineBlock() {
   if (!V.tl.length) return `<p class="lab" style="padding:14px 0">${t('tlNone')}</p>`;
   const items = t('items');
   const canHide = (e) => !e.pending && e.kind !== 'truck' && M.can(V.roles(e.millId), 'hide');
-  return `<div class="tl">${V.tl.slice(-8).map((e, i) => `<div class="reveal" style="animation-delay:${i * 0.06}s"><time>${M.clock(e.at)}</time><p>${esc(t('ev')[e.kind](e, F, items))}${e.pending ? ` <span class="pend">· ${t('pending')}</span>` : ''}${canHide(e) ? ` <button class="hide" data-hide="${e.table}:${e.id}" aria-label="${t('hideRow')}">${I.x}</button>` : ''}</p><small>${esc(e.mill)}</small></div>`).join('')}</div>`;
+  return `<div class="tl">${V.tl.slice(-8).map((e, i) => `<div class="reveal" style="animation-delay:${i * 0.06}s"><time>${M.clock(e.at)}</time><p class="tlp"><span>${esc(t('ev')[e.kind](e, F, items))}${e.pending ? ` <span class="pend">· ${t('pending')}</span>` : ''}</span>${canHide(e) ? `<button class="hide" data-hide="${e.table}:${e.id}" aria-label="${t('hideRow')}">${I.x}</button>` : ''}</p><small>${esc(e.mill)}</small></div>`).join('')}</div>`;
 }
 function qualityBlock(s) {
   const q = s.quality;
@@ -425,6 +432,105 @@ function pendingBar() {
   return `<div class="pbar">${!S.online ? `<span>${t('offline')}</span>` : ''}${n ? `<span>${t('pendingN')(n)}</span>${S.online ? `<button class="swap" data-flush>${t('sendNow')}</button>` : ''}` : ''}</div>`;
 }
 
+
+// ------------------------------------------------------------ payments, history and receipts
+
+const company = () => S.orgs.find((o) => o.id === S.orgId)?.name || '';
+const dateMid = (ts) => dateShort(M.dayKey(ts)) + ' ' + M.dayKey(ts).slice(0, 4);
+function receiptLink(kind, r) {
+  const who = kind === 'buy' ? S.data.farmers.find((f) => f.id === r.farmer_id) : S.data.buyers.find((b) => b.id === r.buyer_id);
+  const text = receiptText(kind, r, {
+    company: company(), mill: V.snapOf(r.mill_id)?.name || '', who: who?.name || '', item: t('items')[r.item || 'rice'], lang: S.lang,
+    f: { rp, kgs: (v) => fmt(v, v % 1 ? 1 : 0) + ' kg', pct: (v) => pct(v), date: dateMid, clock: M.clock },
+  });
+  return waLink(who?.phone, text);
+}
+const waBtn = (kind, r, label = '') => `<a class="wa${label ? ' pill o' : ''}" href="${esc(receiptLink(kind, r))}" target="_blank" rel="noopener" aria-label="${t('sendWa')}">${I.wa}${label}</a>`;
+function owedDuo() {
+  const o = V.owed;
+  return `<div class="duo owed"><div><span class="lab">${t('toFarmers')}</span><b class="${o.farmers.total ? 'neg' : ''}">${jt(o.farmers.total)}</b><small class="lab">${t('nRec')(o.farmers.rows.length)}</small></div><div><span class="lab">${t('fromBuyers')}</span><b class="${o.buyers.total ? 'wrn' : ''}">${jt(o.buyers.total)}</b><small class="lab">${t('nRec')(o.buyers.rows.length)}</small></div></div>`;
+}
+function owedSummary(web) {
+  if (!V.owed) return '';
+  const body = owedDuo();
+  return web ? wsec(t('owedT'), `<button data-wv="money">${t('view')}</button>`) + body : sec(t('owedT'), `<button data-go="money">${t('view')}</button>`) + body;
+}
+function owedRows(list, table, kind) {
+  if (!list.rows.length) return `<p class="lab" style="padding:14px 0">${t('allPaid')}</p>`;
+  const names = new Map((kind === 'buy' ? S.data.farmers : S.data.buyers).map((p) => [p.id, p.name]));
+  const shown = list.rows.slice(0, 150);
+  return shown.map((r) => {
+    const total = Number(r.total_rp ?? Math.round(Number(r.net_kg ?? r.kg) * Number(r.price_per_kg)));
+    const can = !r._pending && M.can(V.roles(r.mill_id), kind === 'buy' ? 'payFarmer' : 'payBuyer');
+    return `<div class="row"><div class="main"><div class="t" style="font-size:16px">${esc(names.get(kind === 'buy' ? r.farmer_id : r.buyer_id) || '–')}</div><div class="s">${V.snaps.length > 1 ? esc(V.snapOf(r.mill_id)?.name || '') + ' · ' : ''}<span class="nw">${dateShort(M.dayKey(r.created_at))}, <span class="${r.days > 14 ? 'neg' : ''}">${t('daysAgo')(r.days)}</span></span>${pend(r)}</div></div><div class="r">${rp(total)}<small>${kgs(Number(r.net_kg ?? r.kg))}</small></div>${waBtn(kind, r)}${can ? `<button class="swap" data-pay="${table}:${r.id}">${t('payBtn')}</button>` : ''}</div>`;
+  }).join('') + (list.rows.length > shown.length ? `<p class="lab" style="padding:10px 0">${t('hMore')(list.rows.length - shown.length)}</p>` : '');
+}
+function moneyBody(web) {
+  const o = V.owed;
+  if (!o) return `<p class="lab">${t('noPermission')}</p>`;
+  const part = (title, html) => (web ? wsec(title) + html : sec(title) + html);
+  return `${owedDuo()}${part(t('toFarmers'), owedRows(o.farmers, 'paddy_purchases', 'buy'))}${part(t('fromBuyers'), owedRows(o.buyers, 'sales', 'sell'))}`;
+}
+const KINDS = () => [['buys', t('hBuys'), V.canSee('buy') || V.money], ['runs', t('hRuns'), V.canSee('stock')], ['sales', t('hSales'), V.money]].filter((k) => k[2]);
+function histState() {
+  const kinds = KINDS().map((k) => k[0]);
+  if (!kinds.includes(S.hist.kind)) S.hist.kind = kinds[0] || 'buys';
+  if (S.hist.mill !== 'all' && !V.snapOf(S.hist.mill)) S.hist.mill = 'all';
+  const { from, to } = M.periodDays(S.hist.period, V.now);
+  const ids = S.hist.mill === 'all' ? V.millIds : [S.hist.mill];
+  const rows = M.historyRows(S.data, S.hist.kind, ids, from, to);
+  return { from, to, rows, tot: M.historyTotals(rows, S.hist.kind) };
+}
+function historyBody() {
+  const h = histState(), k = S.hist.kind, items = t('items');
+  const seg = (attr, list, cur) => `<div class="seg" role="group" style="margin-top:10px;flex-wrap:wrap">${list.map(([v, l]) => `<button data-${attr}="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
+  const periods = [['week', t('pWeek')], ['month', t('pMonth')], ['lastMonth', t('pLastMonth')], ['30', t('p30')], ['90', t('p90')]];
+  const money = (r) => M.can(V.roles(r.mill_id), 'money') || k === 'buys';
+  const row = (r) => {
+    if (k === 'buys') return `<div class="row"><div class="main"><div class="t" style="font-size:16px">${esc(r.who || '–')}</div><div class="s">${dateShort(r.day)} ${M.clock(r.created_at)}${r.mill ? ' · ' + esc(r.mill) : ''} · ${fmt(r.net_kg)} kg · ${pct(r.moisture_pct)}${pend(r)}</div></div><div class="r">${rp(r.total)}<small class="${r.paid ? 'pos' : ''}">${rp(r.price_per_kg)}/kg · ${r.paid ? t('paidL') : t('unpaidL')}</small></div>${waBtn('buy', r)}</div>`;
+    if (k === 'runs') return `<div class="row"><div class="main"><div class="t" style="font-size:16px">${fmt(r.rice_kg)} kg ${items.rice.toLowerCase()}</div><div class="s">${dateShort(r.day)} ${M.clock(r.created_at)}${r.mill ? ' · ' + esc(r.mill) : ''}${r.who ? ' · ' + esc(r.who) : ''} · ${fmt(r.paddy_kg)} kg ${items.paddy.toLowerCase()}${pend(r)}</div></div><div class="r">${pct(r.yield)}<small>${t('yield')}</small></div></div>`;
+    return `<div class="row"><div class="main"><div class="t" style="font-size:16px">${esc(r.who || '–')}</div><div class="s">${dateShort(r.day)} ${M.clock(r.created_at)}${r.mill ? ' · ' + esc(r.mill) : ''} · ${fmt(r.kg)} kg ${items[r.item || 'rice'].toLowerCase()}${pend(r)}</div></div><div class="r">${money(r) ? rp(r.total) : ''}<small class="${r.paid ? 'pos' : ''}">${rp(r.price_per_kg)}/kg · ${r.paid ? t('paidL') : t('unpaidL')}</small></div>${waBtn('sell', r)}</div>`;
+  };
+  const shown = h.rows.slice(0, 200);
+  if (V.snaps.length < 2) shown.forEach((r) => { r.mill = ''; });
+  return `${seg('hkind', KINDS().map((x) => [x[0], x[1]]), k)}${seg('hper', periods, S.hist.period)}
+${V.snaps.length > 1 ? `<label class="fld" style="margin-top:14px"><span>${t('mills')}</span><select data-hmill><option value="all">${t('allMillsF')}</option>${V.snaps.map((x) => `<option value="${x.id}" ${S.hist.mill === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}
+<div class="htot"><div><span class="lab">${dateShort(h.from)} – ${dateShort(h.to)}</span><b>${t('recordsN')(h.tot.count)}</b></div><div><span class="lab">${k === 'runs' ? t('riceT') : t('weightL')}</span><b>${tn(h.tot.kg)}</b></div><div><span class="lab">${k === 'runs' ? t('yield') : t('total')}</span><b>${k === 'runs' ? pct(h.tot.yield) : jt(h.tot.rp)}</b></div></div>
+<button class="pill k" data-xlsx style="width:100%;margin:6px 0 10px" ${h.rows.length ? '' : 'disabled'}>${t('download')}</button>
+${shown.length ? shown.map(row).join('') : `<p class="lab" style="padding:14px 0">${t('hNone')}</p>`}${h.rows.length > shown.length ? `<p class="lab" style="padding:10px 0">${t('hMore')(h.rows.length - shown.length)}</p>` : ''}`;
+}
+function downloadXlsx() {
+  const h = histState(), k = S.hist.kind;
+  const no = (r) => String(r.id).replace(/-/g, '').slice(0, 8).toUpperCase();
+  const st = (r) => (r.paid ? t('paidL') : t('unpaidL'));
+  const num1 = (v) => (v == null ? null : Math.round(Number(v) * 10) / 10);
+  const head = { buys: t('xBuys'), runs: t('xRuns'), sales: t('xSales') }[k];
+  const rows = h.rows.map((r) => {
+    const base = [r.day, M.clock(r.created_at), r.mill];
+    if (k === 'buys') return [...base, r.who, num1(r.gross_kg), num1(r.deduction_kg), num1(r.net_kg), num1(r.moisture_pct), Number(r.price_per_kg), r.total, st(r), no(r)];
+    if (k === 'runs') return [...base, r.who, num1(r.paddy_kg), num1(r.rice_kg), num1(r.yield), num1(r.broken_kg), num1(r.bran_kg), num1(r.husk_kg), num1(r.head_rice_pct), no(r)];
+    return [...base, r.who, t('items')[r.item || 'rice'], num1(r.kg), Number(r.price_per_kg), r.total, st(r), no(r)];
+  });
+  const name = { buys: t('hBuys'), runs: t('hRuns'), sales: t('hSales') }[k];
+  const bytes = makeXlsx(`${name} ${h.from} ${h.to}`, head, rows);
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `giling-${name.toLowerCase()}-${h.from}-${h.to}.xlsx`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+function pMoney() {
+  $('p-money').innerHTML = `<div class="ptop dhd"><button class="back" data-back aria-label="${isId() ? 'Kembali' : 'Back'}">${I.back}</button></div><h1 class="ttl">${t('moneyT')}</h1><p class="lab" style="font-size:16px">${t('moneyS')}</p>${moneyBody(false)}<div style="height:24px"></div>`;
+}
+function pHistory() {
+  $('p-history').innerHTML = `<div class="ptop dhd"><button class="back" data-back aria-label="${isId() ? 'Kembali' : 'Back'}">${I.back}</button></div><h1 class="ttl">${t('historyT')}</h1><p class="lab" style="font-size:16px">${t('historyS')}</p>${historyBody()}<div style="height:24px"></div>`;
+}
+function wMoney() { $('wm').innerHTML = `${wBar(t('moneyT'))}<div class="wh"><div><h1>${t('moneyT')}</h1><p>${t('moneyS')}</p></div></div><div style="max-width:860px">${moneyBody(true)}</div>`; }
+function wHistory() { $('wm').innerHTML = `${wBar(t('historyT'))}<div class="wh"><div><h1>${t('historyT')}</h1><p>${t('historyS')}</p></div></div><div style="max-width:860px">${historyBody()}</div>`; }
+
 // ------------------------------------------------------------ phone
 
 function sec(title, extra = '') { return `<h2 class="sec">${title}${extra}</h2>`; }
@@ -457,6 +563,7 @@ ${sec(t('price30'))}${price30Block()}
 ${V.money ? sec(t('week')) + weekBlock('pw') + sec(t('cal')) + calBlock() : ''}
 ${sec(t('today'))}${timelineBlock()}
 ${V.canSee('stock') ? sec(t('farmers')) + farmerBlock() : ''}
+${owedSummary(false)}
 ${V.tax && V.money ? sec(t('tax')) + taxBlock() : ''}
 ${sn.length > 1 && V.money ? sec(t('compare')) + cmpRows() : ''}
 <div style="height:24px"></div>`;
@@ -504,15 +611,18 @@ function pAlerts() {
   $('p-alerts').innerHTML = `<div class="ptop"><span class="d">${dateLong(V.day)}</span></div><h1 class="ttl">${t('aTitle')}</h1><p class="lab" style="font-size:16px;margin-bottom:8px">${t('aSub')}</p>${alertRows()}`;
 }
 function pMore() {
-  $('p-more').innerHTML = `<div class="ptop"><span class="d">${esc(S.email)}</span></div><h1 class="ttl">${t('settings')}</h1>${pendingBar()}${settingsBody()}`;
+  const link = (v, icon, title, sub) => `<button class="row" data-go="${v}"><span style="color:var(--ink)">${icon}</span><div class="main"><div class="t">${title}</div><div class="s">${sub}</div></div>${I.chev}</button>`;
+  $('p-more').innerHTML = `<div class="ptop"><span class="d">${esc(S.email)}</span></div><h1 class="ttl">${t('settings')}</h1>${pendingBar()}
+${V.money ? link('money', I.wallet, t('moneyT'), t('moneyS')) : ''}${V.canSee('history') ? link('history', I.list, t('historyT'), t('historyS')) : ''}${settingsBody()}`;
 }
 function pNav() {
   const tabs = [['home', I.home, t('nHome')], ...(V.money ? [['margin', I.coin, t('nMargin')]] : []), ['add'], ['alerts', I.bell, t('nAlerts')], ['more', I.more, t('nMore')]];
-  $('pnav').innerHTML = tabs.map((n) => (n[0] === 'add' ? (addKinds().length ? `<button class="add" data-add aria-label="${t('add')}">${I.plus}</button>` : '') : `<button data-tab="${n[0]}" ${S.pv === n[0] || (S.pv === 'mill' && n[0] === 'home') ? 'aria-current="page"' : ''}>${n[1]}${n[0] === 'alerts' && V.alerts.length ? `<span class="n">${V.alerts.length}</span>` : ''}<span>${n[2]}</span></button>`)).join('');
+  $('pnav').innerHTML = tabs.map((n) => (n[0] === 'add' ? (addKinds().length ? `<button class="add" data-add aria-label="${t('add')}">${I.plus}</button>` : '') : `<button data-tab="${n[0]}" ${S.pv === n[0] || (S.pv === 'mill' && n[0] === 'home') || ((S.pv === 'money' || S.pv === 'history') && n[0] === S.back) ? 'aria-current="page"' : ''}>${n[1]}${n[0] === 'alerts' && V.alerts.length ? `<span class="n">${V.alerts.length}</span>` : ''}<span>${n[2]}</span></button>`)).join('');
 }
-const PR = { home: pHome, mill: pMill, margin: pMargin, alerts: pAlerts, more: pMore };
+const PR = { home: pHome, mill: pMill, margin: pMargin, alerts: pAlerts, more: pMore, money: pMoney, history: pHistory };
 function pShow(v, how = 'in-tab') {
-  if (v === 'margin' && !V.money) v = 'home';
+  if ((v === 'margin' || v === 'money') && !V.money) v = 'home';
+  if ((v === 'money' || v === 'history') && S.pv !== v && S.pv !== 'money' && S.pv !== 'history') S.back = S.pv === 'more' ? 'more' : 'home';
   S.pv = v;
   document.querySelectorAll('.pv').forEach((e) => {
     const on = e.id === 'p-' + v;
@@ -544,7 +654,7 @@ function carSetup() {
 // ------------------------------------------------------------ web
 
 function wSide() {
-  const nv = [['overview', I.grid, t('overview'), 'O'], ...(V.money ? [['margin', I.coin, t('nMargin'), 'U']] : []), ['alerts', I.bell, t('nAlerts'), ''], ['more', I.more, t('settings'), '']];
+  const nv = [['overview', I.grid, t('overview'), 'O'], ...(V.money ? [['margin', I.coin, t('nMargin'), 'U'], ['money', I.wallet, t('moneyT'), 'B']] : []), ['history', I.list, t('historyT'), 'R'], ['alerts', I.bell, t('nAlerts'), ''], ['more', I.more, t('settings'), '']];
   $('wside').innerHTML = `<div class="brand">${I.mill}Giling</div>
 ${S.orgs.length ? `<div class="lab" style="padding:0 10px 10px">${esc(S.orgs.find((o) => o.id === S.orgId)?.name || '')}</div>` : ''}
 ${nv.map((n) => `<button class="nv" data-wv="${n[0]}" ${S.wv === n[0] ? 'aria-current="page"' : ''}>${n[1]}${n[2]}${n[0] === 'alerts' && V.alerts.length ? `<span class="c">${V.alerts.length}</span>` : n[3] ? `<span class="k">${n[3]}</span>` : ''}</button>`).join('')}
@@ -574,6 +684,7 @@ ${sn.length > 1 && V.money ? wsec(t('compare')) + cmpRows() : ''}
 ${V.canSee('stock') ? wsec(t('stockAll')) + stockBlock(Object.fromEntries(STOCK_ITEMS.map((k) => [k, sn.reduce((a, s) => a + s.stock[k], 0)]))) : ''}</div>
 <div>${wsec(t('aTitle'), `<button data-wv="alerts">${t('every')}</button>`, 0)}<div class="alist">${alertRows()}</div>
 ${wsec(t('today'))}${timelineBlock()}
+${owedSummary(true)}
 ${V.tax && V.money ? wsec(t('tax')) + taxBlock() : ''}
 ${V.canSee('stock') ? wsec(t('farmers')) + farmerBlock() : ''}</div></div>`;
   roll($('w-r'), tn(rice));
@@ -601,9 +712,9 @@ ${V.snaps.length > 1 ? `<div class="seg" role="group">${V.snaps.map((s) => `<but
 }
 function wAlerts() { $('wm').innerHTML = `${wBar(t('aTitle'))}<div class="wh"><div><h1>${t('aTitle')}</h1><p>${t('aSub')}</p></div></div><div class="alist" style="max-width:760px;border-top:1px solid var(--ink)">${alertRows()}</div>`; }
 function wMore() { $('wm').innerHTML = `${wBar(t('settings'))}<div class="wh"><div><h1>${t('settings')}</h1><p>${esc(S.email)}</p></div></div>${pendingBar()}<div style="max-width:640px">${settingsBody()}</div>`; }
-const WR = { overview: wOverview, mill: wMill, margin: wMargin, alerts: wAlerts, more: wMore };
+const WR = { overview: wOverview, mill: wMill, margin: wMargin, alerts: wAlerts, more: wMore, money: wMoney, history: wHistory };
 function wShow(v) {
-  if (v === 'margin' && !V.money) v = 'overview';
+  if ((v === 'margin' || v === 'money') && !V.money) v = 'overview';
   S.wv = v;
   const w = $('wm');
   w.classList.remove('reveal');
@@ -713,7 +824,7 @@ function startFlow(kind, extra = {}) {
   Object.assign(Fx, {
     kind, step: 1, mill: millId, who: null, whoName: '', item: 'rice', gate: null, plate: '', a: '', b: '',
     c: kind === 'buy' ? String(lastPrice(S.data.buys) || Math.round(s?.terms.paddy || 7500)) : kind === 'sell' ? String(lastPrice(S.data.sales.filter((r) => (r.item || 'rice') === 'rice')) || Math.round(s?.terms.sell || 12900)) : '',
-    extra: { deduction: '', broken: '', bran: '', husk: '', head: '' }, err: '',
+    extra: { deduction: '', broken: '', bran: '', husk: '', head: '' }, err: '', phone: '',
     ...extra,
   });
   if (kind === 'sell') Fx.b = Fx.c;
@@ -725,7 +836,8 @@ function peoplePicker(list, kind) {
   const shown = list.filter((p) => !q || p.name.toLowerCase().includes(q)).slice(0, 6);
   const exact = list.find((p) => p.name.toLowerCase() === q);
   return `<label class="fld"><span>${t('typeName')}</span><input data-who-input value="${esc(Fx.whoName)}" autocomplete="off" maxlength="80"></label>
-<div style="margin:4px 0 14px">${kind === 'mill' ? `<button class="choice" data-fw="" aria-pressed="${!Fx.who && !Fx.whoName}"><span class="rad"></span><span style="flex:1">${t('mixed')}</span></button>` : ''}${shown.map((p) => `<button class="choice" data-fw="${p.id}" aria-pressed="${Fx.who === p.id}"><span class="rad"></span><span style="flex:1">${esc(p.name)}${p.village ? `<small>${esc(p.village)}</small>` : ''}</span></button>`).join('')}${q && !exact ? `<button class="choice" data-fwnew aria-pressed="${!Fx.who && !!Fx.whoName}"><span class="rad"></span><span style="flex:1">${esc(Fx.whoName.trim())}<small>${t('newPerson')}</small></span></button>` : ''}</div>`;
+<div style="margin:4px 0 14px">${kind === 'mill' ? `<button class="choice" data-fw="" aria-pressed="${!Fx.who && !Fx.whoName}"><span class="rad"></span><span style="flex:1">${t('mixed')}</span></button>` : ''}${shown.map((p) => `<button class="choice" data-fw="${p.id}" aria-pressed="${Fx.who === p.id}"><span class="rad"></span><span style="flex:1">${esc(p.name)}${p.village ? `<small>${esc(p.village)}</small>` : ''}</span></button>`).join('')}${q && !exact ? `<button class="choice" data-fwnew aria-pressed="${!Fx.who && !!Fx.whoName}"><span class="rad"></span><span style="flex:1">${esc(Fx.whoName.trim())}<small>${t('newPerson')}</small></span></button>` : ''}</div>
+${q && !exact && kind !== 'mill' ? `<label class="fld sm"><span>${t('phoneL')} <i>(${t('optional')})</i></span><input data-phone value="${esc(Fx.phone)}" inputmode="tel" autocomplete="off" maxlength="20"></label>` : ''}`;
 }
 function flow() {
   const k = Fx.kind, n = Fx.step, of = FL[k], s = V.snapOf(Fx.mill), e = sh();
@@ -797,11 +909,11 @@ function personId(kind) {
   const table = kind === 'sell' ? 'buyers' : 'farmers';
   const found = S.data[table].find((p) => p.name.toLowerCase() === name.toLowerCase());
   if (found) return found.id;
-  return db.queue(S.orgId, table, { org_id: S.orgId, name });
+  return db.queue(S.orgId, table, { org_id: S.orgId, name, phone: Fx.phone.trim() || null });
 }
 async function saveFlow() {
   const k = Fx.kind, s = V.snapOf(Fx.mill);
-  let msg = '';
+  let msg = '', receipt = null;
   if (k === 'truck') {
     const plate = Fx.plate.trim().toUpperCase();
     if (!plate) { Fx.err = t('plateNeeded'); return flow(); }
@@ -814,7 +926,8 @@ async function saveFlow() {
     const fid = personId('buy');
     const name = Fx.who ? S.data.farmers.find((f) => f.id === Fx.who)?.name : Fx.whoName.trim();
     const row = { mill_id: s.id, farmer_id: fid, gate_visit_id: Fx.gate, gross_kg: w, moisture_pct: num(Fx.b), deduction_kg: ded, price_per_kg: Math.round(num(Fx.c)) };
-    db.queue(S.orgId, 'paddy_purchases', row, { net_kg: w - ded, total_rp: Math.round((w - ded) * num(Fx.c)) });
+    const id = db.queue(S.orgId, 'paddy_purchases', row, { net_kg: w - ded, total_rp: Math.round((w - ded) * num(Fx.c)) });
+    receipt = ['buy', { ...row, id, paid: false, created_at: new Date().toISOString() }];
     if (Fx.gate) db.store.set('giling:gatedone', [...db.store.get('giling:gatedone', []), Fx.gate]);
     msg = t('savedMsg').buy({ kg: w - ded, who: name, mill: s.name }, F);
   } else if (k === 'mill') {
@@ -828,11 +941,14 @@ async function saveFlow() {
   } else if (k === 'sell') {
     const bid = personId('sell');
     const name = Fx.who ? S.data.buyers.find((b) => b.id === Fx.who)?.name : Fx.whoName.trim();
-    db.queue(S.orgId, 'sales', { mill_id: s.id, buyer_id: bid, item: Fx.item, kg: num(Fx.a), price_per_kg: Math.round(num(Fx.b)) });
+    const row = { mill_id: s.id, buyer_id: bid, item: Fx.item, kg: num(Fx.a), price_per_kg: Math.round(num(Fx.b)) };
+    const id = db.queue(S.orgId, 'sales', row);
+    receipt = ['sell', { ...row, id, paid: false, created_at: new Date().toISOString() }];
     msg = t('savedMsg').sell({ kg: num(Fx.a), who: name, mill: s.name }, F);
   }
-  sh().innerHTML = `<div class="grab"></div><div class="okc"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="38"/><path d="M26 43l11 11 21-23"/></svg><h2>${t('saved')}</h2><p>${esc(msg)}</p><button class="pill o" style="width:100%" data-close>${t('close')}</button></div>`;
+  sh().innerHTML = `<div class="grab"></div><div class="okc"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="38"/><path d="M26 43l11 11 21-23"/></svg><h2>${t('saved')}</h2><p>${esc(msg)}</p>${receipt ? '<div data-receipt></div>' : ''}<button class="pill o" style="width:100%" data-close>${t('close')}</button></div>`;
   S.data = db.withPending(S.raw, S.orgId);
+  if (receipt) { derive(); const el = sh().querySelector('[data-receipt]'); if (el) el.innerHTML = waBtn(receipt[0], receipt[1], t('sendWa')); }
   S.shownSig = null;
   rerender();
   await sendOutbox();
@@ -1073,6 +1189,7 @@ document.addEventListener('focusout', () => {
 });
 document.addEventListener('change', (e) => {
   if (e.target.matches('[data-org]')) pickOrg(e.target.value);
+  if (e.target.matches('[data-hmill]')) { S.hist.mill = e.target.value; rerender(true); }
 });
 document.addEventListener('input', (e) => {
   const el = e.target;
@@ -1091,6 +1208,7 @@ document.addEventListener('input', (e) => {
     return;
   }
   if (el.matches('[data-plate]')) { Fx.plate = el.value; return; }
+  if (el.matches('[data-phone]')) { Fx.phone = el.value; return; }
   if (el.matches('[data-extra]')) {
     Fx.extra[el.dataset.extra] = el.value.replace(',', '.');
     if (el.dataset.extra === 'deduction') {
@@ -1121,8 +1239,15 @@ document.addEventListener('click', async (e) => {
   else if (d.wv) wShow(d.wv);
   else if (d.wmill) openMill(d.wmill);
   else if (d.mill) openMill(d.mill);
-  else if ('back' in d) pShow('home', 'in-pop');
+  else if ('back' in d) pShow(S.pv === 'money' || S.pv === 'history' ? S.back : 'home', 'in-pop');
   else if (d.cmp) { S.cmp = d.cmp; rerender(); }
+  else if (d.hkind || d.hper) { if (d.hkind) S.hist.kind = d.hkind; if (d.hper) S.hist.period = d.hper; rerender(true); }
+  else if ('xlsx' in d) downloadXlsx();
+  else if (d.pay) {
+    if (!confirm(t('payQ'))) return;
+    const [table, id] = d.pay.split(':');
+    try { await db.update(table, { id }, { paid: true }); toast(t('paidOk')); await refresh(); } catch (er) { toast(errMsg(er)); }
+  }
   else if (d.cm || d.cmset) { setCalc(d.cm || d.cmset); if (d.cmset) wShow('margin'); else rerender(); }
   else if (d.done) { S.dismissed.add(d.done); db.store.set('giling:dismissed', [...S.dismissed].slice(-300)); toast(isId() ? 'Ditandai selesai' : 'Marked done'); rerender(); }
   else if (d.hide) {
@@ -1141,7 +1266,7 @@ document.addEventListener('click', async (e) => {
     startFlow('buy', { gate: v.id, who: v.farmer_id || null, whoName: S.data.farmers.find((f) => f.id === v.farmer_id)?.name || '' });
   } else if ('add' in d) { sh().classList.contains('on') ? sheet(false) : (addKinds().length === 1 ? startFlow(addKinds()[0]) : menu()); }
   else if (d.flow) startFlow(d.flow);
-  else if (d.fm) { const keep = { who: Fx.who, whoName: Fx.whoName, item: Fx.item, plate: Fx.plate }; S.mill = d.fm; startFlow(Fx.kind, keep); }
+  else if (d.fm) { const keep = { who: Fx.who, whoName: Fx.whoName, item: Fx.item, plate: Fx.plate, phone: Fx.phone }; S.mill = d.fm; startFlow(Fx.kind, keep); }
   else if (d.fgate) {
     const v = V.gate.find((x) => x.id === d.fgate);
     Fx.gate = Fx.gate === d.fgate ? null : d.fgate;
@@ -1186,6 +1311,8 @@ document.addEventListener('keydown', (e) => {
   if (/^[1-9]$/.test(k) && V.snaps[+k - 1]) openMill(V.snaps[+k - 1].id);
   else if (k === 'o') wShow('overview');
   else if (k === 'u' && V.money) wShow('margin');
+  else if (k === 'b' && V.money) wShow('money');
+  else if (k === 'r') wShow('history');
 });
 let rz;
 addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { const old = mode; setMode(); if (old !== mode) render(); }, 200); });

@@ -1,0 +1,53 @@
+// The text of a receipt (nota) to send to a farmer or buyer, for example on WhatsApp.
+
+/** Turns an Indonesian phone number into the form WhatsApp links need (62...), or '' if there is none. */
+export function waNumber(phone) {
+  let d = String(phone || '').replace(/\D/g, '');
+  if (d.startsWith('0')) d = '62' + d.slice(1);
+  else if (d.startsWith('8')) d = '62' + d;
+  return d.length >= 9 && d.length <= 15 ? d : '';
+}
+
+/** A WhatsApp link that opens a chat with the text ready to send. Without a number, WhatsApp asks who to send it to. */
+export function waLink(phone, text) {
+  const nr = waNumber(phone);
+  return `https://wa.me/${nr}?text=${encodeURIComponent(text)}`;
+}
+
+/**
+ * kind: 'buy' or 'sell'. r: the record. ctx: { company, mill, who, lang, f: { rp, kg, pct, date, clock } }.
+ */
+export function receiptText(kind, r, ctx) {
+  const id = ctx.lang === 'id';
+  const { rp, kgs, pct, date, clock } = ctx.f;
+  const no = String(r.id || '').replace(/-/g, '').slice(0, 8).toUpperCase();
+  const lines = [];
+  if (kind === 'buy') {
+    const gross = Number(r.gross_kg), ded = Number(r.deduction_kg || 0), net = gross - ded;
+    lines.push(id ? '*Nota pembelian gabah*' : '*Paddy purchase receipt*');
+    lines.push(`${ctx.company} · ${ctx.mill}`);
+    lines.push(`${date(r.created_at)}, ${clock(r.created_at)}`);
+    lines.push('');
+    lines.push(`${id ? 'Petani' : 'Farmer'}: ${ctx.who}`);
+    lines.push(`${id ? 'Berat kotor' : 'Gross weight'}: ${kgs(gross)}`);
+    if (ded) lines.push(`${id ? 'Potongan' : 'Deduction'}: ${kgs(ded)}`);
+    lines.push(`${id ? 'Berat bersih' : 'Net weight'}: ${kgs(net)}`);
+    lines.push(`${id ? 'Kadar air' : 'Moisture'}: ${pct(Number(r.moisture_pct))}`);
+    lines.push(`${id ? 'Harga' : 'Price'}: ${rp(r.price_per_kg)}/kg`);
+    lines.push(`*Total: ${rp(Math.round(net * Number(r.price_per_kg)))}*`);
+  } else {
+    const kg = Number(r.kg);
+    lines.push(id ? '*Nota penjualan*' : '*Sales receipt*');
+    lines.push(`${ctx.company} · ${ctx.mill}`);
+    lines.push(`${date(r.created_at)}, ${clock(r.created_at)}`);
+    lines.push('');
+    lines.push(`${id ? 'Pembeli' : 'Buyer'}: ${ctx.who}`);
+    lines.push(`${id ? 'Barang' : 'Item'}: ${ctx.item}`);
+    lines.push(`${id ? 'Berat' : 'Weight'}: ${kgs(kg)}`);
+    lines.push(`${id ? 'Harga' : 'Price'}: ${rp(r.price_per_kg)}/kg`);
+    lines.push(`*Total: ${rp(Math.round(kg * Number(r.price_per_kg)))}*`);
+  }
+  lines.push(`${id ? 'Status' : 'Status'}: ${r.paid ? (id ? 'Lunas' : 'Paid') : (id ? 'Belum dibayar' : 'Not paid yet')}`);
+  lines.push(`No: ${no}`);
+  return lines.join('\n');
+}

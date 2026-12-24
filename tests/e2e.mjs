@@ -4,6 +4,7 @@
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 
 const APP = process.env.APP_URL || 'http://localhost:5173/';
 const SHOTS = 'test-shots';
@@ -316,6 +317,71 @@ try {
     assert.doesNotMatch(await text(p, '#p-home .tl'), /Toko Maju/);
   });
 
+  await step('a purchase receipt goes to the new farmer\'s WhatsApp number', async () => {
+    await add(p, 'buy');
+    await sheet(p).locator('[data-who-input]').pressSequentially('Pak Wahyu');
+    await sheet(p).locator('[data-fwnew]').click();
+    await sheet(p).locator('[data-phone]').fill('0812-3456-7890');
+    await sheet(p).locator('[data-nx]').click();
+    await keys(p, '1200');
+    await sheet(p).locator('[data-nx]').click();
+    await keys(p, '21');
+    await sheet(p).locator('[data-nx]').click();
+    await sheet(p).locator('[data-nx]').click();
+    await sheet(p).locator('[data-save]').click();
+    await sheet(p).locator('.okc').waitFor();
+    const href = await sheet(p).locator('a.wa').getAttribute('href');
+    assert.match(href, /^https:\/\/wa\.me\/6281234567890\?text=/);
+    const text = decodeURIComponent(href.split('text=')[1]);
+    assert.match(text, /Nota pembelian gabah/);
+    assert.match(text, /Pak Wahyu/);
+    assert.match(text, /Berat bersih: 1\.200 kg/);
+    await p.waitForTimeout(900);
+    await shot(p, '27-phone-saved-receipt');
+    await sheet(p).locator('[data-close]').click();
+    await p.waitForTimeout(1500);
+  });
+  await step('payments: what is owed shows on home, and a receipt can be marked paid', async () => {
+    const h = await text(p, '#p-home');
+    assert.match(h, /Uang belum lunas/);
+    await p.click('#p-home [data-go=money]');
+    await p.waitForSelector('#p-money h1.ttl');
+    await settle(p);
+    await shot(p, '28-phone-money');
+    const before = await p.locator('#p-money [data-pay^="paddy_purchases:"]').count();
+    assert.ok(before >= 2, 'two unpaid purchases');
+    assert.match(await text(p, '#p-money'), /Pak Wahyu/);
+    await p.locator('#p-money [data-pay^="paddy_purchases:"]').first().click();
+    await p.waitForTimeout(1500);
+    assert.equal(await p.locator('#p-money [data-pay^="paddy_purchases:"]').count(), before - 1);
+    await p.click('#p-money [data-back]');
+    await p.waitForSelector('#p-home:not([hidden])');
+  });
+  await step('history lists records and downloads an Excel file that opens', async () => {
+    await p.click('[data-tab=more]');
+    await p.click('#p-more [data-go=history]');
+    await p.waitForSelector('#p-history h1.ttl');
+    await settle(p);
+    await shot(p, '29-phone-history');
+    const h = await text(p, '#p-history');
+    assert.match(h, /Pak Wahyu/);
+    assert.match(h, /Lunas/);
+    const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#p-history [data-xlsx]')]);
+    const file = `${SHOTS}/history.xlsx`;
+    await dl.saveAs(file);
+    assert.match(dl.suggestedFilename(), /^giling-pembelian-\d{4}-\d{2}-\d{2}-\d{4}-\d{2}-\d{2}\.xlsx$/);
+    const out = JSON.parse(execFileSync('python3', ['-c', 'import openpyxl,json,sys;ws=openpyxl.load_workbook(sys.argv[1]).active;print(json.dumps([[c.value for c in r] for r in ws.iter_rows()]))', file]).toString());
+    assert.equal(out[0][3], 'Petani');
+    assert.ok(out.some((r) => r[3] === 'Pak Wahyu' && r[6] === 1200 && r[9] === 1200 * r[8]));
+    await p.click('#p-history [data-hkind=runs]');
+    await p.click('#p-history [data-hper=month]');
+    await settle(p);
+    assert.match(await text(p, '#p-history'), /Rendemen/);
+    await p.click('#p-history [data-back]');
+    await p.waitForSelector('#p-more:not([hidden])');
+    await p.click('[data-tab=home]');
+  });
+
   // ------------------------------------------------ gate clerk
   const c = await newPage(360, 780);
   await step('the gate clerk sees no money and can only record trucks and paddy', async () => {
@@ -332,6 +398,11 @@ try {
     await shot(c, '15-clerk-home');
     await sheet(c).locator('[data-close]').click();
     await c.click('[data-tab=more]');
+    assert.equal(await c.locator('#p-more [data-go=money]').count(), 0);
+    await c.click('#p-more [data-go=history]');
+    await settle(c);
+    assert.deepEqual(await c.locator('#p-history [data-hkind]').evaluateAll((els) => els.map((e) => e.dataset.hkind)), ['buys']);
+    await c.click('#p-history [data-back]');
     await settle(c);
     assert.equal(await c.locator('form[data-form=member]').count(), 0);
     assert.equal(await c.locator('form[data-form=tax]').count(), 0);
@@ -378,6 +449,20 @@ try {
     await sheet(w).locator('[data-save]').click();
     await sheet(w).locator('.okc').waitFor();
     await sheet(w).locator('[data-close]').click();
+  });
+  await step('desktop: payments and history from the keyboard', async () => {
+    await w.click('#wm');
+    await w.keyboard.press('b');
+    await w.waitForTimeout(800);
+    assert.match(await text(w, '#wm'), /Belum dibayar ke petani/);
+    await shot(w, '30-web-money');
+    await w.keyboard.press('r');
+    await w.waitForTimeout(800);
+    assert.match(await text(w, '#wm'), /Riwayat/);
+    await w.click('#wm [data-hkind=sales]');
+    await w.waitForTimeout(500);
+    assert.match(await text(w, '#wm'), /Penjualan/);
+    await shot(w, '31-web-history');
   });
   await step('desktop: alerts and settings', async () => {
     await w.click('#wside [data-wv=alerts]');

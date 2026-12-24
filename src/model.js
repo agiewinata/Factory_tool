@@ -318,9 +318,78 @@ export const CAN = {
   tax: ['owner', 'accountant'],
   stock: ['owner', 'manager', 'operator', 'accountant', 'viewer'],
   adjust: ['owner', 'manager'],
+  payFarmer: ['owner', 'manager'],
+  payBuyer: ['owner', 'manager', 'accountant'],
+  history: ['owner', 'manager', 'clerk', 'operator', 'accountant', 'viewer'],
 };
 /** The roles a person holds for a mill, from their membership rows. */
 export function rolesFor(memberships, email, orgId, millId) {
   return live(memberships).filter((m) => m.org_id === orgId && m.email === email && (m.mill_id == null || m.mill_id === millId)).map((m) => m.role);
 }
 export const can = (roles, what) => roles.some((r) => CAN[what].includes(r));
+
+// ------------------------------------------------------------ money owed and history
+
+/**
+ * Who is still owed money and who still owes it, oldest first.
+ * farmers: purchases not yet paid to the farmer. buyers: sales the buyer has not paid yet.
+ */
+export function owed(data, millIds, now = Date.now()) {
+  const today = dayKey(now);
+  const pick = (all, pending) => {
+    const seen = new Set();
+    const rows = [];
+    for (const r of [...(all || []), ...(pending || []).filter((x) => x._pending)]) {
+      if (seen.has(r.id) || r.deleted_at || r.paid || !millIds.includes(r.mill_id)) continue;
+      seen.add(r.id);
+      rows.push({ ...r, days: Math.max(0, daysBetween(dk(r), today)) });
+    }
+    rows.sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
+    const total = rows.reduce((a, r) => a + n(r.total_rp ?? Math.round(n(r.net_kg ?? r.kg) * n(r.price_per_kg))), 0);
+    return { rows, total };
+  };
+  return { farmers: pick(data.owedBuys, data.buys), buyers: pick(data.owedSales, data.sales) };
+}
+
+/** First and last day of a period: 'week' (7 days), 'month' (this month), 'lastMonth', '30' or '90' days. */
+export function periodDays(period, now = Date.now()) {
+  const today = dayKey(now);
+  const [y, m] = today.split('-').map(Number);
+  const pad = (x) => String(x).padStart(2, '0');
+  if (period === 'month') return { from: `${y}-${pad(m)}-01`, to: today };
+  if (period === 'lastMonth') {
+    const py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
+    return { from: `${py}-${pad(pm)}-01`, to: addDays(`${y}-${pad(m)}-01`, -1) };
+  }
+  const k = period === 'week' ? 7 : period === '90' ? 90 : 30;
+  return { from: addDays(today, -(k - 1)), to: today };
+}
+
+/** Records of one kind in a period, newest first, with names filled in. kind: 'buys', 'runs' or 'sales'. */
+export function historyRows(data, kind, millIds, from, to) {
+  const farmers = new Map(live(data.farmers).map((f) => [f.id, f.name]));
+  const buyers = new Map(live(data.buyers).map((b) => [b.id, b.name]));
+  const mills = new Map((data.mills || []).map((m) => [m.id, m.name]));
+  return inWindow(live(data[kind]).filter((r) => millIds.includes(r.mill_id)), from, to)
+    .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+    .map((r) => ({
+      ...r,
+      day: dk(r),
+      mill: mills.get(r.mill_id) || '',
+      who: kind === 'sales' ? buyers.get(r.buyer_id) || '' : farmers.get(r.farmer_id) || '',
+      total: kind === 'runs' ? null : n(r.total_rp ?? Math.round(n(r.net_kg ?? r.kg) * n(r.price_per_kg))),
+      yield: kind === 'runs' ? (n(r.rice_kg) / n(r.paddy_kg)) * 100 : null,
+    }));
+}
+
+/** Totals of a list of history rows. */
+export function historyTotals(rows, kind) {
+  const kg = rows.reduce((a, r) => a + n(kind === 'buys' ? r.net_kg : kind === 'runs' ? r.rice_kg : r.kg), 0);
+  const paddy = kind === 'runs' ? rows.reduce((a, r) => a + n(r.paddy_kg), 0) : 0;
+  return {
+    count: rows.length,
+    kg,
+    rp: kind === 'runs' ? null : rows.reduce((a, r) => a + n(r.total), 0),
+    yield: kind === 'runs' && paddy > 0 ? (kg / paddy) * 100 : null,
+  };
+}

@@ -56,15 +56,25 @@ export async function loadOrg(orgId, prev = null) {
   const sameIds = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
   const delta = !!prev && prev.orgId === orgId && prev.fullAt && now - prev.fullAt < FULL_EVERY && sameIds((prev.mills || []).map((m) => m.id), ids);
   let allFull = true;
+  // Unpaid purchases and sales are kept whatever their age, so old debts are never forgotten.
+  const OWED = { buys: 'owedBuys', sales: 'owedSales' };
+  const owed = {};
   const big = async (key, table) => {
-    if (!ids.length) return [];
+    if (!ids.length) { if (OWED[key]) owed[OWED[key]] = []; return []; }
     const t = delta ? newestChange(prev[key]) : null;
-    if (t != null) {
+    const ok = OWED[key] && (!delta || Array.isArray(prev[OWED[key]]));
+    if (t != null && (!OWED[key] || ok)) {
       allFull = false;
       const changed = await fetchAll(() => sb.from(table).select('*').in('mill_id', ids).gte('updated_at', new Date(t - 60000).toISOString()).order('id'));
+      if (OWED[key]) owed[OWED[key]] = mergeRows(prev[OWED[key]], changed, 0).filter((r) => !r.paid);
       return mergeRows(prev[key], changed, cutoff);
     }
-    return fetchAll(() => sb.from(table).select('*').in('mill_id', ids).gte('created_at', since).is('deleted_at', null).order('id'));
+    const [rows, unpaid] = await Promise.all([
+      fetchAll(() => sb.from(table).select('*').in('mill_id', ids).gte('created_at', since).is('deleted_at', null).order('id')),
+      OWED[key] ? fetchAll(() => sb.from(table).select('*').in('mill_id', ids).eq('paid', false).is('deleted_at', null).order('id')) : null,
+    ]);
+    if (OWED[key]) owed[OWED[key]] = unpaid;
+    return rows;
   };
   const [farmers, buyers, members, tax, stock, machines, gate, buys, runs, sales] = await Promise.all([
     fetchAll(() => sb.from('farmers').select('*').eq('org_id', orgId).is('deleted_at', null).order('name')),
@@ -75,7 +85,7 @@ export async function loadOrg(orgId, prev = null) {
     ids.length ? fetchAll(() => sb.from('machines').select('*').in('mill_id', ids).is('deleted_at', null).order('created_at')) : [],
     ...Object.entries(MILL_TABLES).map(([k, t]) => big(k, t)),
   ]);
-  const data = { orgId, at: now, fullAt: allFull ? now : prev.fullAt, mills, farmers, buyers, members, tax, stock, machines, gate, buys, runs, sales };
+  const data = { orgId, at: now, fullAt: allFull ? now : prev.fullAt, mills, farmers, buyers, members, tax, stock, machines, gate, buys, runs, sales, ...owed };
   LS.set('giling:data:' + orgId, data);
   return data;
 }
