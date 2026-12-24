@@ -78,15 +78,15 @@ const riceSales = (rows) => rows.filter((r) => (r.item || 'rice') === 'rice');
 
 // Daily totals per mill, added up once for each set of records: mill -> day -> totals.
 const BUCKETS = new WeakMap();
-const emptyDay = () => ({ buyKg: 0, buyRp: 0, paddyKg: 0, riceKg: 0, saleKg: 0, saleRp: 0 });
+const emptyDay = () => ({ buyKg: 0, buyRp: 0, paddyKg: 0, riceKg: 0, saleKg: 0, saleRp: 0, costRp: 0 });
 function buckets(data) {
   let b = BUCKETS.get(data);
   if (b) return b;
   b = new Map();
-  const at = (r) => {
+  const at = (r, day) => {
     let m = b.get(r.mill_id);
     if (!m) b.set(r.mill_id, (m = new Map()));
-    const d = dk(r);
+    const d = day || dk(r);
     let x = m.get(d);
     if (!x) m.set(d, (x = emptyDay()));
     return x;
@@ -94,6 +94,7 @@ function buckets(data) {
   for (const r of live(data.buys)) { const x = at(r); x.buyKg += n(r.net_kg); x.buyRp += n(r.net_kg) * n(r.price_per_kg); }
   for (const r of live(data.runs)) { const x = at(r); x.paddyKg += n(r.paddy_kg); x.riceKg += n(r.rice_kg); }
   for (const r of live(data.sales)) if ((r.item || 'rice') === 'rice') { const x = at(r); x.saleKg += n(r.kg); x.saleRp += n(r.kg) * n(r.price_per_kg); }
+  for (const r of live(data.expenses)) if (r.spent_on) at(r, String(r.spent_on).slice(0, 10)).costRp += n(r.amount_rp);
   BUCKETS.set(data, b);
   return b;
 }
@@ -109,14 +110,20 @@ function windowSum(data, millIds, day, days) {
   return s;
 }
 
-/** Prices and yield over the 30 days up to `day` (the numbers the profit sums use). */
+/**
+ * Prices and yield over the 30 days up to `day` (the numbers the profit sums use).
+ * Milling cost per kg: when expenses were recorded in those 30 days and rice was milled, it is the
+ * real cost (expenses / rice kg); otherwise the number typed in the mill's settings.
+ */
 export function millTerms(data, mill, day, days = 30) {
   const w = windowSum(data, [mill.id], day, days);
+  const real = w.costRp > 0 && w.riceKg > 0;
   return {
     paddy: w.buyKg > 0 ? w.buyRp / w.buyKg : null,
     sell: w.saleKg > 0 ? w.saleRp / w.saleKg : null,
     yield: w.paddyKg > 0 ? (w.riceKg / w.paddyKg) * 100 : null,
-    proc: n(mill.milling_cost_per_kg),
+    proc: real ? w.costRp / w.riceKg : n(mill.milling_cost_per_kg),
+    procReal: real,
     byp: n(mill.byproduct_per_kg),
   };
 }
@@ -301,6 +308,10 @@ export function alerts(data, snaps, tax, now = Date.now()) {
   for (const v of gateQueue(data, snaps.map((s) => s.id), now)) {
     if (v.waitMin >= 60) out.push({ id: `gate:${v.id}`, mill: v.mill_id, millName: snaps.find((s) => s.id === v.mill_id)?.name, level: 'warn', kind: 'truckWait', plate: v.plate, minutes: v.waitMin });
   }
+  for (const o of orderRows(data, snaps.map((s) => s.id), now)) {
+    if (o.done || o.daysLeft == null || o.daysLeft > 2) continue;
+    out.push({ id: `order:${o.id}`, mill: o.mill_id, millName: snaps.find((s) => s.id === o.mill_id)?.name, level: o.daysLeft < 0 ? 'bad' : 'warn', kind: 'orderDue', buyerId: o.buyer_id, item: o.item, leftKg: o.leftKg, days: o.daysLeft });
+  }
   if (tax && tax.total > 0 && tax.daysLeft <= 5) out.push({ id: `tax:${tax.payBy}`, mill: null, level: tax.daysLeft <= 1 ? 'bad' : 'warn', kind: 'tax', days: tax.daysLeft, total: tax.total });
   const rank = { bad: 0, warn: 1 };
   return out.sort((a, b) => rank[a.level] - rank[b.level]);
@@ -321,6 +332,13 @@ export const CAN = {
   payFarmer: ['owner', 'manager'],
   payBuyer: ['owner', 'manager', 'accountant'],
   history: ['owner', 'manager', 'clerk', 'operator', 'accountant', 'viewer'],
+  expensesSee: ['owner', 'manager', 'accountant', 'viewer'],
+  expensesAdd: ['owner', 'manager', 'accountant'],
+  advancesSee: ['owner', 'manager', 'clerk', 'accountant', 'viewer'],
+  advancesAdd: ['owner', 'manager'],
+  ordersSee: ['owner', 'manager', 'operator', 'accountant', 'viewer'],
+  ordersAdd: ['owner', 'manager'],
+  report: ['owner', 'manager', 'accountant', 'viewer'],
 };
 /** The roles a person holds for a mill, from their membership rows. */
 export function rolesFor(memberships, email, orgId, millId) {
@@ -342,10 +360,13 @@ export function owed(data, millIds, now = Date.now()) {
     for (const r of [...(all || []), ...(pending || []).filter((x) => x._pending)]) {
       if (seen.has(r.id) || r.deleted_at || r.paid || !millIds.includes(r.mill_id)) continue;
       seen.add(r.id);
-      rows.push({ ...r, days: Math.max(0, daysBetween(dk(r), today)) });
+      // What is still to hand over: the total minus what was kept back for the farmer's advance.
+      const payable = n(r.total_rp ?? Math.round(n(r.net_kg ?? r.kg) * n(r.price_per_kg))) - n(r.advance_rp);
+      if (payable <= 0) continue;
+      rows.push({ ...r, payable, days: Math.max(0, daysBetween(dk(r), today)) });
     }
     rows.sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
-    const total = rows.reduce((a, r) => a + n(r.total_rp ?? Math.round(n(r.net_kg ?? r.kg) * n(r.price_per_kg))), 0);
+    const total = rows.reduce((a, r) => a + r.payable, 0);
     return { rows, total };
   };
   return { farmers: pick(data.owedBuys, data.buys), buyers: pick(data.owedSales, data.sales) };
@@ -391,5 +412,87 @@ export function historyTotals(rows, kind) {
     kg,
     rp: kind === 'runs' ? null : rows.reduce((a, r) => a + n(r.total), 0),
     yield: kind === 'runs' && paddy > 0 ? (kg / paddy) * 100 : null,
+  };
+}
+
+// ------------------------------------------------------------ expenses, advances, orders, daily report
+
+export const EXPENSE_KINDS = ['diesel', 'electricity', 'wages', 'repair', 'transport', 'other'];
+
+/** Expenses of the `days` days up to `day`: total, per kind, and per kg of rice milled in that time. */
+export function expenseSummary(data, millIds, day, days = 30) {
+  const from = addDays(day, -(days - 1));
+  const byKind = Object.fromEntries(EXPENSE_KINDS.map((k) => [k, 0]));
+  const rows = [];
+  for (const r of live(data.expenses)) {
+    const d = String(r.spent_on || '').slice(0, 10);
+    if (!millIds.includes(r.mill_id) || d < from || d > day) continue;
+    rows.push(r);
+    byKind[r.kind in byKind ? r.kind : 'other'] += n(r.amount_rp);
+  }
+  rows.sort((a, b) => (a.spent_on === b.spent_on ? (a.created_at < b.created_at ? 1 : -1) : a.spent_on < b.spent_on ? 1 : -1));
+  const total = rows.reduce((a, r) => a + n(r.amount_rp), 0);
+  const riceKg = windowSum(data, millIds, day, days).riceKg;
+  return { rows, total, byKind, riceKg, perKg: total > 0 && riceKg > 0 ? total / riceKg : null, from, to: day };
+}
+
+/**
+ * What each farmer still owes on advances: the server's sum (all mills, all time), plus advances and
+ * purchases still waiting on this phone. Map farmer_id -> { left, lastGiven }.
+ */
+export function advanceLeft(data) {
+  const out = new Map();
+  const get = (id) => { let v = out.get(id); if (!v) out.set(id, (v = { left: 0, lastGiven: null })); return v; };
+  for (const b of data.advBal || []) { const v = get(b.farmer_id); v.left += n(b.left_rp); v.lastGiven = b.last_given_on || null; }
+  for (const a of live(data.advances)) if (a._pending) {
+    const v = get(a.farmer_id);
+    v.left += a.kind === 'repay' ? -n(a.amount_rp) : n(a.amount_rp);
+    if (a.kind !== 'repay') v.lastGiven = String(a.given_on || dayKey(Date.now())).slice(0, 10);
+  }
+  for (const p of live(data.buys)) if (p._pending && n(p.advance_rp) > 0) get(p.farmer_id).left -= n(p.advance_rp);
+  for (const v of out.values()) v.left = Math.max(0, v.left);
+  return out;
+}
+
+/** Orders with what was delivered and what is left, open ones first (soonest due), then done ones. */
+export function orderRows(data, millIds, now = Date.now()) {
+  const today = dayKey(now);
+  const del = new Map((data.orderStatus || []).map((x) => [x.order_id, n(x.delivered_kg)]));
+  for (const s of live(data.sales)) if (s._pending && s.order_id) del.set(s.order_id, (del.get(s.order_id) || 0) + n(s.kg));
+  const rows = live(data.orders).filter((o) => millIds.includes(o.mill_id)).map((o) => {
+    const delivered = del.get(o.id) || 0;
+    const leftKg = Math.max(0, n(o.kg) - delivered);
+    const done = !!o.closed_at || leftKg <= 0.05;
+    return { ...o, deliveredKg: delivered, leftKg, done, daysLeft: o.due_on ? daysBetween(today, String(o.due_on).slice(0, 10)) : null };
+  });
+  const key = (o) => [o.done ? 1 : 0, o.done ? -Date.parse(o.created_at) : o.due_on ? daysBetween(today, String(o.due_on).slice(0, 10)) : 1e6];
+  return rows.sort((a, b) => { const x = key(a), y = key(b); return x[0] - y[0] || x[1] - y[1]; });
+}
+
+/** Today's totals for the daily report, per mill and for all of them together. */
+export function dayReport(data, mills, now = Date.now()) {
+  const day = dayKey(now);
+  const ids = mills.map((m) => m.id);
+  const per = mills.map((m) => {
+    const x = dayOf(data, m.id, day);
+    const sales = onDay(inMill(data.sales, m.id), day);
+    const other = sales.filter((r) => (r.item || 'rice') !== 'rice').reduce((a, r) => a + n(r.kg) * n(r.price_per_kg), 0);
+    return {
+      id: m.id, name: m.name,
+      paddyKg: x.buyKg, paddyRp: x.buyRp, riceKg: x.riceKg, milledKg: x.paddyKg,
+      yield: x.paddyKg > 0 ? (x.riceKg / x.paddyKg) * 100 : null,
+      saleKg: x.saleKg, saleRp: x.saleRp + other, costRp: x.costRp,
+      profit: dayProfit(data, m, day),
+      stock: millStock(data, m.id),
+    };
+  });
+  const sum = (k) => per.reduce((a, r) => a + (r[k] == null ? 0 : r[k]), 0);
+  const o = owed(data, ids, now);
+  return {
+    day, per,
+    total: { paddyKg: sum('paddyKg'), paddyRp: sum('paddyRp'), riceKg: sum('riceKg'), saleRp: sum('saleRp'), costRp: sum('costRp'), profit: per.some((r) => r.profit == null) ? null : sum('profit') },
+    owedFarmers: o.farmers.total, owedBuyers: o.buyers.total,
+    advancesLeft: [...advanceLeft(data).values()].reduce((a, v) => a + v.left, 0),
+    ordersOpen: orderRows(data, ids, now).filter((r) => !r.done).length,
   };
 }

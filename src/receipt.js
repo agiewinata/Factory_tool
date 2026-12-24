@@ -36,7 +36,13 @@ export function receiptText(kind, r, ctx) {
     lines.push(`${id ? 'Berat bersih' : 'Net weight'}: ${kgs(net)}`);
     lines.push(`${id ? 'Kadar air' : 'Moisture'}: ${pct(Number(r.moisture_pct))}`);
     lines.push(`${id ? 'Harga' : 'Price'}: ${rp(r.price_per_kg)}/kg`);
-    lines.push(`*Total: ${rp(Math.round(net * Number(r.price_per_kg)))}*`);
+    const total = Math.round(net * Number(r.price_per_kg)), adv = Number(r.advance_rp || 0);
+    if (adv > 0) {
+      lines.push(`Total: ${rp(total)}`);
+      lines.push(`${id ? 'Potong kasbon' : 'Advance repaid'}: ${rp(adv)}`);
+      lines.push(`*${id ? 'Dibayar' : 'To pay'}: ${rp(total - adv)}*`);
+      if (ctx.advanceLeft != null) lines.push(`${id ? 'Sisa kasbon' : 'Advance left'}: ${rp(ctx.advanceLeft)}`);
+    } else lines.push(`*Total: ${rp(total)}*`);
   } else {
     const kg = Number(r.kg);
     lines.push(id ? '*Nota penjualan*' : '*Sales receipt*');

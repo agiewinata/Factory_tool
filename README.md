@@ -12,6 +12,11 @@ One app for the phone and the computer. Under 1000 pixels wide it shows the phon
 - Receipts (nota) for a purchase or sale, sent on WhatsApp straight to the farmer's or buyer's number.
 - Roles: owner, manager, gate clerk, operator, accountant, view only. The database itself enforces who sees and changes what.
 - Sign up, sign in and "forgot password" by email, and 2-step login with an authenticator app.
+- **Expenses:** diesel, electricity, wages, repairs, transport and other costs per mill. Once there are any in the last 30 days, profit uses the real milling cost per kg (expenses ÷ rice milled) instead of the number typed in Settings.
+- **Farmer advances (kasbon):** cash lent to a farmer is taken off their next paddy purchase by itself (the amount can be changed when weighing), never more than they owe or the purchase is worth. Cash repayments too. The receipt shows what was kept back and what is still owed.
+- **Buyer orders:** what a shop or Bulog ordered, by when, and how much is left to deliver. A sale to that buyer can be counted against the order. Late orders show as alerts.
+- **Daily report:** one tap sends today's totals to WhatsApp: paddy in, rice out, sales, expenses, profit, stock and money owed.
+- **Printed receipts:** on a small Bluetooth thermal printer (58 mm, ESC/POS), from Chrome on Android or a computer. Needs the app on https.
 - A backup button for the owner: every record of the company in one Excel file.
 - A privacy notice (`/privasi.html`), a one-page staff guide in Indonesian (`/panduan.html`), and a button to erase a farmer's or buyer's phone number and village when they ask.
 - No signal: new records are kept on the phone and sent when signal comes back. The app also opens with no signal once it has been opened before.
@@ -44,7 +49,7 @@ You need [Node.js](https://nodejs.org) 22 or newer.
 ### Option A: with a free Supabase project (easiest)
 
 1. Go to [supabase.com](https://supabase.com), sign up, and create a new project. Pick the **Southeast Asia (Singapore)** region. The free plan is enough.
-2. In the project, open **SQL Editor**, paste everything from `supabase/migrations/20261223000000_phase1.sql`, and press **Run**. Then do the same with `20261224000000_speed_and_checks.sql`, then `20261224200000_security.sql`, then `20261224300000_two_step.sql`. Keep this order. (If you ran some of them earlier, just run the ones after.)
+2. In the project, open **SQL Editor**, paste everything from `supabase/migrations/20261223000000_phase1.sql`, and press **Run**. Then do the same with `20261224000000_speed_and_checks.sql`, then `20261224200000_security.sql`, then `20261224300000_two_step.sql`, then `20261224400000_expenses_advances_orders.sql`. Keep this order. (If you ran some of them earlier, just run the ones after.)
 3. Open **Project Settings > API**. Copy the **Project URL** and the **anon public** key.
 4. In this folder, copy `.env.example` to a new file called `.env` and paste the two values in.
 5. In **Authentication > URL Configuration**, set **Site URL** to `http://localhost:5173`.
@@ -109,7 +114,7 @@ The database itself decides who sees and changes what, so even someone who takes
 
 ```
 npm test               # the sums, syncing, receipts and the Excel file (no database needed)
-npm run test:db        # who can see and change what, plus 18 attacks that must all fail (needs npm run db:start)
+npm run test:db        # who can see and change what, plus 24 attacks that must all fail (needs npm run db:start)
 npm run test:e2e       # clicks through every screen at phone and desktop sizes (needs db:start and npm run dev)
 npm run test:offline   # opens the built app with no signal (needs npm run build && npm run preview)
 npm run test:attack-ui # plants scripts in every name and opens every screen; none may run (needs the app running)
@@ -117,7 +122,7 @@ npm run test:attack-ui # plants scripts in every name and opens every screen; no
 
 All of these also run by themselves on GitHub after every push (`.github/workflows/tests.yml`). A green tick next to a commit means everything passed; a red cross means something broke, and the **Actions** tab shows what.
 
-The browser test covers 34 flows, including the backup file, erasing personal details and 2-step login, including no signal, the gate clerk's limits, payments, history and the Excel download, the WhatsApp receipt, and the forgotten-password email. Set `LAN_URL` to the app's Wi-Fi address to also check saving over plain http. The Excel check uses Python's openpyxl if it is installed. The browser tests use Playwright. If it has no browser yet, run `npx playwright install chromium` once, or point `CHROME_PATH` at a Chrome or Chromium program.
+The browser test covers 39 flows, including the backup file, erasing personal details, 2-step login, expenses, advances, orders, the daily report and printing (with a pretend printer), including no signal, the gate clerk's limits, payments, history and the Excel download, the WhatsApp receipt, and the forgotten-password email. Set `LAN_URL` to the app's Wi-Fi address to also check saving over plain http. The Excel check uses Python's openpyxl if it is installed. The browser tests use Playwright. If it has no browser yet, run `npx playwright install chromium` once, or point `CHROME_PATH` at a Chrome or Chromium program.
 
 ## Numbers and rules worth knowing
 

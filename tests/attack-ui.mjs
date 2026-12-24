@@ -42,6 +42,9 @@ for (const [i, f] of farmers.entries()) {
 }
 for (const b of buyers) ok(await sb.from('sales').insert({ mill_id: mill.id, buyer_id: b.id, kg: 100, price_per_kg: 12500 }));
 ok(await sb.from('stock_adjustments').insert({ mill_id: mill.id, item: 'rice', kg: 500, note: P[0] }));
+for (const [i, f] of farmers.entries()) ok(await sb.from('advances').insert({ org_id: org, farmer_id: f.id, mill_id: mill.id, amount_rp: 100000 + i, note: P[i].slice(0, 200) }));
+for (const x of P) ok(await sb.from('expenses').insert({ mill_id: mill.id, kind: 'other', amount_rp: 5000, note: x.slice(0, 200) }));
+for (const [i, b] of buyers.entries()) ok(await sb.from('orders').insert({ mill_id: mill.id, buyer_id: b.id, kg: 500, note: P[i].slice(0, 200), due_on: '2026-12-01' }));
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox'] });
 let failed = false;
@@ -71,10 +74,11 @@ try {
       await p.click('.mc[data-mill]'); await p.waitForTimeout(800); await check(p, 'phone mill');
       await p.click('[data-back]'); await p.waitForTimeout(400);
       for (const tab of ['margin', 'alerts', 'more']) { await p.click(`[data-tab=${tab}]`); await p.waitForTimeout(700); await check(p, `phone ${tab}`); }
-      for (const go of ['money', 'history']) {
+      for (const go of ['money', 'history', 'books']) {
         await p.click('[data-tab=more]'); await p.waitForTimeout(300);
         await p.click(`#p-more [data-go=${go}]`); await p.waitForTimeout(700); await check(p, `phone ${go}`);
         if (go === 'history') for (const k of ['runs', 'sales', 'buys']) { await p.click(`#p-history [data-hkind=${k}]`); await p.waitForTimeout(400); await check(p, `phone history ${k}`); }
+        if (go === 'books') for (const k of ['exp', 'adv', 'ord']) { await p.click(`#p-books [data-book=${k}]`); await p.waitForTimeout(400); await check(p, `phone books ${k}`); }
       }
       for (const flow of ['truck', 'buy', 'mill', 'sell']) {
         await p.click('[data-tab=home]'); await p.waitForTimeout(300);
@@ -88,7 +92,7 @@ try {
         await p.waitForTimeout(300);
       }
     } else {
-      for (const key of ['1', '2', 'B', 'R']) { await p.keyboard.press(key); await p.waitForTimeout(700); await check(p, `desktop key ${key}`); }
+      for (const key of ['1', '2', 'B', 'R', 'K']) { await p.keyboard.press(key); await p.waitForTimeout(700); await check(p, `desktop key ${key}`); }
       for (const v of ['margin', 'alerts', 'more']) {
         const b = p.locator(`#wside [data-wv=${v}]`);
         if (await b.count()) { await b.first().click(); await p.waitForTimeout(700); await check(p, `desktop ${v}`); }

@@ -286,3 +286,94 @@ test('with 2-step login on, a stolen password alone opens nothing', async () => 
   refused(await thief.auth.mfa.challengeAndVerify({ factorId: f.id, code: bad }), 'a wrong code was accepted');
   denied(await thief.from('mills').select());
 });
+
+// ------------------------------------------------------------ expenses, advances (kasbon), orders
+
+const today = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+
+test('advances: owners lend, the clerk takes them off purchases, never more than is owed', async () => {
+  const f = ok(await owner.from('farmers').insert({ org_id: org, name: 'Pak Kasbon' }).select().single());
+  refused(await clerk.from('advances').insert({ org_id: org, farmer_id: f.id, amount_rp: 500000 }), 'clerk lent money');
+  refused(await accountant.from('advances').insert({ org_id: org, farmer_id: f.id, amount_rp: 500000 }), 'accountant lent money');
+  refused(await rival.from('advances').insert({ org_id: org, farmer_id: f.id, amount_rp: 500000 }), 'rival lent money');
+  refused(await owner.from('advances').insert({ org_id: org, farmer_id: farmer2.id, amount_rp: 5 }), 'advance to a rival farmer');
+  refused(await owner.from('advances').insert({ org_id: org, farmer_id: f.id, mill_id: mill3.id, amount_rp: 5 }), 'advance at a rival mill');
+  const a = ok(await owner.from('advances').insert({ org_id: org, farmer_id: f.id, mill_id: mill.id, amount_rp: 500000 }).select().single());
+  assert.equal(ok(await clerk.from('advances').select().eq('farmer_id', f.id)).length, 1, 'the clerk sees the advance');
+  denied(await operator.from('advances').select(), 'operator sees advances');
+  const buy = (adv) => clerk.from('paddy_purchases').insert({ mill_id: mill.id, farmer_id: f.id, gross_kg: 100, moisture_pct: 20, price_per_kg: 7000, advance_rp: adv }).select().single();
+  assert.equal(Number(ok(await buy(300000)).advance_rp), 300000);
+  assert.equal(Number(ok(await buy(999999)).advance_rp), 200000, 'capped at what is still owed');
+  assert.equal(Number(ok(await buy(50000)).advance_rp), 0, 'nothing left to take off');
+  refused(await owner.from('advances').update({ deleted_at: new Date().toISOString() }).eq('id', a.id).select(), 'paid-back advance hidden');
+  ok(await owner.from('advances').insert({ org_id: org, farmer_id: f.id, amount_rp: 900000 }));
+  const small = ok(await clerk.from('paddy_purchases').insert({ mill_id: mill.id, farmer_id: f.id, gross_kg: 10, moisture_pct: 20, price_per_kg: 7000, advance_rp: 80000 }).select().single());
+  assert.equal(Number(small.advance_rp), 70000, 'never more than the purchase is worth');
+  refused(await clerk.rpc('advance_left', { p_farmer: f.id }), 'internal sum callable');
+  // the advance cannot be rewritten or quietly removed once paid back
+  refused(await owner.from('advances').update({ amount_rp: 1 }).eq('id', a.id).select(), 'advance amount rewritten');
+  const p = ok(await clerk.from('paddy_purchases').select().eq('farmer_id', f.id).gt('advance_rp', 0).limit(1).single());
+  refused(await owner.from('paddy_purchases').update({ advance_rp: 0 }).eq('id', p.id).select(), 'advance taken off a purchase rewritten');
+});
+
+test('advances: a cash repayment can be no more than what is owed', async () => {
+  const f = ok(await owner.from('farmers').insert({ org_id: org, name: 'Bu Lunas' }).select().single());
+  ok(await manager.from('advances').insert({ org_id: org, farmer_id: f.id, amount_rp: 100000 }));
+  refused(await manager.from('advances').insert({ org_id: org, farmer_id: f.id, kind: 'repay', amount_rp: 100001 }), 'repaid more than owed');
+  ok(await manager.from('advances').insert({ org_id: org, farmer_id: f.id, kind: 'repay', amount_rp: 100000 }));
+  refused(await manager.from('advances').insert({ org_id: org, farmer_id: f.id, kind: 'repay', amount_rp: 1 }), 'repaid with nothing owed');
+  refused(await manager.from('advances').insert({ org_id: org, farmer_id: f.id, amount_rp: 0 }), 'zero advance');
+  refused(await manager.from('advances').insert({ org_id: org, farmer_id: f.id, amount_rp: 10, given_on: '2099-01-01' }), 'advance dated in the future');
+});
+
+test('expenses: money people record them, only owners and managers delete, nobody rewrites', async () => {
+  const e = ok(await accountant.from('expenses').insert({ mill_id: mill.id, kind: 'diesel', amount_rp: 1250000, spent_on: today() }).select().single());
+  refused(await clerk.from('expenses').insert({ mill_id: mill.id, kind: 'diesel', amount_rp: 1 }), 'clerk recorded an expense');
+  refused(await viewer.from('expenses').insert({ mill_id: mill.id, kind: 'diesel', amount_rp: 1 }), 'viewer recorded an expense');
+  refused(await rival.from('expenses').insert({ mill_id: mill.id, kind: 'diesel', amount_rp: 1 }), 'rival recorded an expense');
+  denied(await clerk.from('expenses').select(), 'clerk reads expenses');
+  denied(await operator.from('expenses').select(), 'operator reads expenses');
+  assert.ok(ok(await viewer.from('expenses').select()).length >= 1);
+  refused(await accountant.from('expenses').insert({ mill_id: mill.id, kind: 'bribes', amount_rp: 1 }), 'unknown kind');
+  refused(await accountant.from('expenses').insert({ mill_id: mill.id, kind: 'other', amount_rp: 1, spent_on: '2099-01-01' }), 'future expense');
+  refused(await accountant.from('expenses').insert({ mill_id: mill.id, kind: 'other', amount_rp: 1, spent_on: '2025-01-01' }), 'accountant backdated an expense a long way');
+  refused(await accountant.from('expenses').insert({ mill_id: mill.id, kind: 'other', amount_rp: 1, note: 'x'.repeat(500) }), 'huge note');
+  refused(await owner.from('expenses').update({ amount_rp: 1 }).eq('id', e.id).select(), 'expense rewritten');
+  denied(await accountant.from('expenses').update({ deleted_at: new Date().toISOString() }).eq('id', e.id).select(), 'accountant deleted an expense');
+  ok(await owner.from('expenses').update({ deleted_at: new Date().toISOString() }).eq('id', e.id).select().single());
+  denied(await owner.from('expenses').delete().eq('id', e.id).select(), 'expense deleted for good');
+});
+
+test('orders: owners take them, sales count against them, and nothing else changes', async () => {
+  const o = ok(await manager.from('orders').insert({ mill_id: mill.id, buyer_id: buyer.id, item: 'rice', kg: 5000, price_per_kg: 12500, due_on: today() }).select().single());
+  refused(await accountant.from('orders').insert({ mill_id: mill.id, buyer_id: buyer.id, kg: 1 }), 'accountant took an order');
+  refused(await owner.from('orders').insert({ mill_id: mill.id, buyer_id: buyer2.id, kg: 1 }), 'order for a rival buyer');
+  assert.equal(ok(await operator.from('orders').select().eq('id', o.id)).length, 1, 'the operator sees orders');
+  denied(await clerk.from('orders').select(), 'clerk sees orders');
+  const other = ok(await owner.from('buyers').insert({ org_id: org, name: 'Toko Lain' }).select().single());
+  refused(await owner.from('sales').insert({ mill_id: mill.id, buyer_id: other.id, kg: 10, price_per_kg: 12500, order_id: o.id }), 'sale to another buyer counted on the order');
+  refused(await owner.from('sales').insert({ mill_id: mill.id, buyer_id: buyer.id, item: 'bran', kg: 10, price_per_kg: 3000, order_id: o.id }), 'bran counted on a rice order');
+  refused(await owner.from('sales').insert({ mill_id: mill2.id, buyer_id: buyer.id, kg: 10, price_per_kg: 12500, order_id: o.id }), 'another mill counted on the order');
+  ok(await owner.from('sales').insert({ mill_id: mill.id, buyer_id: buyer.id, kg: 1000, price_per_kg: 12500, order_id: o.id }));
+  refused(await owner.from('orders').update({ kg: 1 }).eq('id', o.id).select(), 'order amount rewritten');
+  denied(await accountant.from('orders').update({ closed_at: new Date().toISOString() }).eq('id', o.id).select(), 'accountant closed an order');
+  ok(await manager.from('orders').update({ closed_at: new Date().toISOString() }).eq('id', o.id).select().single());
+});
+
+test('the advance and order totals only ever show your own company', async () => {
+  const f = ok(await owner.from('farmers').insert({ org_id: org, name: 'Pak Saldo' }).select().single());
+  ok(await owner.from('advances').insert({ org_id: org, farmer_id: f.id, amount_rp: 250000 }));
+  ok(await clerk.from('paddy_purchases').insert({ mill_id: mill.id, farmer_id: f.id, gross_kg: 10, moisture_pct: 20, price_per_kg: 5000, advance_rp: 50000 }));
+  const bal = ok(await clerk.from('advance_balance').select().eq('farmer_id', f.id).single());
+  assert.equal(Number(bal.left_rp), 200000);
+  denied(await rival.from('advance_balance').select().eq('farmer_id', f.id), 'rival sees the advance balance');
+  denied(await operator.from('advance_balance').select(), 'operator sees advance balances');
+  const o = ok(await owner.from('orders').insert({ mill_id: mill.id, buyer_id: buyer.id, kg: 300 }).select().single());
+  ok(await owner.from('sales').insert({ mill_id: mill.id, buyer_id: buyer.id, kg: 120, price_per_kg: 12000, order_id: o.id }));
+  assert.equal(Number(ok(await operator.from('order_status').select().eq('order_id', o.id).single()).delivered_kg), 120);
+  denied(await rival.from('order_status').select().eq('order_id', o.id), 'rival sees order progress');
+  denied(await clerk.from('order_status').select(), 'clerk sees order progress');
+  const anon = fresh();
+  denied(await anon.from('advance_balance').select());
+  denied(await anon.from('order_status').select());
+});

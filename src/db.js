@@ -76,16 +76,25 @@ export async function loadOrg(orgId, prev = null) {
     if (OWED[key]) owed[OWED[key]] = unpaid;
     return rows;
   };
-  const [farmers, buyers, members, tax, stock, machines, gate, buys, runs, sales] = await Promise.all([
+  const sinceDay = new Date(cutoff + 7 * 3600000).toISOString().slice(0, 10);
+  const none = () => [];
+  const [farmers, buyers, members, tax, stock, machines, expenses, advances, advBal, orders, orderStatus, gate, buys, runs, sales] = await Promise.all([
     fetchAll(() => sb.from('farmers').select('*').eq('org_id', orgId).is('deleted_at', null).order('name')),
     fetchAll(() => sb.from('buyers').select('*').eq('org_id', orgId).is('deleted_at', null).order('name')),
     fetchAll(() => sb.from('memberships').select('*').eq('org_id', orgId).order('created_at')),
     sb.from('tax_settings').select('*').eq('org_id', orgId).maybeSingle().then((r) => { if (r.error) throw r.error; return r.data; }),
     ids.length ? fetchAll(() => sb.from('mill_stock').select('*').in('mill_id', ids).order('item')) : [],
     ids.length ? fetchAll(() => sb.from('machines').select('*').in('mill_id', ids).is('deleted_at', null).order('created_at')) : [],
+    // Expenses of the last 90 days; every advance and what each farmer still owes; open orders and
+    // those of the last 90 days, with how much was delivered. Roles that may not read them get [].
+    ids.length ? fetchAll(() => sb.from('expenses').select('*').in('mill_id', ids).gte('spent_on', sinceDay).is('deleted_at', null).order('id')) : none(),
+    fetchAll(() => sb.from('advances').select('*').eq('org_id', orgId).is('deleted_at', null).order('id')),
+    fetchAll(() => sb.from('advance_balance').select('*').eq('org_id', orgId).order('farmer_id')),
+    ids.length ? fetchAll(() => sb.from('orders').select('*').in('mill_id', ids).is('deleted_at', null).or(`closed_at.is.null,created_at.gte."${since}"`).order('id')) : none(),
+    ids.length ? fetchAll(() => sb.from('order_status').select('*').in('mill_id', ids).order('order_id')) : none(),
     ...Object.entries(MILL_TABLES).map(([k, t]) => big(k, t)),
   ]);
-  const data = { orgId, at: now, fullAt: allFull ? now : prev.fullAt, mills, farmers, buyers, members, tax, stock, machines, gate, buys, runs, sales, ...owed };
+  const data = { orgId, at: now, fullAt: allFull ? now : prev.fullAt, mills, farmers, buyers, members, tax, stock, machines, expenses, advances, advBal, orders, orderStatus, gate, buys, runs, sales, ...owed };
   LS.set('giling:data:' + orgId, data);
   return data;
 }
@@ -123,9 +132,10 @@ export async function backupOrg(orgId) {
   ]);
   const ids = mills.map((m) => m.id);
   const byMill = (t) => (ids.length ? fetchAll(() => sb.from(t).select('*').in('mill_id', ids).order('created_at').order('id')) : []);
-  const [gate_visits, paddy_purchases, milling_runs, sales, stock_adjustments, machines] = await Promise.all(
-    ['gate_visits', 'paddy_purchases', 'milling_runs', 'sales', 'stock_adjustments', 'machines'].map(byMill));
-  return { organizations, mills, memberships, farmers, buyers, tax_settings, gate_visits, paddy_purchases, milling_runs, sales, stock_adjustments, machines };
+  const [gate_visits, paddy_purchases, milling_runs, sales, stock_adjustments, machines, expenses, orders] = await Promise.all(
+    ['gate_visits', 'paddy_purchases', 'milling_runs', 'sales', 'stock_adjustments', 'machines', 'expenses', 'orders'].map(byMill));
+  const advances = await byOrg('advances');
+  return { organizations, mills, memberships, farmers, buyers, tax_settings, gate_visits, paddy_purchases, milling_runs, sales, stock_adjustments, machines, expenses, advances, orders };
 }
 
 /** Forget saved copies of companies this person no longer belongs to. */
@@ -178,7 +188,7 @@ export function flush() {
 /** The server's records plus the ones still in the outbox, marked _pending. */
 export function withPending(data, orgId) {
   if (!data) return data;
-  const key = Object.fromEntries(Object.entries({ ...MILL_TABLES, farmers: 'farmers', buyers: 'buyers', adj: 'stock_adjustments' }).map(([k, v]) => [v, k]));
+  const key = Object.fromEntries(Object.entries({ ...MILL_TABLES, farmers: 'farmers', buyers: 'buyers', adj: 'stock_adjustments', expenses: 'expenses', advances: 'advances', orders: 'orders' }).map(([k, v]) => [v, k]));
   const d = { ...data };
   for (const it of outbox()) {
     if (it.orgId !== orgId || !key[it.table]) continue;

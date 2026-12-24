@@ -84,6 +84,22 @@ export async function makeDemo(lang = 'id') {
     { mill_id: mill.id, plate: 'E 8812 KL', farmer_id: farmers[0].id, arrived_at: new Date(now - 38 * 60000).toISOString() },
     { mill_id: mill.id, plate: 'E 1934 PA', farmer_id: farmers[3].id, arrived_at: new Date(now - 12 * 60000).toISOString() },
   ]);
+  // Running costs, two farmer advances and two buyer orders (one of them late).
+  const exp = [];
+  for (let k = days - 1; k >= 0; k -= 7) {
+    exp.push({ mill_id: mill.id, kind: 'diesel', amount_rp: Math.round(between(1800, 2600)) * 1000, spent_on: addDays(today, -k) });
+    exp.push({ mill_id: mill.id, kind: 'wages', amount_rp: 4200000, spent_on: addDays(today, -k) });
+  }
+  for (let k = days - 1; k >= 0; k -= 30) exp.push({ mill_id: mill.id, kind: 'electricity', amount_rp: 6800000, spent_on: addDays(today, -k) });
+  await ins('expenses', exp);
+  await ins('advances', [
+    { org_id: orgId, farmer_id: farmers[1].id, mill_id: mill.id, amount_rp: 3000000, given_on: addDays(today, -20) },
+    { org_id: orgId, farmer_id: farmers[4].id, mill_id: mill.id, amount_rp: 1500000, given_on: addDays(today, -6) },
+  ]);
+  await ins('orders', [
+    { mill_id: mill.id, buyer_id: buyers[0].id, item: 'rice', kg: 8000, price_per_kg: rice, due_on: addDays(today, -1), created_at: stamp(9, 10, 0) },
+    { mill_id: mill.id, buyer_id: buyers[1].id, item: 'rice', kg: 15000, price_per_kg: rice + 100, due_on: addDays(today, 6), created_at: stamp(2, 11, 0) },
+  ]);
   const { data: mach } = await sb.from('machines').select('id, service_every_days').eq('mill_id', mill.id).order('created_at');
   const ago = [27, 12, 40, 20];
   for (const [i, m] of (mach || []).entries()) {

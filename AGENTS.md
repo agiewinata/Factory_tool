@@ -13,6 +13,7 @@ It also has:
 - 2-step login: TOTP from an authenticator app, for anyone, recommended for owners.
 - A privacy notice and an Indonesian staff guide, as static pages.
 - A button to erase a farmer's or buyer's phone number and village (UU PDP).
+- Expenses, farmer advances (kasbon), buyer orders (screen "Pengeluaran, kasbon & pesanan", view `books`), a daily WhatsApp report, and printing receipts on a Bluetooth thermal printer.
 
 **Phase 1 is built:** one company, its mills, daily use. Phases 2 to 5 of the backend plan are not built yet: sensors, live dryer readings, prices from other regions, billing and trials.
 
@@ -46,7 +47,9 @@ src/db.js             Supabase client, loading (full + delta), the offline outbo
 src/sync.js           uuid(), isRetryable(), mergeRows(), newestChange()
 src/demo.js           "Coba dengan contoh data": builds a sample company (seeded random, mulberry32)
 src/i18n.js           every word on screen, id and en. Add new keys to BOTH languages
-src/receipt.js        WhatsApp receipt text and wa.me link (Indonesian numbers 08.. become 628..)
+src/receipt.js        WhatsApp receipt text and wa.me link (Indonesian numbers 08.. become 628..); shows advance kept back
+src/report.js         daily report text (reportText) and ESC/POS printer bytes (escposBytes, 32 letters a line, ASCII only)
+src/printer.js        Web Bluetooth: picks the printer once, finds a writable characteristic, sends 20-byte pieces
 src/xlsx.js           minimal .xlsx writer, makeXlsx (one sheet) and makeWorkbook (several); inline strings, so no formula injection
 public/privasi.html   privacy notice (UU PDP), id + en; public/panduan.html one-page staff guide (id); both use public/pages.css
 .github/workflows/    tests.yml runs every test on GitHub on each push
@@ -74,6 +77,17 @@ Migrations, which **must run in this order**. The owner pastes them into the Sup
    - The `links` trigger (`check_links`): a record may only point at a farmer, buyer or truck of the same company or mill.
 3. `20261224200000_security.sql`: the hardening (section 4).
 4. `20261224300000_two_step.sql`: `my_email()` also returns null when the person has a verified 2-step factor (`auth.mfa_factors`) but the token is not `aal2`. So with 2-step login on, a password alone reads and writes nothing.
+5. `20261224400000_expenses_advances_orders.sql`:
+   - Tables `expenses` (mill, kind, amount_rp, spent_on), `advances` (org, farmer, optional mill, kind give/repay, amount_rp, given_on) and `orders` (mill, buyer, item, kg, optional price and due_on, closed_at).
+   - New columns: `paddy_purchases.advance_rp` (the part of a purchase kept back to pay off the farmer's advance) and `sales.order_id`.
+   - Triggers:
+     - `cap_advance` lowers advance_rp to what is still owed, so a purchase is never refused or lost.
+     - `repay` refuses a cash repayment bigger than what is owed.
+     - `unadvance` refuses hiding an advance that was already partly paid back.
+     - `check_links` (replaced) also checks orders: same mill, buyer and item.
+     - `guard_update` and `guard_insert` (replaced) cover the new tables and the spent_on and given_on dates.
+   - Views `advance_balance` (what each farmer still owes, across all mills) and `order_status` (kg delivered per order). Both run as the owner, with `security_barrier`, and filter themselves with my_org_ids or my_mill_ids. This lets a gate clerk see the whole advance, and the operator see delivery progress, without reading sales.
+   - `advance_left()` is internal only: no EXECUTE for app users.
 
 **Rule:** never edit a migration that has already been released, because the owner has run it. Add a new, dated file and tell the owner to run it. Use `NOT VALID` for new CHECK constraints, so old rows don't block the migration.
 
@@ -100,6 +114,9 @@ Migrations, which **must run in this order**. The owner pastes them into the Sup
 | mark machine serviced | ✓ | ✓ | | ✓ (only last_service_on) | | |
 | edit machines, mills, prices | ✓ | machines | | | | |
 | tax amounts | ✓ | read | | | ✓ | read |
+| expenses | ✓ (hide) | ✓ (hide) | | | add, read | read |
+| advances (kasbon) | ✓ | ✓ | read, take off a purchase | | read | read |
+| orders | ✓ | ✓ | | read | read | read |
 | team (memberships) | ✓ | | | | | |
 
 ## 4. Security model: invariants that must keep holding
@@ -154,6 +171,8 @@ Migrations, which **must run in this order**. The owner pastes them into the Sup
   - It is stored in localStorage, tagged with the user's email, and sent with `upsert(..., { onConflict: 'id', ignoreDuplicates: true })`, so sending it twice saves it once.
   - `isRetryable(e)`: status 401, 408, 429, 5xx, PGRST30x or no status means try again later. Any 5-character SQLSTATE code means the server said no, and the record leaves the outbox with a toast.
   - The db.js wrappers attach the HTTP `status` to errors. Keep that, or every refusal shows as "needs signal".
+- **Expenses, advances and orders** are loaded in full every time (they are small): expenses of the last 90 days, every advance plus `advance_balance`, open orders plus those of the last 90 days, plus `order_status`. They go through the outbox like other records. `M.advanceLeft` and `M.orderRows` add what is still waiting on the phone.
+- **Real milling cost:** `millTerms` uses expenses ÷ rice kg over 30 days as `proc` when there are both (`procReal: true`), otherwise the mill's setting.
 - **Loading** (`db.loadOrg`):
   - A full load keeps the last 90 days (`KEEP_DAYS`), plus every unpaid purchase and sale of any age (`owedBuys`, `owedSales`).
   - After that, a delta load fetches only rows with `updated_at >= newest - 60 s`, merged with `mergeRows`.
@@ -185,9 +204,9 @@ Every test must pass before you push:
 
 | command | what it covers | last result |
 |---|---|---|
-| `npm test` | the sums, sync helpers, receipts, xlsx and the multi-sheet backup file (read back with openpyxl if present) | 29 pass |
-| `npm run test:db` | 13 access-rule tests + 19 attacks (tests/attack.test.js, including password-only login with 2-step on) | 32 pass |
-| `CHROME_PATH=... LAN_URL=http://<lan-ip>:5173/ npm run test:e2e` | 34 real-browser flows at 390/360/1440 px: sign-up with email confirm via Mailpit, every record flow, no signal, payments, history + Excel, WhatsApp receipt, backup file, erasing personal details, privacy and guide pages, 2-step login on and off, clerk limits, sample company, stranger cannot start a company, password reset, sign-out wipe, plain-http LAN save | 34 pass, no script errors |
+| `npm test` | the sums, sync helpers, receipts, xlsx, the backup file, and expenses, advances, orders, the daily report and printer bytes (tests/money.test.js) | 37 pass |
+| `npm run test:db` | 13 access-rule tests + 24 attacks (tests/attack.test.js, including password-only login with 2-step on, and the new tables) | 37 pass |
+| `CHROME_PATH=... LAN_URL=http://<lan-ip>:5173/ npm run test:e2e` | 39 real-browser flows (also expenses, advances on a purchase and cash repayment, orders counted by a sale, the daily report link, printing to a pretend Bluetooth printer) at 390/360/1440 px: sign-up with email confirm via Mailpit, every record flow, no signal, payments, history + Excel, WhatsApp receipt, backup file, erasing personal details, privacy and guide pages, 2-step login on and off, clerk limits, sample company, stranger cannot start a company, password reset, sign-out wipe, plain-http LAN save | 39 pass, no script errors |
 | `APP_URL=http://localhost:4173/ npm run test:offline` | built app opens with no signal; no CSP violations | pass |
 | `APP_URL=... npm run test:attack-ui` | script injection on every screen, frame refusal, removed staff lose the saved copy; run on dev (5173) and preview (4173) | pass on both |
 
@@ -254,7 +273,7 @@ Also fixed:
 
 **Waiting on the owner:**
 - Create the Supabase cloud project.
-- Run the 4 SQL files in order.
+- Run the 5 SQL files in order.
 - Apply the dashboard settings in README "Keeping it safe": confirm email on, secure password change, 8-character minimum, Site URL, no service key in the app, TOTP on, own SMTP sender.
 - Accounts only the owner can make: own email sender (SMTP), Supabase Pro for restorable backups and no pausing, Sentry for error reports, a second Supabase project as a test copy, hosting on Cloudflare Pages or Netlify.
 - Host on https.
@@ -271,3 +290,5 @@ Also fixed:
 - Turning off pg_graphql in the cloud. It is harmless with the current grants.
 - Phases 2 to 5: sensors, dryer, regional prices, billing and trials.
 - Importing the mill's existing records from Excel or paper books. This needs a sample of how they keep them now.
+- Price by moisture (a price table that fills in the price at the gate). The owner skipped it for now.
+- Printing on a real Bluetooth printer is not tested. Only the bytes and a pretend printer are. Printers differ: if one doesn't work, check which service and characteristic it uses (printer.js `SERVICES`).

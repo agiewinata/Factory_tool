@@ -478,6 +478,157 @@ try {
     await p.click('[data-tab=home]');
   });
 
+  // ------------------------------------------------ expenses, advances, orders, daily report, printing
+  const books = async (tab) => {
+    await p.click('[data-tab=more]');
+    await p.click('#p-more [data-go=books]');
+    await p.waitForSelector('#p-books h1.ttl');
+    if (tab) await p.click(`#p-books [data-book=${tab}]`);
+    await p.waitForTimeout(300);
+  };
+  await step('expenses: recording diesel makes profit use the real milling cost', async () => {
+    await books();
+    assert.deepEqual(await p.locator('#p-books [data-book]').evaluateAll((els) => els.map((e) => e.dataset.book)), ['exp', 'adv', 'ord']);
+    assert.match(await text(p, '#p-books'), /masih memakai biaya giling di Pengaturan/);
+    await p.selectOption('form[data-form=expense] select[name=kind]', 'diesel');
+    await p.fill('form[data-form=expense] input[name=amount_rp]', '500000');
+    await p.fill('form[data-form=expense] input[name=note]', '200 liter');
+    await p.click('form[data-form=expense] button[type=submit]');
+    await p.waitForFunction(() => /200 liter/.test(document.querySelector('#p-books')?.innerText || ''));
+    const b = await text(p, '#p-books');
+    assert.match(b, /Solar/);
+    assert.match(b, /Rp500\.000/);
+    assert.match(b, /biaya giling nyata/);
+    await shot(p, '33-phone-expenses');
+  });
+  await step('advances: lend to a farmer, the next purchase takes it off, and the receipt shows it', async () => {
+    await books('adv');
+    await p.fill('form[data-form=advance] input[name=farmer]', 'Pak Wahyu');
+    await p.fill('form[data-form=advance] input[name=amount_rp]', '1000000');
+    await p.click('form[data-form=advance] button[type=submit]');
+    await p.waitForFunction(() => /Pak Wahyu[\s\S]*Rp1\.000\.000/.test(document.querySelector('#p-books')?.innerText || ''));
+    await shot(p, '34-phone-advances');
+    await p.click('#p-books [data-back]');
+    await add(p, 'buy');
+    await sheet(p).locator('[data-who-input]').pressSequentially('Pak Wahyu');
+    await sheet(p).locator('[data-fw]').first().click();
+    await sheet(p).locator('[data-nx]').click();
+    await keys(p, '100');
+    await sheet(p).locator('[data-nx]').click();
+    await keys(p, '20');
+    await sheet(p).locator('[data-nx]').click();
+    await clearKeys(p);
+    await keys(p, '7000');
+    await sheet(p).locator('[data-nx]').click();
+    let sh = await sheet(p).innerText();
+    assert.match(sh, /Sisa kasbon[\s\S]*Rp1\.000\.000/);
+    assert.match(sh, /Potong kasbon[\s\S]*Rp700\.000/, 'never more than the purchase');
+    assert.match(sh, /Dibayar[\s\S]*Rp0/);
+    await sheet(p).locator('[data-extra=advance]').fill('200000');
+    sh = await sheet(p).innerText();
+    assert.match(sh, /Dibayar[\s\S]*Rp500\.000/);
+    await shot(p, '35-phone-buy-advance');
+    await sheet(p).locator('[data-save]').click();
+    await sheet(p).locator('.okc').waitFor();
+    const href = decodeURIComponent(await sheet(p).locator('[data-receipt] a.wa').getAttribute('href'));
+    assert.match(href, /Potong kasbon: Rp200\.000/);
+    assert.match(href, /\*Dibayar: Rp500\.000\*/);
+    assert.match(href, /Sisa kasbon: Rp800\.000/);
+    await sheet(p).locator('[data-close]').click();
+    await p.waitForTimeout(1500);
+    await books('adv');
+    assert.match(await text(p, '#p-books'), /Pak Wahyu[\s\S]*Rp800\.000/);
+    // paid back in cash: the app asks how much, with the full amount filled in
+    await p.click('#p-books [data-repay]');
+    assert.equal(await p.inputValue('form[data-form=repay] input[name=amount_rp]'), '800000');
+    await p.fill('form[data-form=repay] input[name=amount_rp]', '900000');
+    assert.equal(await p.locator('form[data-form=repay] input[name=amount_rp]').evaluate((e) => e.checkValidity()), false, 'more than is owed cannot be sent');
+    await p.fill('form[data-form=repay] input[name=amount_rp]', '800000');
+    await p.click('form[data-form=repay] button[type=submit]');
+    await p.waitForFunction(() => /Tidak ada petani yang masih punya kasbon/.test(document.querySelector('#p-books')?.innerText || ''), null, { timeout: 15000 });
+    // and what the farmer is owed for the purchase is only the part not kept back
+    await p.click('#p-books [data-back]');
+    await p.click('[data-tab=more]');
+    await p.click('#p-more [data-go=money]');
+    await p.waitForSelector('#p-money h1.ttl');
+    assert.match(await text(p, '#p-money'), /Pak Wahyu[\s\S]*Rp500\.000/);
+    await p.click('#p-money [data-back]');
+  });
+  await step('orders: a sale counts against its order, and what is left shows', async () => {
+    await books('ord');
+    await p.fill('form[data-form=order] input[name=buyer]', 'CV Pesan Dulu');
+    await p.fill('form[data-form=order] input[name=kg]', '100');
+    await p.fill('form[data-form=order] input[name=price_per_kg]', '12500');
+    await p.fill('form[data-form=order] input[name=due_on]', new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10));
+    await p.click('form[data-form=order] button[type=submit]');
+    await p.waitForFunction(() => /CV Pesan Dulu[\s\S]*100 kg/.test(document.querySelector('#p-books')?.innerText || ''));
+    assert.match(await text(p, '#p-books'), /hari ini/);
+    await p.click('#p-books [data-back]');
+    await p.waitForTimeout(800);
+    await add(p, 'sell');
+    await sheet(p).locator('[data-who-input]').pressSequentially('CV Pesan Dulu');
+    await sheet(p).locator('[data-fw]').first().click();
+    await sheet(p).locator('[data-nx]').click();
+    await keys(p, '40');
+    await sheet(p).locator('[data-nx]').click();
+    await clearKeys(p);
+    await keys(p, '12500');
+    await sheet(p).locator('[data-nx]').click();
+    assert.ok(await sheet(p).locator('select[data-forder]').count(), 'the order can be picked');
+    assert.notEqual(await sheet(p).locator('select[data-forder]').inputValue(), '', 'the open order is picked by itself');
+    await sheet(p).locator('[data-save]').click();
+    await sheet(p).locator('.okc').waitFor();
+    await sheet(p).locator('[data-close]').click();
+    await p.waitForTimeout(1500);
+    await books('ord');
+    let b = await text(p, '#p-books');
+    assert.match(b, /CV Pesan Dulu[\s\S]*60 kg/);
+    assert.match(b, /40 dari 100 kg terkirim/);
+    await shot(p, '36-phone-orders');
+    await p.click('#p-books [data-closeorder]');
+    await p.waitForFunction(() => /Sudah selesai/.test(document.querySelector('#p-books')?.innerText || ''));
+    b = await text(p, '#p-books');
+    assert.match(b, /Tidak ada pesanan yang berjalan/);
+    await p.click('#p-books [data-back]');
+  });
+  await step('daily report: today\'s totals go to WhatsApp as one message', async () => {
+    await p.click('[data-tab=home]');
+    await p.waitForSelector('#p-home [data-report]');
+    const href = await p.locator('#p-home [data-report]').getAttribute('href');
+    assert.match(href, /^https:\/\/wa\.me\/\?text=/);
+    const msg = decodeURIComponent(href.split('text=')[1]);
+    assert.match(msg, /\*Laporan harian PB Tes\*/);
+    assert.match(msg, /Gabah masuk: /);
+    assert.match(msg, /Pengeluaran: Rp500\.000/);
+    assert.match(msg, /Belum dibayar ke petani: /);
+  });
+  await step('printed receipt: the receipt goes to a Bluetooth printer', async () => {
+    // A pretend printer that keeps what it is sent.
+    const q = await newPage(390, 844);
+    await q.context().addInitScript(() => {
+      window.__printed = [];
+      const ch = { properties: { write: true }, writeValue: async (b) => { window.__printed.push(...new Uint8Array(b.buffer || b)); } };
+      const device = { gatt: { connected: false, async connect() { this.connected = true; return this; }, async getPrimaryServices() { return [{ getCharacteristics: async () => [ch] }]; } } };
+      Object.defineProperty(navigator, 'bluetooth', { value: { requestDevice: async () => device } });
+    });
+    await q.goto(APP);
+    await q.fill('input[name=email]', mail('owner'));
+    await q.fill('input[name=password]', PW);
+    await q.click('form[data-form=auth] button[type=submit]');
+    await q.waitForSelector('#p-home h1.ttl');
+    await q.click('[data-tab=more]');
+    await q.click('#p-more [data-go=history]');
+    await q.waitForSelector('#p-history [data-print]');
+    await q.locator('#p-history [data-print]').first().click();
+    await q.waitForFunction(() => window.__printed.length > 50);
+    const bytes = await q.evaluate(() => window.__printed);
+    const txt = Buffer.from(bytes).toString('latin1');
+    assert.match(txt, /Nota pembelian gabah/);
+    assert.match(txt, /PB Tes - Haurgeulis/);
+    assert.ok(bytes.every((x) => x < 128), 'only plain letters go to the printer');
+    await q.close();
+  });
+
   // ------------------------------------------------ gate clerk
   const c = await newPage(360, 780);
   await step('the gate clerk sees no money and can only record trucks and paddy', async () => {

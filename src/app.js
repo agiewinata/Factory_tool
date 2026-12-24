@@ -6,6 +6,8 @@ import * as db from './db.js';
 import { makeDemo } from './demo.js';
 import { makeXlsx, makeWorkbook } from './xlsx.js';
 import { receiptText, waLink } from './receipt.js';
+import { reportText, escposBytes } from './report.js';
+import { canPrint, printBytes } from './printer.js';
 
 const $ = (id) => document.getElementById(id);
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -27,6 +29,8 @@ const I = {
   sack: svg('<path d="M8.5 4h7l-1 3c2.8 1.8 4 4.6 4 7.5a5.5 5.5 0 0 1-5.5 5.5h-2A5.5 5.5 0 0 1 5.5 14.5C5.5 11.6 6.7 8.8 9.5 7z"/>'),
   x: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
   ok: svg('<path d="M5 12l5 5 9-10"/>'),
+  book: svg('<path d="M5 4.5h11.5a2 2 0 0 1 2 2v13H7a2 2 0 0 1-2-2z"/><path d="M5 17.5a2 2 0 0 1 2-2h11.5M9 8.5h6"/>'),
+  printer: svg('<path d="M7 9V4.5h10V9"/><path d="M5 9h14v7h-3M8 16H5V9"/><path d="M8 13.5h8v6H8z"/>'),
   wallet: svg('<path d="M4 7.5h14.5v11H4z"/><path d="M4 7.5 15 4.5v3"/><circle cx="15" cy="13" r="1.2"/>'),
   list: svg('<path d="M8 6.5h11M8 12h11M8 17.5h11"/><circle cx="4.5" cy="6.5" r=".9"/><circle cx="4.5" cy="12" r=".9"/><circle cx="4.5" cy="17.5" r=".9"/>'),
   wa: svg('<path d="M5 19.5l1.1-3.6A7.5 7.5 0 1 1 9 18.6z"/><path d="M9.5 8.8c0 3 2.6 5.7 5.7 5.7l.9-1.5-1.8-.9-.8.8a4.3 4.3 0 0 1-2.4-2.4l.8-.8-.9-1.8z"/>'),
@@ -48,6 +52,8 @@ const S = {
   dismissed: new Set(db.store.get('giling:dismissed', [])),
   authMode: 'in', busy: false, online: navigator.onLine,
   hist: { kind: 'buys', period: 'week', mill: 'all' }, back: 'home',
+  repayFor: null, // farmer whose cash repayment is being typed
+  book: '', // which part of the books screen: exp, adv or ord
   needCode: false, // signed in with a password, the 2-step code is still to come
   mfa: null, // { on: factor | null, enroll: { id, qr, secret } | null } once read
 };
@@ -155,7 +161,12 @@ function derive() {
     gate: M.gateQueue(d, millIds, now).filter((v) => !db.store.get('giling:gatedone', []).includes(v.id)),
     tl: M.timeline(d, mills, now),
     owed: M.can(anyRoles, 'money') ? M.owed(d, millIds, now) : null,
+    advLeft: M.advanceLeft(d || {}),
+    orders: M.orderRows(d || {}, millIds, now),
+    exp: M.expenseSummary(d || {}, millIds, M.dayKey(now), 30),
+    books: [['exp', 'expensesSee'], ['adv', 'advancesSee'], ['ord', 'ordersSee']].filter(([, w]) => M.can(anyRoles, w)).map(([k]) => k),
   };
+  for (const a of V.alerts) if (a.kind === 'orderDue') { a.buyerName = d.buyers?.find((b) => b.id === a.buyerId)?.name || ''; a.itemName = t('items')[a.item] || a.item; }
   fixPicks(true);
 }
 function fixPicks(fresh = false) {
@@ -182,6 +193,7 @@ function setCalc(millId) {
 const stName = (st) => t(st);
 const stCls = (st) => (st === 'run' ? 'pos live' : st === 'alert' ? 'neg live' : '');
 const state = (st) => `<span class="${stCls(st)}" style="display:inline-flex;align-items:center;gap:6px"><span class="dot"></span>${stName(st)}</span>`;
+const live = (rows) => (rows || []).filter((r) => !r.deleted_at);
 const pend = (r) => (r._pending ? ` <span class="pend">· ${t('pending')}</span>` : '');
 const fill = (s) => Math.min(100, (s.stock.paddy + s.stock.rice) / Math.max(1, s.cap * 1000 * 4) * 100);
 
@@ -445,11 +457,30 @@ function receiptLink(kind, r) {
   const who = kind === 'buy' ? S.data.farmers.find((f) => f.id === r.farmer_id) : S.data.buyers.find((b) => b.id === r.buyer_id);
   const text = receiptText(kind, r, {
     company: company(), mill: V.snapOf(r.mill_id)?.name || '', who: who?.name || '', item: t('items')[r.item || 'rice'], lang: S.lang,
+    advanceLeft: kind === 'buy' && Number(r.advance_rp) > 0 ? (V.advLeft.get(r.farmer_id)?.left ?? null) : null,
     f: { rp, kgs: (v) => fmt(v, v % 1 ? 1 : 0) + ' kg', pct: (v) => pct(v), date: dateMid, clock: M.clock },
   });
   return waLink(who?.phone, text);
 }
 const waBtn = (kind, r, label = '') => `<a class="wa${label ? ' pill o' : ''}" href="${esc(receiptLink(kind, r))}" target="_blank" rel="noopener" aria-label="${t('sendWa')}">${I.wa}${label}</a>`;
+const printBtn = (kind, r, label = '') => (canPrint() ? `<button class="wa${label ? ' pill o' : ''}" data-print="${kind}:${esc(r.id)}" aria-label="${t('printR')}">${I.printer}${label}</button>` : '');
+/** The receipt text for printing: the same as the WhatsApp one. */
+function receiptPlain(kind, r) {
+  const who = kind === 'buy' ? S.data.farmers.find((f) => f.id === r.farmer_id) : S.data.buyers.find((b) => b.id === r.buyer_id);
+  return receiptText(kind, r, {
+    company: company(), mill: V.snapOf(r.mill_id)?.name || '', who: who?.name || '', item: t('items')[r.item || 'rice'], lang: S.lang,
+    advanceLeft: kind === 'buy' && Number(r.advance_rp) > 0 ? (V.advLeft.get(r.farmer_id)?.left ?? null) : null,
+    f: { rp, kgs: (v) => fmt(v, v % 1 ? 1 : 0) + ' kg', pct: (v) => pct(v), date: dateMid, clock: M.clock },
+  });
+}
+let lastReceipt = null; // the record on the "saved" screen, which may not be in the lists yet
+async function printReceipt(kind, id, b) {
+  const all = kind === 'buy' ? [...(S.data.buys || []), ...(S.data.owedBuys || [])] : [...(S.data.sales || []), ...(S.data.owedSales || [])];
+  const r = all.find((x) => x.id === id) || (lastReceipt?.[1]?.id === id ? lastReceipt[1] : null);
+  if (!r) return;
+  b.disabled = true;
+  try { await printBytes(escposBytes(receiptPlain(kind, r))); toast(t('printed')); } catch (e) { if (e?.name !== 'NotFoundError') toast(e?.message === 'no-write' ? t('printNoWrite') : t('printFail')); } finally { b.disabled = false; }
+}
 function owedDuo() {
   const o = V.owed;
   return `<div class="duo owed"><div><span class="lab">${t('toFarmers')}</span><b class="${o.farmers.total ? 'neg' : ''}">${jt(o.farmers.total)}</b><small class="lab">${t('nRec')(o.farmers.rows.length)}</small></div><div><span class="lab">${t('fromBuyers')}</span><b class="${o.buyers.total ? 'wrn' : ''}">${jt(o.buyers.total)}</b><small class="lab">${t('nRec')(o.buyers.rows.length)}</small></div></div>`;
@@ -464,9 +495,9 @@ function owedRows(list, table, kind) {
   const names = new Map((kind === 'buy' ? S.data.farmers : S.data.buyers).map((p) => [p.id, p.name]));
   const shown = list.rows.slice(0, 150);
   return shown.map((r) => {
-    const total = Number(r.total_rp ?? Math.round(Number(r.net_kg ?? r.kg) * Number(r.price_per_kg)));
+    const total = r.payable ?? Number(r.total_rp ?? Math.round(Number(r.net_kg ?? r.kg) * Number(r.price_per_kg)));
     const can = !r._pending && M.can(V.roles(r.mill_id), kind === 'buy' ? 'payFarmer' : 'payBuyer');
-    return `<div class="row"><div class="main"><div class="t" style="font-size:16px">${esc(names.get(kind === 'buy' ? r.farmer_id : r.buyer_id) || '–')}</div><div class="s">${V.snaps.length > 1 ? esc(V.snapOf(r.mill_id)?.name || '') + ' · ' : ''}<span class="nw">${dateShort(M.dayKey(r.created_at))}, <span class="${r.days > 14 ? 'neg' : ''}">${t('daysAgo')(r.days)}</span></span>${pend(r)}</div></div><div class="r">${rp(total)}<small>${kgs(Number(r.net_kg ?? r.kg))}</small></div>${waBtn(kind, r)}${can ? `<button class="swap" data-pay="${table}:${r.id}">${t('payBtn')}</button>` : ''}</div>`;
+    return `<div class="row"><div class="main"><div class="t" style="font-size:16px">${esc(names.get(kind === 'buy' ? r.farmer_id : r.buyer_id) || '–')}</div><div class="s">${V.snaps.length > 1 ? esc(V.snapOf(r.mill_id)?.name || '') + ' · ' : ''}<span class="nw">${dateShort(M.dayKey(r.created_at))}, <span class="${r.days > 14 ? 'neg' : ''}">${t('daysAgo')(r.days)}</span></span>${pend(r)}</div></div><div class="r">${rp(total)}<small>${kgs(Number(r.net_kg ?? r.kg))}</small></div>${waBtn(kind, r)}${printBtn(kind, r)}${can ? `<button class="swap" data-pay="${table}:${r.id}">${t('payBtn')}</button>` : ''}</div>`;
   }).join('') + (list.rows.length > shown.length ? `<p class="lab" style="padding:10px 0">${t('hMore')(list.rows.length - shown.length)}</p>` : '');
 }
 function moneyBody(web) {
@@ -491,9 +522,9 @@ function historyBody() {
   const periods = [['week', t('pWeek')], ['month', t('pMonth')], ['lastMonth', t('pLastMonth')], ['30', t('p30')], ['90', t('p90')]];
   const money = (r) => M.can(V.roles(r.mill_id), 'money') || k === 'buys';
   const row = (r) => {
-    if (k === 'buys') return `<div class="row"><div class="main"><div class="t" style="font-size:16px">${esc(r.who || '–')}</div><div class="s">${dateShort(r.day)} ${M.clock(r.created_at)}${r.mill ? ' · ' + esc(r.mill) : ''} · ${fmt(r.net_kg)} kg · ${pct(r.moisture_pct)}${pend(r)}</div></div><div class="r">${rp(r.total)}<small class="${r.paid ? 'pos' : ''}">${rp(r.price_per_kg)}/kg · ${r.paid ? t('paidL') : t('unpaidL')}</small></div>${waBtn('buy', r)}</div>`;
+    if (k === 'buys') return `<div class="row"><div class="main"><div class="t" style="font-size:16px">${esc(r.who || '–')}</div><div class="s">${dateShort(r.day)} ${M.clock(r.created_at)}${r.mill ? ' · ' + esc(r.mill) : ''} · ${fmt(r.net_kg)} kg · ${pct(r.moisture_pct)}${pend(r)}</div></div><div class="r">${rp(r.total)}<small class="${r.paid ? 'pos' : ''}">${rp(r.price_per_kg)}/kg · ${r.paid ? t('paidL') : t('unpaidL')}</small></div>${waBtn('buy', r)}${printBtn('buy', r)}</div>`;
     if (k === 'runs') return `<div class="row"><div class="main"><div class="t" style="font-size:16px">${fmt(r.rice_kg)} kg ${items.rice.toLowerCase()}</div><div class="s">${dateShort(r.day)} ${M.clock(r.created_at)}${r.mill ? ' · ' + esc(r.mill) : ''}${r.who ? ' · ' + esc(r.who) : ''} · ${fmt(r.paddy_kg)} kg ${items.paddy.toLowerCase()}${pend(r)}</div></div><div class="r">${pct(r.yield)}<small>${t('yield')}</small></div></div>`;
-    return `<div class="row"><div class="main"><div class="t" style="font-size:16px">${esc(r.who || '–')}</div><div class="s">${dateShort(r.day)} ${M.clock(r.created_at)}${r.mill ? ' · ' + esc(r.mill) : ''} · ${fmt(r.kg)} kg ${items[r.item || 'rice'].toLowerCase()}${pend(r)}</div></div><div class="r">${money(r) ? rp(r.total) : ''}<small class="${r.paid ? 'pos' : ''}">${rp(r.price_per_kg)}/kg · ${r.paid ? t('paidL') : t('unpaidL')}</small></div>${waBtn('sell', r)}</div>`;
+    return `<div class="row"><div class="main"><div class="t" style="font-size:16px">${esc(r.who || '–')}</div><div class="s">${dateShort(r.day)} ${M.clock(r.created_at)}${r.mill ? ' · ' + esc(r.mill) : ''} · ${fmt(r.kg)} kg ${items[r.item || 'rice'].toLowerCase()}${pend(r)}</div></div><div class="r">${money(r) ? rp(r.total) : ''}<small class="${r.paid ? 'pos' : ''}">${rp(r.price_per_kg)}/kg · ${r.paid ? t('paidL') : t('unpaidL')}</small></div>${waBtn('sell', r)}${printBtn('sell', r)}</div>`;
   };
   const shown = h.rows.slice(0, 200);
   if (V.snaps.length < 2) shown.forEach((r) => { r.mill = ''; });
@@ -548,6 +579,93 @@ async function downloadBackup(b) {
     toast(t('backupDone'));
   } catch (e) { toast(errMsg(e)); } finally { if (document.body.contains(b)) { b.disabled = false; b.textContent = t('backupBtn'); } }
 }
+// ------------------------------------------------------------ expenses, advances (kasbon) and orders
+
+const today = () => M.dayKey(Date.now());
+const canAt = (what) => V.mills.filter((m) => M.can(V.roles(m.id), what));
+const millSel = (mills, name = 'mill_id', opt = false) => (mills.length > 1 || opt
+  ? `<label class="fld"><span>${t('mills')}</span><select name="${name}">${opt ? `<option value="">${t('anyMill')}</option>` : ''}${mills.map((m) => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select></label>`
+  : `<input type="hidden" name="${name}" value="${mills[0]?.id || ''}">`);
+const fieldB = (name, label, extra = '', type = 'text', value = '') => `<label class="fld"><span>${label}</span><input name="${name}" type="${type}" value="${esc(value)}" ${type === 'number' ? 'inputmode="numeric" step="1"' : ''} ${extra}></label>`;
+const del = (table, r) => (!r._pending && M.can(V.roles(r.mill_id || null), 'hide') ? `<button class="gx" data-hide="${table}:${r.id}" aria-label="${t('hideRow')}">${I.x}</button>` : '');
+const millName = (id) => (V.snaps.length > 1 && id ? esc(V.snapOf(id)?.name || '') + ' · ' : '');
+
+function expBody(web) {
+  const x = V.exp, part = (title, html) => (web ? wsec(title) + html : sec(title) + html);
+  const addAt = canAt('expensesAdd');
+  const real = V.snaps.filter((sn) => sn.terms.procReal);
+  const kinds = M.EXPENSE_KINDS.filter((k) => x.byKind[k] > 0);
+  const top = `<div class="duo owed"><div><span class="lab">${t('exp30')}</span><b>${jt(x.total)}</b><small class="lab">${t('nRec')(x.rows.length)}</small></div><div><span class="lab">${t('expPerKg')}</span><b>${x.perKg == null ? '–' : rp(x.perKg)}</b><small class="lab">${t('expPerKgS')}</small></div></div>
+<p class="lab" style="margin:10px 0 0">${real.length ? t('expRealOn') : t('expRealOff')}</p>
+${kinds.length ? `<div class="bars" style="margin-top:14px">${kinds.map((k) => `<div class="b"><span>${t('expKinds')[k]}</span><div class="ruler"><span class="base"></span><span class="fill" data-w="${(x.byKind[k] / Math.max(...kinds.map((q) => x.byKind[q]))) * 100}"></span></div><b>${jt(x.byKind[k])}</b></div>`).join('')}</div>` : ''}`;
+  const form = addAt.length ? part(t('expAdd'), `<form class="set" data-form="expense" style="border:0;padding-top:0">${millSel(addAt)}
+<label class="fld"><span>${t('expKind')}</span><select name="kind">${M.EXPENSE_KINDS.map((k) => `<option value="${k}">${t('expKinds')[k]}</option>`).join('')}</select></label>
+${fieldB('amount_rp', t('amountRp'), 'required min="1" max="100000000000"', 'number')}${fieldB('spent_on', t('dateL'), `required max="${today()}"`, 'date', today())}${fieldB('note', t('note'), 'maxlength="200"')}
+<button class="pill k" type="submit">${t('save')}</button></form>`) : '';
+  const list = x.rows.length ? x.rows.slice(0, 100).map((r) => `<div class="row"><div class="main"><div class="t" style="font-size:16px">${t('expKinds')[r.kind] || esc(r.kind)}</div><div class="s">${millName(r.mill_id)}${dateShort(String(r.spent_on).slice(0, 10))}${r.note ? ' · ' + esc(r.note) : ''}${pend(r)}</div></div><div class="r">${rp(Number(r.amount_rp))}</div>${del('expenses', r)}</div>`).join('') : `<p class="lab" style="padding:14px 0">${t('expNone')}</p>`;
+  return top + form + part(t('exp30L'), list);
+}
+
+function advBody(web) {
+  const part = (title, html) => (web ? wsec(title) + html : sec(title) + html);
+  const can = V.canSee('advancesAdd');
+  const names = new Map(S.data.farmers.map((f) => [f.id, f.name]));
+  const owing = [...V.advLeft.entries()].filter(([, v]) => v.left > 0).sort((a, b) => b[1].left - a[1].left);
+  const total = owing.reduce((a, [, v]) => a + v.left, 0);
+  const top = `<div class="duo owed"><div><span class="lab">${t('advTotal')}</span><b class="${total ? 'wrn' : ''}">${jt(total)}</b><small class="lab">${t('advN')(owing.length)}</small></div></div>`;
+  const repayForm = (fid, left) => `<form class="set" data-form="repay" data-fid="${fid}" style="border:0;padding:4px 0 14px"><label class="fld sm"><span>${t('repayQ')(rp(left))}</span><input name="amount_rp" type="number" inputmode="numeric" step="1" min="1" max="${left}" required value="${left}"></label><button class="pill k" type="submit">${t('save')}</button> <button class="swap" type="button" data-repay="">${t('cancel')}</button></form>`;
+  const rows = owing.length ? owing.map(([fid, v]) => `<div class="row"><div class="main"><div class="t" style="font-size:16px">${esc(names.get(fid) || '–')}</div><div class="s">${v.lastGiven ? t('advLast')(dateShort(v.lastGiven)) : ''}</div></div><div class="r">${rp(v.left)}</div>${can && S.repayFor !== fid ? `<button class="swap" data-repay="${fid}">${t('repayBtn')}</button>` : ''}</div>${can && S.repayFor === fid ? repayForm(fid, v.left) : ''}`).join('') : `<p class="lab" style="padding:14px 0">${t('advNone')}</p>`;
+  const form = can ? part(t('advAdd'), `<form class="set" data-form="advance" style="border:0;padding-top:0"><datalist id="dl-farmers">${S.data.farmers.slice(0, 500).map((f) => `<option value="${esc(f.name)}"></option>`).join('')}</datalist>
+${fieldB('farmer', t('farmer'), 'required maxlength="80" list="dl-farmers" autocomplete="off"')}${fieldB('amount_rp', t('amountRp'), 'required min="1" max="10000000000"', 'number')}
+${fieldB('given_on', t('dateL'), `required max="${today()}"`, 'date', today())}${millSel(canAt('advancesAdd'), 'mill_id', true)}${fieldB('note', t('note'), 'maxlength="200"')}
+<p class="lab">${t('advHint')}</p><button class="pill k" type="submit">${t('advGive')}</button></form>`) : '';
+  const recent = live(S.data.advances).sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, 30);
+  const hist = recent.length ? recent.map((r) => `<div class="row"><div class="main"><div class="t" style="font-size:16px">${esc(names.get(r.farmer_id) || '–')}</div><div class="s">${dateShort(String(r.given_on || today()).slice(0, 10))} · ${r.kind === 'repay' ? t('advRepaid') : t('advGiven')}${r.note ? ' · ' + esc(r.note) : ''}${pend(r)}</div></div><div class="r ${r.kind === 'repay' ? 'pos' : ''}">${r.kind === 'repay' ? '−' : ''}${rp(Number(r.amount_rp))}</div>${can && !r._pending ? `<button class="gx" data-hide="advances:${r.id}" aria-label="${t('hideRow')}">${I.x}</button>` : ''}</div>`).join('') : '';
+  return top + part(t('advOwing'), rows) + form + (hist ? part(t('advHist'), hist) : '');
+}
+
+function ordBody(web) {
+  const part = (title, html) => (web ? wsec(title) + html : sec(title) + html);
+  const addAt = canAt('ordersAdd');
+  const names = new Map((S.data.buyers || []).map((b) => [b.id, b.name]));
+  const open = V.orders.filter((o) => !o.done), done = V.orders.filter((o) => o.done).slice(0, 15);
+  const row = (o) => {
+    const late = !o.done && o.daysLeft != null && o.daysLeft < 0, soon = !o.done && o.daysLeft != null && o.daysLeft <= 2;
+    const due = o.due_on ? `<span class="${late ? 'neg' : soon ? 'wrn' : ''}">${t('dueL')(dateShort(String(o.due_on).slice(0, 10)), o.daysLeft)}</span>` : t('noDue');
+    const can = !o._pending && M.can(V.roles(o.mill_id), 'ordersAdd');
+    return `<div class="row"><div class="main"><div class="t" style="font-size:16px">${esc(names.get(o.buyer_id) || '–')}</div><div class="s">${millName(o.mill_id)}${t('items')[o.item]} · ${due}${o.price_per_kg ? ' · ' + rp(o.price_per_kg) + '/kg' : ''}${o.note ? ' · ' + esc(o.note) : ''}${pend(o)}</div></div><div class="r">${fmt(o.leftKg)} kg<small>${t('ofKg')(fmt(o.deliveredKg), fmt(Number(o.kg)))}</small></div>${!o.done && can ? `<button class="swap" data-closeorder="${o.id}">${t('closeOrder')}</button>` : ''}${can ? `<button class="gx" data-hide="orders:${o.id}" aria-label="${t('hideRow')}">${I.x}</button>` : ''}</div>`;
+  };
+  const top = `<div class="duo owed"><div><span class="lab">${t('ordOpen')}</span><b>${open.length}</b><small class="lab">${tn(open.reduce((a, o) => a + o.leftKg, 0))} ${t('ordLeft')}</small></div><div><span class="lab">${t('ordLate')}</span><b class="${open.some((o) => o.daysLeft != null && o.daysLeft < 0) ? 'neg' : ''}">${open.filter((o) => o.daysLeft != null && o.daysLeft < 0).length}</b></div></div>`;
+  const form = addAt.length ? part(t('ordAdd'), `<form class="set" data-form="order" style="border:0;padding-top:0"><datalist id="dl-buyers">${(S.data.buyers || []).slice(0, 500).map((b) => `<option value="${esc(b.name)}"></option>`).join('')}</datalist>
+${fieldB('buyer', t('buyer'), 'required maxlength="80" list="dl-buyers" autocomplete="off"')}${millSel(addAt)}
+<label class="fld"><span>${isId() ? 'Barang' : 'Item'}</span><select name="item">${['rice', 'broken', 'bran', 'husk'].map((i) => `<option value="${i}">${t('items')[i]}</option>`).join('')}</select></label>
+<div class="two">${fieldB('kg', 'kg', 'required min="1" max="2000000"', 'number')}${fieldB('price_per_kg', t('priceOpt'), 'min="1" max="100000"', 'number')}</div>
+${fieldB('due_on', t('dueOn'), `min="${today()}"`, 'date')}${fieldB('note', t('note'), 'maxlength="200"')}
+<p class="lab">${t('ordHint')}</p><button class="pill k" type="submit">${t('save')}</button></form>`) : '';
+  return top + part(t('ordOpenL'), open.length ? open.map(row).join('') : `<p class="lab" style="padding:14px 0">${t('ordNone')}</p>`) + form + (done.length ? part(t('ordDone'), done.map(row).join('')) : '');
+}
+
+function booksBody(web) {
+  const tabs = V.books;
+  if (!tabs.length) return `<p class="lab">${t('noPermission')}</p>`;
+  if (!tabs.includes(S.book)) S.book = tabs[0];
+  const seg = tabs.length > 1 ? `<div class="seg" role="group" style="margin:16px 0 6px">${tabs.map((k) => `<button data-book="${k}" aria-pressed="${S.book === k}">${t('bookTabs')[k]}</button>`).join('')}</div>` : '';
+  return seg + (S.book === 'exp' ? expBody(web) : S.book === 'adv' ? advBody(web) : ordBody(web));
+}
+function pBooks() {
+  $('p-books').innerHTML = `<div class="ptop dhd"><button class="back" data-back aria-label="${isId() ? 'Kembali' : 'Back'}">${I.back}</button></div><h1 class="ttl">${t('booksT')}</h1><p class="lab" style="font-size:16px">${t('booksS')}</p>${booksBody(false)}<div style="height:24px"></div>`;
+  anim($('p-books'));
+}
+function wBooks() { $('wm').innerHTML = `${wBar(t('booksT'))}<div class="wh"><div><h1>${t('booksT')}</h1><p>${t('booksS')}</p></div></div><div style="max-width:860px">${booksBody(true)}</div>`; anim($('wm')); }
+
+// The daily report: today's totals as a WhatsApp message.
+function reportLink() {
+  const r = M.dayReport(S.data, V.mills.filter((m) => M.can(V.roles(m.id), 'report')), Date.now());
+  const text = reportText(r, { company: company(), lang: S.lang, money: V.money, f: { rp: (v) => rp(v), kgs: (v) => fmt(v, v % 1 ? 1 : 0) + ' kg', pct: (v) => pct(v), date: (d) => dateLong(d) } });
+  return waLink('', text);
+}
+const reportBtn = () => (V.canSee('report') ? `<a class="pill o" href="${esc(reportLink())}" target="_blank" rel="noopener" data-report style="display:inline-flex;align-items:center;gap:8px">${I.wa}${t('reportBtn')}</a>` : '');
+
 function pMoney() {
   $('p-money').innerHTML = `<div class="ptop dhd"><button class="back" data-back aria-label="${isId() ? 'Kembali' : 'Back'}">${I.back}</button></div><h1 class="ttl">${t('moneyT')}</h1><p class="lab" style="font-size:16px">${t('moneyS')}</p>${moneyBody(false)}<div style="height:24px"></div>`;
 }
@@ -589,7 +707,7 @@ ${sec(t('price30'))}${price30Block()}
 ${V.money ? sec(t('week')) + weekBlock('pw') + sec(t('cal')) + calBlock() : ''}
 ${sec(t('today'))}${timelineBlock()}
 ${V.canSee('stock') ? sec(t('farmers')) + farmerBlock() : ''}
-${owedSummary(false)}
+${owedSummary(false)}${V.canSee('report') ? `<div style="margin:14px 0 0">${reportBtn()}</div>` : ''}
 ${V.tax && V.money ? sec(t('tax')) + taxBlock() : ''}
 ${sn.length > 1 && V.money ? sec(t('compare')) + cmpRows() : ''}
 <div style="height:24px"></div>`;
@@ -639,17 +757,19 @@ function pAlerts() {
 function pMore() {
   const link = (v, icon, title, sub) => `<button class="row" data-go="${v}"><span style="color:var(--ink)">${icon}</span><div class="main"><div class="t">${title}</div><div class="s">${sub}</div></div>${I.chev}</button>`;
   $('p-more').innerHTML = `<div class="ptop"><span class="d">${esc(S.email)}</span></div><h1 class="ttl">${t('settings')}</h1>${pendingBar()}
-${V.money ? link('money', I.wallet, t('moneyT'), t('moneyS')) : ''}${V.canSee('history') ? link('history', I.list, t('historyT'), t('historyS')) : ''}${settingsBody()}`;
+${V.money ? link('money', I.wallet, t('moneyT'), t('moneyS')) : ''}${V.books.length ? link('books', I.book, t('booksT'), t('booksS')) : ''}${V.canSee('history') ? link('history', I.list, t('historyT'), t('historyS')) : ''}${V.canSee('report') ? `<div style="margin:14px 0 4px">${reportBtn()}</div>` : ''}${settingsBody()}`;
   if (!S.mfa) loadMfa();
 }
 function pNav() {
   const tabs = [['home', I.home, t('nHome')], ...(V.money ? [['margin', I.coin, t('nMargin')]] : []), ['add'], ['alerts', I.bell, t('nAlerts')], ['more', I.more, t('nMore')]];
-  $('pnav').innerHTML = tabs.map((n) => (n[0] === 'add' ? (addKinds().length ? `<button class="add" data-add aria-label="${t('add')}">${I.plus}</button>` : '') : `<button data-tab="${n[0]}" ${S.pv === n[0] || (S.pv === 'mill' && n[0] === 'home') || ((S.pv === 'money' || S.pv === 'history') && n[0] === S.back) ? 'aria-current="page"' : ''}>${n[1]}${n[0] === 'alerts' && V.alerts.length ? `<span class="n">${V.alerts.length}</span>` : ''}<span>${n[2]}</span></button>`)).join('');
+  $('pnav').innerHTML = tabs.map((n) => (n[0] === 'add' ? (addKinds().length ? `<button class="add" data-add aria-label="${t('add')}">${I.plus}</button>` : '') : `<button data-tab="${n[0]}" ${S.pv === n[0] || (S.pv === 'mill' && n[0] === 'home') || ((S.pv === 'money' || S.pv === 'history' || S.pv === 'books') && n[0] === S.back) ? 'aria-current="page"' : ''}>${n[1]}${n[0] === 'alerts' && V.alerts.length ? `<span class="n">${V.alerts.length}</span>` : ''}<span>${n[2]}</span></button>`)).join('');
 }
-const PR = { home: pHome, mill: pMill, margin: pMargin, alerts: pAlerts, more: pMore, money: pMoney, history: pHistory };
+const PR = { home: pHome, mill: pMill, margin: pMargin, alerts: pAlerts, more: pMore, money: pMoney, history: pHistory, books: pBooks };
 function pShow(v, how = 'in-tab') {
   if ((v === 'margin' || v === 'money') && !V.money) v = 'home';
-  if ((v === 'money' || v === 'history') && S.pv !== v && S.pv !== 'money' && S.pv !== 'history') S.back = S.pv === 'more' ? 'more' : 'home';
+  if (v === 'books' && !V.books.length) v = 'home';
+  const sub = (x) => x === 'money' || x === 'history' || x === 'books';
+  if (sub(v) && S.pv !== v && !sub(S.pv)) S.back = S.pv === 'more' ? 'more' : 'home';
   S.pv = v;
   document.querySelectorAll('.pv').forEach((e) => {
     const on = e.id === 'p-' + v;
@@ -681,7 +801,7 @@ function carSetup() {
 // ------------------------------------------------------------ web
 
 function wSide() {
-  const nv = [['overview', I.grid, t('overview'), 'O'], ...(V.money ? [['margin', I.coin, t('nMargin'), 'U'], ['money', I.wallet, t('moneyT'), 'B']] : []), ['history', I.list, t('historyT'), 'R'], ['alerts', I.bell, t('nAlerts'), ''], ['more', I.more, t('settings'), '']];
+  const nv = [['overview', I.grid, t('overview'), 'O'], ...(V.money ? [['margin', I.coin, t('nMargin'), 'U'], ['money', I.wallet, t('moneyT'), 'B']] : []), ...(V.books.length ? [['books', I.book, t('booksT'), 'K']] : []), ['history', I.list, t('historyT'), 'R'], ['alerts', I.bell, t('nAlerts'), ''], ['more', I.more, t('settings'), '']];
   $('wside').innerHTML = `<div class="brand">${I.mill}Giling</div>
 ${S.orgs.length ? `<div class="lab" style="padding:0 10px 10px">${esc(S.orgs.find((o) => o.id === S.orgId)?.name || '')}</div>` : ''}
 ${nv.map((n) => `<button class="nv" data-wv="${n[0]}" ${S.wv === n[0] ? 'aria-current="page"' : ''}>${n[1]}${n[2]}${n[0] === 'alerts' && V.alerts.length ? `<span class="c">${V.alerts.length}</span>` : n[3] ? `<span class="k">${n[3]}</span>` : ''}</button>`).join('')}
@@ -698,7 +818,7 @@ function wOverview() {
   const farmersN = sn.reduce((a, s) => a + s.farmersToday, 0);
   const o = V.money && S.calc ? calcOut() : null;
   const run = sn.filter((s) => V.status(s) !== 'pause').length;
-  $('wm').innerHTML = `${wBar(t('overview'))}${pendingBar()}<div>${marquee()}</div><div class="wh"><div><h1>${t('hello')('')}</h1><p>${dateLong(V.day)}. ${t('millsN')(run, sn.length)}</p></div>${o ? `<button class="pill k" data-wv="margin">${t('decide')} <span style="opacity:.7">${o.v}</span></button>` : ''}</div>
+  $('wm').innerHTML = `${wBar(t('overview'))}${pendingBar()}<div>${marquee()}</div><div class="wh"><div><h1>${t('hello')('')}</h1><p>${dateLong(V.day)}. ${t('millsN')(run, sn.length)}</p></div><div style="display:flex;gap:10px;flex-wrap:wrap">${reportBtn()}${o ? `<button class="pill k" data-wv="margin">${t('decide')} <span style="opacity:.7">${o.v}</span></button>` : ''}</div></div>
 <div class="kpis"><div><span class="lab">${t('riceToday')}</span><b id="w-r">0</b><small>${t('of')} ${fmt(cap, 0)} t ${t('cap').toLowerCase()}</small></div>${V.money ? `<div><span class="lab">${t('profit')}</span><b id="w-p" class="${(pr ?? 0) >= 0 ? 'pos' : 'neg'}">0</b><small>${t('afterCost')}</small></div>` : ''}<div><span class="lab">${t('paddyIn')}</span><b id="w-i">0</b><small>${t('kpiFarmers')(farmersN)}</small></div>${o ? `<div><span class="lab">${t('be')}, ${esc(o.s.name)}</span><b>${rp(o.b)}</b><small>${t('paddyNow')} ${rp(S.calc.paddy)}</small></div>` : ''}</div>
 <div class="wg"><div>${wsec(t('all'), `<span class="lab">${t('clickRow')}</span>`, 0)}
 <div class="scroll"><table><thead><tr><th>${t('mills')}</th><th>${t('riceT')}</th><th class="hm">${t('yield')}</th>${V.money ? `<th class="hm">${t('cost')}</th><th>${t('margin')}</th>` : ''}</tr></thead><tbody>
@@ -739,7 +859,7 @@ ${V.snaps.length > 1 ? `<div class="seg" role="group">${V.snaps.map((s) => `<but
 }
 function wAlerts() { $('wm').innerHTML = `${wBar(t('aTitle'))}<div class="wh"><div><h1>${t('aTitle')}</h1><p>${t('aSub')}</p></div></div><div class="alist" style="max-width:760px;border-top:1px solid var(--ink)">${alertRows()}</div>`; }
 function wMore() { $('wm').innerHTML = `${wBar(t('settings'))}<div class="wh"><div><h1>${t('settings')}</h1><p>${esc(S.email)}</p></div></div>${pendingBar()}<div style="max-width:640px">${settingsBody()}</div>`; if (!S.mfa) loadMfa(); }
-const WR = { overview: wOverview, mill: wMill, margin: wMargin, alerts: wAlerts, more: wMore, money: wMoney, history: wHistory };
+const WR = { overview: wOverview, mill: wMill, margin: wMargin, alerts: wAlerts, more: wMore, money: wMoney, history: wHistory, books: wBooks };
 function wShow(v) {
   if ((v === 'margin' || v === 'money') && !V.money) v = 'overview';
   S.wv = v;
@@ -842,6 +962,36 @@ async function onForm(f) {
       if (!num(v.kg)) throw { code: 'P0001', message: t('mustPos') };
       db.queue(S.orgId, 'stock_adjustments', { mill_id: v.mill_id, item: v.item, kg: num(v.kg), note: v.note || null });
       await sendOutbox();
+    } else if (kind === 'repay') {
+      const fid = f.dataset.fid, left = V.advLeft.get(fid)?.left || 0, amt = Math.round(num(v.amount_rp));
+      if (!(amt > 0) || amt > left) throw { code: 'P0001', message: t('repayBad') };
+      db.queue(S.orgId, 'advances', { org_id: S.orgId, farmer_id: fid, kind: 'repay', amount_rp: amt, given_on: today() });
+      S.repayFor = null;
+      dirty.clear();
+      document.activeElement?.blur?.();
+      await sendOutbox();
+    } else if (kind === 'expense') {
+      if (!(num(v.amount_rp) > 0)) throw { code: 'P0001', message: t('mustPos') };
+      if (v.spent_on > today()) throw { code: 'P0001', message: t('noFuture') };
+      db.queue(S.orgId, 'expenses', { mill_id: v.mill_id, kind: v.kind, amount_rp: Math.round(num(v.amount_rp)), spent_on: v.spent_on, note: v.note.trim() || null });
+      await sendOutbox();
+    } else if (kind === 'advance') {
+      if (!(num(v.amount_rp) > 0)) throw { code: 'P0001', message: t('mustPos') };
+      if (v.given_on > today()) throw { code: 'P0001', message: t('noFuture') };
+      const name = v.farmer.trim();
+      if (!name) throw { code: 'P0001', message: t('nameNeeded') };
+      const found = S.data.farmers.find((f) => f.name.toLowerCase() === name.toLowerCase());
+      const fid = found ? found.id : db.queue(S.orgId, 'farmers', { org_id: S.orgId, name });
+      db.queue(S.orgId, 'advances', { org_id: S.orgId, farmer_id: fid, mill_id: v.mill_id || null, kind: 'give', amount_rp: Math.round(num(v.amount_rp)), given_on: v.given_on, note: v.note.trim() || null });
+      await sendOutbox();
+    } else if (kind === 'order') {
+      if (!(num(v.kg) > 0)) throw { code: 'P0001', message: t('mustPos') };
+      const name = v.buyer.trim();
+      if (!name) throw { code: 'P0001', message: t('nameNeeded') };
+      const found = (S.data.buyers || []).find((b) => b.name.toLowerCase() === name.toLowerCase());
+      const bid = found ? found.id : db.queue(S.orgId, 'buyers', { org_id: S.orgId, name });
+      db.queue(S.orgId, 'orders', { mill_id: v.mill_id, buyer_id: bid, item: v.item, kg: num(v.kg), price_per_kg: v.price_per_kg ? Math.round(num(v.price_per_kg)) : null, due_on: v.due_on || null, note: v.note.trim() || null });
+      await sendOutbox();
     } else if (kind === 'member') {
       await db.insert('memberships', { org_id: S.orgId, email: v.email.trim().toLowerCase(), role: v.role, mill_id: v.role === 'owner' ? null : v.mill_id || null });
     }
@@ -915,6 +1065,15 @@ function menu() {
   sheet(true);
 }
 const WHAT = { truck: 'buy', buy: 'buy', mill: 'mill', sell: 'sell' };
+/** How much of a purchase goes to pay off the farmer's advance: what was typed, or all it can. */
+function advTake(left, tot) {
+  const raw = Fx.extra.advance;
+  const want = raw == null || raw === '' ? left : Math.round(num(raw));
+  return Math.max(0, Math.min(left, tot, Number.isFinite(want) ? want : 0));
+}
+/** Open orders of the buyer and item being sold, at this mill. */
+const openOrdersFor = (millId) => (Fx.who ? V.orders.filter((o) => !o.done && o.mill_id === millId && o.buyer_id === Fx.who && o.item === Fx.item) : []);
+const orderLabel = (o) => `${o.due_on ? dateShort(String(o.due_on).slice(0, 10)) + ' · ' : ''}${fmt(o.leftKg)} kg ${isId() ? 'lagi' : 'left'}`;
 function startFlow(kind, extra = {}) {
   const mills = V.mills.filter((m) => M.can(V.roles(m.id), WHAT[kind]));
   const millId = mills.some((m) => m.id === S.mill) ? S.mill : mills[0]?.id;
@@ -923,7 +1082,7 @@ function startFlow(kind, extra = {}) {
   Object.assign(Fx, {
     kind, step: 1, mill: millId, who: null, whoName: '', item: 'rice', gate: null, plate: '', a: '', b: '',
     c: kind === 'buy' ? String(lastPrice(S.data.buys) || Math.round(s?.terms.paddy || 7500)) : kind === 'sell' ? String(lastPrice(S.data.sales.filter((r) => (r.item || 'rice') === 'rice')) || Math.round(s?.terms.sell || 12900)) : '',
-    extra: { deduction: '', broken: '', bran: '', husk: '', head: '' }, err: '', phone: '',
+    extra: { deduction: '', broken: '', bran: '', husk: '', head: '', advance: null }, err: '', phone: '', order: undefined,
     ...extra,
   });
   if (kind === 'sell') Fx.b = Fx.c;
@@ -973,15 +1132,19 @@ ${k === 'sell' ? `<h2>${t('whatItem')}</h2><div class="seg" role="group" style="
     const inp = (name, label) => `<label class="fld sm"><span>${label} <i>(${t('optional')})</i></span><input data-extra="${name}" value="${esc(Fx.extra[name])}" inputmode="decimal" autocomplete="off"></label>`;
     h += `<h2>${t('check')}</h2><div class="review" style="margin:10px 0 18px">${row(t('mills'), esc(s.name))}`;
     if (k === 'buy') {
-      const w = num(Fx.a), ded = num(Fx.extra.deduction), pr = num(Fx.c);
-      h += `${row(t('farmer'), who)}${row(t('weightL'), fmt(w) + ' kg')}${ded ? row(t('deduction'), '−' + fmt(ded) + ' kg') : ''}${row(isId() ? 'Kadar air' : 'Moisture', Fx.b + '%')}${row(t('price'), rp(pr) + ' / kg')}<div><span>${t('total')}</span><b class="tot">${rp((w - ded) * pr)}</b></div></div>${inp('deduction', t('deduction'))}`;
+      const w = num(Fx.a), ded = num(Fx.extra.deduction), pr = num(Fx.c), tot = Math.round((w - ded) * pr);
+      const left = Fx.who ? V.advLeft.get(Fx.who)?.left || 0 : 0, take = advTake(left, tot);
+      h += `${row(t('farmer'), who)}${row(t('weightL'), fmt(w) + ' kg')}${ded ? row(t('deduction'), '−' + fmt(ded) + ' kg') : ''}${row(isId() ? 'Kadar air' : 'Moisture', Fx.b + '%')}${row(t('price'), rp(pr) + ' / kg')}<div><span>${t('total')}</span><b class="tot">${rp(tot)}</b></div>${left > 0 ? `${row(t('advLeftL'), rp(left))}${row(t('advTake'), '−' + rp(take))}<div><span>${t('toPay')}</span><b class="tot">${rp(tot - take)}</b></div>` : ''}</div>${inp('deduction', t('deduction'))}${left > 0 ? `<label class="fld sm"><span>${t('advTake')} (Rp)</span><input data-extra="advance" value="${esc(Fx.extra.advance ?? String(take))}" inputmode="numeric" autocomplete="off"></label>` : ''}`;
     } else if (k === 'mill') {
       const pa = num(Fx.a), ri = num(Fx.b), y = pa ? (ri / pa) * 100 : 0, usual = s.terms.yield, ok = usual == null || y >= usual - 0.5;
       h += `${row(t('farmer'), who)}${row(t('paddyKg'), fmt(pa) + ' kg')}${row(t('riceKg'), fmt(ri) + ' kg')}<div><span>${t('yield')}</span><b class="tot ${ok ? 'pos' : 'neg'}">${pct(y)}</b></div>${usual != null ? row(t('against'), (y - usual >= 0 ? '+' : '') + fmt(y - usual, 1) + ' ' + t('points'), ok ? 'pos' : 'neg') : ''}</div>
 <div class="two">${inp('broken', t('broken'))}${inp('bran', t('bran'))}</div><div class="two">${inp('husk', t('husk'))}${inp('head', t('headRice'))}</div>`;
     } else {
       const w = num(Fx.a), pr = num(Fx.b), cost = s.cost, ep = Fx.item === 'rice' && cost != null ? w * (pr - cost + s.terms.byp) : null;
-      h += `${row(t('buyer'), who)}${row(isId() ? 'Barang' : 'Item', t('items')[Fx.item])}${row(t('weightL'), fmt(w) + ' kg')}${row(t('price'), rp(pr) + ' / kg')}<div><span>${t('total')}</span><b class="tot">${rp(w * pr)}</b></div>${ep != null && M.can(V.roles(s.id), 'money') ? row(t('estP'), jt(ep), ep >= 0 ? 'pos' : 'neg') : ''}</div>`;
+      const ords = openOrdersFor(s.id);
+      if (Fx.order === undefined) Fx.order = ords[0]?.id || '';
+      h += `${row(t('buyer'), who)}${row(isId() ? 'Barang' : 'Item', t('items')[Fx.item])}${row(t('weightL'), fmt(w) + ' kg')}${row(t('price'), rp(pr) + ' / kg')}<div><span>${t('total')}</span><b class="tot">${rp(w * pr)}</b></div>${ep != null && M.can(V.roles(s.id), 'money') ? row(t('estP'), jt(ep), ep >= 0 ? 'pos' : 'neg') : ''}</div>
+${ords.length ? `<label class="fld sm"><span>${t('forOrder')}</span><select data-forder><option value="">${t('noOrder')}</option>${ords.map((o) => `<option value="${o.id}" ${Fx.order === o.id ? 'selected' : ''}>${esc(orderLabel(o))}</option>`).join('')}</select></label>` : ''}`;
     }
     h += `${err}<button class="pill y" style="width:100%" data-save>${t('save')}</button>`;
   }
@@ -1024,8 +1187,13 @@ async function saveFlow() {
     if (ded < 0 || ded >= w) { Fx.err = isId() ? 'Potongan harus kurang dari berat.' : 'The deduction must be less than the weight.'; return flow(); }
     const fid = personId('buy');
     const name = Fx.who ? S.data.farmers.find((f) => f.id === Fx.who)?.name : Fx.whoName.trim();
-    const row = { mill_id: s.id, farmer_id: fid, gate_visit_id: Fx.gate, gross_kg: w, moisture_pct: num(Fx.b), deduction_kg: ded, price_per_kg: Math.round(num(Fx.c)) };
-    const id = db.queue(S.orgId, 'paddy_purchases', row, { net_kg: w - ded, total_rp: Math.round((w - ded) * num(Fx.c)) });
+    const tot = Math.round((w - ded) * num(Fx.c));
+    const left = Fx.who ? V.advLeft.get(Fx.who)?.left || 0 : 0;
+    const raw = Fx.extra.advance;
+    if (left > 0 && raw != null && raw !== '' && !(num(raw) >= 0)) { Fx.err = t('badValue'); return flow(); }
+    const take = advTake(left, tot);
+    const row = { mill_id: s.id, farmer_id: fid, gate_visit_id: Fx.gate, gross_kg: w, moisture_pct: num(Fx.b), deduction_kg: ded, price_per_kg: Math.round(num(Fx.c)), advance_rp: take };
+    const id = db.queue(S.orgId, 'paddy_purchases', row, { net_kg: w - ded, total_rp: tot });
     receipt = ['buy', { ...row, id, paid: false, created_at: new Date().toISOString() }];
     if (Fx.gate) db.store.set('giling:gatedone', [...db.store.get('giling:gatedone', []), Fx.gate]);
     msg = t('savedMsg').buy({ kg: w - ded, who: name, mill: s.name }, F);
@@ -1040,14 +1208,15 @@ async function saveFlow() {
   } else if (k === 'sell') {
     const bid = personId('sell');
     const name = Fx.who ? S.data.buyers.find((b) => b.id === Fx.who)?.name : Fx.whoName.trim();
-    const row = { mill_id: s.id, buyer_id: bid, item: Fx.item, kg: num(Fx.a), price_per_kg: Math.round(num(Fx.b)) };
+    const ord = Fx.order && openOrdersFor(s.id).some((o) => o.id === Fx.order) ? Fx.order : null;
+    const row = { mill_id: s.id, buyer_id: bid, item: Fx.item, kg: num(Fx.a), price_per_kg: Math.round(num(Fx.b)), order_id: ord };
     const id = db.queue(S.orgId, 'sales', row);
     receipt = ['sell', { ...row, id, paid: false, created_at: new Date().toISOString() }];
     msg = t('savedMsg').sell({ kg: num(Fx.a), who: name, mill: s.name }, F);
   }
   sh().innerHTML = `<div class="grab"></div><div class="okc"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="38"/><path d="M26 43l11 11 21-23"/></svg><h2>${t('saved')}</h2><p>${esc(msg)}</p>${receipt ? '<div data-receipt></div>' : ''}<button class="pill o" style="width:100%" data-close>${t('close')}</button></div>`;
   S.data = db.withPending(S.raw, S.orgId);
-  if (receipt) { derive(); const el = sh().querySelector('[data-receipt]'); if (el) el.innerHTML = waBtn(receipt[0], receipt[1], t('sendWa')); }
+  if (receipt) { lastReceipt = receipt; derive(); const el = sh().querySelector('[data-receipt]'); if (el) el.innerHTML = waBtn(receipt[0], receipt[1], t('sendWa')) + printBtn(receipt[0], receipt[1], t('printR')); }
   S.shownSig = null;
   rerender();
   await sendOutbox();
@@ -1298,6 +1467,7 @@ document.addEventListener('focusout', () => {
 document.addEventListener('change', (e) => {
   if (e.target.matches('[data-org]')) pickOrg(e.target.value);
   if (e.target.matches('[data-hmill]')) { S.hist.mill = e.target.value; rerender(true); }
+  if (e.target.matches('[data-forder]')) Fx.order = e.target.value;
 });
 document.addEventListener('input', (e) => {
   const el = e.target;
@@ -1319,10 +1489,10 @@ document.addEventListener('input', (e) => {
   if (el.matches('[data-phone]')) { Fx.phone = el.value; return; }
   if (el.matches('[data-extra]')) {
     Fx.extra[el.dataset.extra] = el.value.replace(',', '.');
-    if (el.dataset.extra === 'deduction') {
+    if (el.dataset.extra === 'deduction' || el.dataset.extra === 'advance') {
       const k = el.selectionStart;
       flow();
-      const ni = sh().querySelector('[data-extra="deduction"]');
+      const ni = sh().querySelector(`[data-extra="${el.dataset.extra}"]`);
       if (ni) { ni.focus(); ni.setSelectionRange(k, k); }
     }
   }
@@ -1353,7 +1523,7 @@ document.addEventListener('click', async (e) => {
   else if (d.wv) wShow(d.wv);
   else if (d.wmill) openMill(d.wmill);
   else if (d.mill) openMill(d.mill);
-  else if ('back' in d) pShow(S.pv === 'money' || S.pv === 'history' ? S.back : 'home', 'in-pop');
+  else if ('back' in d) pShow(S.pv === 'money' || S.pv === 'history' || S.pv === 'books' ? S.back : 'home', 'in-pop');
   else if (d.cmp) { S.cmp = d.cmp; rerender(); }
   else if (d.hkind || d.hper) { if (d.hkind) S.hist.kind = d.hkind; if (d.hper) S.hist.period = d.hper; rerender(true); }
   else if ('xlsx' in d) downloadXlsx();
@@ -1370,6 +1540,12 @@ document.addEventListener('click', async (e) => {
     try { await db.update(table, { id }, { deleted_at: new Date().toISOString() }); toast(t('hidden')); await refresh(); } catch (er) { toast(errMsg(er)); }
   } else if (d.svc) {
     try { await db.update('machines', { id: d.svc }, { last_service_on: V.day }); toast(t('servicedOk')); await refresh(); } catch (er) { toast(errMsg(er)); }
+  } else if (d.book) { S.book = d.book; rerender(true); }
+  else if (d.print) { const [kind, id] = d.print.split(':'); printReceipt(kind, id, b); }
+  else if ('repay' in d) { S.repayFor = d.repay || null; dirty.clear(); rerender(true); if (S.repayFor) setTimeout(() => document.querySelector('form[data-form=repay] input')?.focus(), 50); }
+  else if (d.closeorder) {
+    if (!confirm(t('closeQ'))) return;
+    try { await db.update('orders', { id: d.closeorder }, { closed_at: new Date().toISOString() }); toast(t('closed')); await refresh({ force: true }); } catch (er) { toast(errMsg(er)); }
   } else if ('backup' in d) downloadBackup(b);
   else if ('mfastart' in d) mfaStart();
   else if ('mfacancel' in d) {
@@ -1446,6 +1622,7 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'u' && V.money) wShow('margin');
   else if (k === 'b' && V.money) wShow('money');
   else if (k === 'r') wShow('history');
+  else if (k === 'k' && V.books.length) wShow('books');
 });
 let rz;
 addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { const old = mode; setMode(); if (old !== mode) render(); }, 200); });
