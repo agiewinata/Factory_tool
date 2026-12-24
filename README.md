@@ -39,7 +39,7 @@ AGENTS.md         notes for the next AI agent working on this app
 
 ## Run it on your laptop
 
-You need [Node.js](https://nodejs.org) 20 or newer.
+You need [Node.js](https://nodejs.org) 22 or newer.
 
 ### Option A: with a free Supabase project (easiest)
 

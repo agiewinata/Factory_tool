@@ -171,7 +171,7 @@ Migrations, which **must run in this order**. The owner pastes them into the Sup
 
 ## 6. Running and testing
 
-Locally you need Docker running. In this cloud container, Docker is started by hand with `setsid nohup dockerd > /tmp/dockerd.log 2>&1 < /dev/null &`, and image pulls need `SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io`.
+Locally you need Node.js 22 or newer (supabase-js needs its built-in WebSocket) and Docker running. In this cloud container, Docker is started by hand with `setsid nohup dockerd > /tmp/dockerd.log 2>&1 < /dev/null &`, and image pulls need `SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io`.
 
 ```
 npm install
