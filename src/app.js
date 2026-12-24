@@ -1079,7 +1079,7 @@ ${owner ? `<div class="set"><h2 class="sec">${t('team')}</h2>${members.map((m) =
 ${owner ? `<div class="set"><h2 class="sec">${t('backupT')}</h2><p class="lab">${t('backupS')}</p><button class="pill o" data-backup style="width:100%;margin-top:10px">${t('backupBtn')}</button></div>` : ''}
 ${privacyBlock()}
 <div class="set" data-mfa>${mfaBlock()}</div>
-<div class="set"><h2 class="sec">${t('helpT')}</h2><div class="alinks" style="justify-content:flex-start"><a class="swap" href="/panduan.html" target="_blank" rel="noopener">${t('guideL')}</a><a class="swap" href="/privasi.html" target="_blank" rel="noopener">${t('privacyL')}</a></div></div>
+<div class="set"><h2 class="sec">${t('helpT')}</h2><div class="alinks" style="justify-content:flex-start"><a class="swap" href="panduan.html" target="_blank" rel="noopener">${t('guideL')}</a><a class="swap" href="privasi.html" target="_blank" rel="noopener">${t('privacyL')}</a></div></div>
 <div class="set"><button class="pill o" data-new-org style="width:100%;margin-top:20px">${t('setupT')}: ${t('company').toLowerCase()}</button><button class="pill o" data-signout style="width:100%;margin-top:10px">${t('signOut')}</button></div>`;
 }
 // Personal details of farmers and buyers (UU PDP): owners and managers can erase a phone number or village.
@@ -1529,7 +1529,7 @@ ${!db.configured ? `<p class="ferr">${t('notConfigured')}</p>` : `
 <form data-form="auth">${m === 'newpw' ? '' : emailF}${m === 'forgot' ? '' : pwF}
 <p class="ferr" id="auth-err" role="alert"></p><p class="fok" id="auth-ok" role="status">${esc(msg)}</p>
 <button class="pill k" type="submit" style="width:100%">${btn}</button></form>
-${m === 'newpw' ? '' : `<div class="alinks">${m !== 'in' ? `<button class="swap" data-authmode="in">${t('haveAcc')}</button>` : ''}${m !== 'up' ? `<button class="swap" data-authmode="up">${t('noAcc')}</button>` : ''}${m === 'in' ? `<button class="swap" data-authmode="forgot">${t('forgotQ')}</button>` : ''}<a class="swap" href="/privasi.html" target="_blank" rel="noopener">${t('privacyL')}</a></div>`}`}
+${m === 'newpw' ? '' : `<div class="alinks">${m !== 'in' ? `<button class="swap" data-authmode="in">${t('haveAcc')}</button>` : ''}${m !== 'up' ? `<button class="swap" data-authmode="up">${t('noAcc')}</button>` : ''}${m === 'in' ? `<button class="swap" data-authmode="forgot">${t('forgotQ')}</button>` : ''}<a class="swap" href="privasi.html" target="_blank" rel="noopener">${t('privacyL')}</a></div>`}`}
 <div class="lang" role="group" style="margin-top:28px"><button data-lang="id" aria-pressed="${isId()}">ID</button><button data-lang="en" aria-pressed="${!isId()}">EN</button></div></div>`;
 }
 async function onAuth(f) {
@@ -1716,6 +1716,7 @@ document.addEventListener('click', async (e) => {
     db.clearCache(); S.orgId = null; db.store.set('giling:org', null);
     try { await db.sb.auth.signOut(); } catch { /* no signal */ }
     try { await db.sb.auth.signOut({ scope: 'local' }); } catch { /* already out */ }
+    if (db.PREVIEW) location.reload(); // the preview signs the sample owner in again
     return;
   }
   if ('demo' in d) { onDemo(b); return; }
@@ -1886,6 +1887,7 @@ async function onSession(session) {
   } else render();
 }
 export async function start() {
+  if (db.PREVIEW) setTimeout(() => toast(t('previewNote')), 1200);
   // Opened from the "forgot password" email: show the new-password form straight away.
   if (/type=recovery/.test(location.hash + location.search)) S.recover = true;
   render();

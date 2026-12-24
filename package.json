@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
+    "build:preview": "vite build --mode preview && cp preview/preview-data.json dist-preview/",
     "preview": "vite preview --host",
     "db:start": "supabase start -x studio,imgproxy,vector,logflare,edge-runtime,realtime,postgres-meta,supavisor",
     "db:stop": "supabase stop",

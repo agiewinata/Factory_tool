@@ -116,6 +116,10 @@ The database itself decides who sees and changes what, so even someone who takes
 6. Edit `public/privasi.html` if your mill works differently from what it says.
 7. Host the app on **https**. The `public/_headers` file (Netlify, Cloudflare Pages) and `vercel.json` (Vercel) add the safety headers by themselves.
 
+## A preview on your phone
+
+`npm run build:preview` makes `dist-preview/`, the app with the sample mill and no server. What you record there stays in that browser only. It is for looking around, not for real records.
+
 ## Tests
 
 ```

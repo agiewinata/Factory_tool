@@ -51,6 +51,8 @@ src/i18n.js           every word on screen, id and en. Add new keys to BOTH lang
 src/receipt.js        WhatsApp receipt text and wa.me link (Indonesian numbers 08.. become 628..); shows advance kept back
 src/report.js         daily report text (reportText) and ESC/POS printer bytes (escposBytes, 32 letters a line, ASCII only)
 src/printer.js        Web Bluetooth: picks the printer once, finds a writable characteristic, sends 20-byte pieces
+src/preview.js        preview mode only: seeds the sample mill and a signed-in owner, and does the server's work in the browser
+preview/              preview-data.json, the sample mill as a phone saves it (made by scripts/preview-data.mjs)
 src/xlsx.js           minimal .xlsx writer, makeXlsx (one sheet) and makeWorkbook (several); inline strings, so no formula injection
 public/privasi.html   privacy notice (UU PDP), id + en; public/panduan.html one-page staff guide (id); both use public/pages.css
 .github/workflows/    tests.yml runs every test on GitHub on each push
@@ -248,6 +250,15 @@ Every test must pass before you push:
 - api.open-meteo.com is blocked here, so the tests mock the forecast.
 - Screenshots go to `test-shots/` (gitignored).
 
+## 6b. The stand-alone preview
+
+`npm run build:preview` builds `dist-preview/`: the app with no server, for showing on a phone (for example as a claude.ai artifact).
+- `.env.preview` sets `VITE_PREVIEW=1` and a server address that does not exist. Vite's mode `preview` makes paths relative and adds a `claude:search` meta tag.
+- `main.js` then imports `preview.js` first, which puts `preview/preview-data.json` (dates moved forward to today, by whole days) and a made-up session for `pemilik@contoh.id` into localStorage (or memory, if storage is blocked), then starts the app. The frame refusal and the offline worker are left out there only.
+- In db.js, `PREVIEW` makes myOrgs, loadOrg, flush, update, insert and remove work on the saved copy: `preview.apply` and `preview.change` do what the triggers and views would (net_kg, total_rp, the advance cap, approvals, paid times, expected cash, stock, advance and order totals). Downloads and printing do nothing inside a viewer's frame.
+- To refresh the sample: `npm run db:start`, `npm run dev`, then `CHROME_PATH=... node scripts/preview-data.mjs`.
+- The real build has none of this (check: `grep -c preview.invalid dist/assets/*.js` is 0).
+
 ## 7. Bugs already found and fixed (don't bring them back)
 
 **Dec 23:**
@@ -292,6 +303,7 @@ Also fixed:
 - The delta refresh treated rows seen again in the 60 s overlap as changes, so it re-read totals every time (`anyNew`).
 
 **Dec 24, oversight pass:**
+- Long toast messages were cut off on phones (`white-space:nowrap`); they now wrap.
 - Removing a mill for good (SQL editor) failed: its advances' mill_id set to null hit the locked rule. `only_hide_or_pay` now allows that outside the app.
 - The photo viewer failed: db.js's `const URL` hid the browser's URL, so `URL.createObjectURL` was undefined.
 - `M.approvals` took 0.5 s with 20,000 purchases (findIndex in a filter); it now uses a Set and a memo.

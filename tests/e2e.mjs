@@ -443,7 +443,7 @@ try {
     await g.goto(new URL('panduan.html', APP).href);
     assert.match(await g.locator('main').innerText(), /Tidak ada sinyal/);
     await g.close();
-    assert.equal(await p.locator('#p-more a[href="/privasi.html"]').count(), 1);
+    assert.equal(await p.locator('#p-more a[href="privasi.html"]').count(), 1);
   });
 
   await step('2-step login: once on, a password alone opens nothing, and the code lets the owner in', async () => {

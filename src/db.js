@@ -5,6 +5,15 @@ import { uuid, isRetryable, mergeRows, newestChange, anyNew } from './sync.js';
 
 const URL = import.meta.env.VITE_SUPABASE_URL;
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
+/** The stand-alone preview with the sample mill (npm run build:preview); false in the real app. */
+export const PREVIEW = import.meta.env.VITE_PREVIEW === '1';
+let PV = null; // the preview's own copy of the server's work, loaded only in preview builds
+export const usePreview = (mod) => { PV = mod; };
+const pvMe = () => {
+  const me = LS.get('giling:me', {}), org = (me.orgs || []).find((o) => o.id === LS.get('giling:org', null)) || (me.orgs || [])[0] || {};
+  const mine = (me.mine || []).find((m) => m.org_id === org.id);
+  return { email: me.email, userId: me.userId, owner: mine?.role === 'owner', limit: org.approve_over_rp || null, orgId: org.id };
+};
 export const configured = Boolean(URL && KEY);
 export const sb = configured ? createClient(URL, KEY) : null;
 
@@ -34,6 +43,7 @@ async function fetchAll(make) {
 
 /** The companies this person belongs to, and their own membership rows. */
 export async function myOrgs() {
+  if (PREVIEW) { const me = LS.get('giling:me', { orgs: [], mine: [] }); return { orgs: me.orgs, mine: me.mine }; }
   const { data: mem, error } = await sb.from('memberships').select('org_id, mill_id, role, email');
   if (error) throw error;
   const ids = [...new Set(mem.map((m) => m.org_id))];
@@ -48,6 +58,7 @@ export async function myOrgs() {
  * With `prev` (the last copy), only records that changed since then are downloaded.
  */
 export async function loadOrg(orgId, prev = null) {
+  if (PREVIEW) { const d = LS.get('giling:data:' + orgId, null); if (d) { d.at = Date.now(); } return d; }
   const now = Date.now();
   const cutoff = now - KEEP_DAYS * 86400000;
   const since = new Date(cutoff).toISOString();
@@ -202,6 +213,16 @@ export function flush() {
   flushing = (async () => {
     let sent = 0, offline = false;
     const failed = [];
+    if (PREVIEW) {
+      const me = pvMe();
+      for (const item of outbox()) {
+        const d = LS.get('giling:data:' + item.orgId, null);
+        if (d) { PV.apply(d, item, me); LS.set('giling:data:' + item.orgId, d); }
+        LS.set(OUT, allOut().filter((x) => x.row.id !== item.row.id));
+        sent++;
+      }
+      return { sent, failed, offline };
+    }
     if (outbox().length) {
       // Renews the login first if it ran out while the phone had no signal.
       try { await sb.auth.getSession(); } catch { /* try sending anyway */ }
@@ -249,6 +270,20 @@ export function withPending(data, orgId) {
 
 /** Change something that is already saved (needs signal). Throws on failure. */
 export async function update(table, match, values) {
+  if (PREVIEW) {
+    const me = pvMe();
+    if (table === 'organizations') {
+      const all = LS.get('giling:me', {});
+      all.orgs = (all.orgs || []).map((o) => (o.id === match.id ? { ...o, ...values } : o));
+      LS.set('giling:me', all);
+      return all.orgs.filter((o) => o.id === match.id);
+    }
+    const d = LS.get('giling:data:' + me.orgId, null);
+    const hit = d ? PV.change(d, table, match, values, me) : [];
+    if (d) LS.set('giling:data:' + me.orgId, d);
+    if (!hit.length) throw Object.assign(new Error('not allowed'), { code: '42501' });
+    return hit;
+  }
   let q = sb.from(table).update(values);
   for (const [k, v] of Object.entries(match)) q = q.eq(k, v);
   const { data, error, status } = await q.select();
@@ -257,11 +292,22 @@ export async function update(table, match, values) {
   return data;
 }
 export async function insert(table, row) {
+  if (PREVIEW) {
+    const me = pvMe(), d = LS.get('giling:data:' + me.orgId, null);
+    const item = { table, row: { id: uuid(), ...row }, local: {} };
+    if (d) { PV.apply(d, item, me); LS.set('giling:data:' + me.orgId, d); }
+    return [item.row];
+  }
   const { data, error, status } = await sb.from(table).insert(row).select();
   if (error) throw Object.assign(error, { status });
   return data;
 }
 export async function remove(table, match) {
+  if (PREVIEW) {
+    const me = pvMe(), d = LS.get('giling:data:' + me.orgId, null);
+    if (d && table === 'memberships') { d.members = (d.members || []).filter((m) => m.id !== match.id); LS.set('giling:data:' + me.orgId, d); }
+    return;
+  }
   let q = sb.from(table).delete();
   for (const [k, v] of Object.entries(match)) q = q.eq(k, v);
   const { data, error, status } = await q.select();

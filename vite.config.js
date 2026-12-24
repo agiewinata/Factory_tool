@@ -34,8 +34,15 @@ function lockdown(mode) {
 
 // The app installs on a phone like a normal app and opens with no signal.
 export default defineConfig(({ mode }) => ({
+  // The stand-alone preview (npm run build:preview) is served from any folder, so its paths are relative.
+  base: mode === 'preview' ? './' : '/',
+  build: mode === 'preview' ? { outDir: 'dist-preview' } : {},
   plugins: [
     lockdown(mode),
+    mode === 'preview' && {
+      name: 'preview-note',
+      transformIndexHtml: () => [{ tag: 'meta', attrs: { name: 'claude:search', content: 'A working preview of Giling, a rice mill app for phone and computer, filled with a sample mill. Record paddy purchases, milling and sales, see stock and profit, approve big payments, count the cash and check warning signs. Black text on white, in Indonesian and English.' }, injectTo: 'head' }],
+    },
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'icon-192.png', 'icon-512.png'],

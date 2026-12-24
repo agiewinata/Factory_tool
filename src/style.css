@@ -167,7 +167,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 .qr::before{content:"";position:absolute;inset:22px;border:1.5px solid var(--acc);border-radius:16px}
 .qr i{position:absolute;left:30px;right:30px;height:2px;background:var(--acc);animation:scan 1.5s ease-in-out infinite alternate}
 @keyframes scan{from{top:30px}to{top:168px}}
-.toast{position:fixed;left:50%;bottom:110px;z-index:50;background:var(--ink);color:var(--bg);border-radius:999px;padding:12px 20px;font-weight:500;transform:translate(-50%,20px);opacity:0;transition:.4s var(--spring);pointer-events:none;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:110px;z-index:50;background:var(--ink);color:var(--bg);border-radius:999px;padding:12px 20px;font-weight:500;transform:translate(-50%,20px);opacity:0;transition:.4s var(--spring);pointer-events:none;white-space:normal;width:max-content;max-width:min(520px,calc(100vw - 40px));text-align:center;line-height:1.35;border-radius:22px}
 .toast.on{transform:translate(-50%,0);opacity:1}
 .sample{font-size:13px;color:var(--ink3);margin-top:24px}
 .lang{display:flex;gap:2px;font-size:14px}
