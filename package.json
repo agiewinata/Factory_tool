@@ -16,6 +16,7 @@
     "test:db": "node --test tests/db.test.js tests/attack.test.js",
     "test:e2e": "node tests/e2e.mjs",
     "test:offline": "node tests/offline.mjs",
+    "test:demo": "node tests/demo.mjs",
     "test:attack-ui": "node tests/attack-ui.mjs",
     "types": "next typegen && tsc --noEmit"
   },

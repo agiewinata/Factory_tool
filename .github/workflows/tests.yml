@@ -50,7 +50,9 @@ jobs:
 
       - name: Start the app (live and built)
         run: |
+          npm run build:preview
           npm run build
+          nohup node scripts/serve.mjs dist-preview 4174 > /tmp/demo.log 2>&1 &
           nohup npm run dev > /tmp/dev.log 2>&1 &
           nohup npm run preview > /tmp/preview.log 2>&1 &
           for i in $(seq 60); do curl -sf http://localhost:5173/ >/dev/null && curl -sf http://localhost:4173/ >/dev/null && exit 0; sleep 1; done; cat /tmp/dev.log /tmp/preview.log; exit 1
@@ -65,6 +67,9 @@ jobs:
         run: |
           APP_URL=http://localhost:5173/ npm run test:attack-ui
           APP_URL=http://localhost:4173/ npm run test:attack-ui
+
+      - name: The demo with the sample mill
+        run: npm run test:demo
 
       - name: Keep the screenshots
         if: always()

@@ -153,6 +153,7 @@ npm test               # the sums, syncing, receipts and the Excel file (no data
 npm run test:db        # who can see and change what, plus 37 attacks that must all fail (needs npm run db:start)
 npm run test:e2e       # clicks through every screen at phone and desktop sizes (needs db:start and npm run dev)
 npm run test:offline   # opens the built app with no signal (needs npm run build && npm run preview)
+npm run test:demo      # opens the sample mill with no database (needs npm run demo running)
 npm run test:attack-ui # plants scripts in every name and opens every screen; none may run (needs the app running)
 ```
 
