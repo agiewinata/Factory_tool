@@ -1,6 +1,7 @@
 'use client';
 
 // Advances to farmers (kasbon): lending money, and getting it back in cash or by transfer.
+import { useState } from 'react';
 import { giveAdvance, repayAdvance, today } from '@/lib/save-forms';
 import { useApp } from '@/lib/store';
 import { DateField, Field, MillPick, SaveForm } from '../../ui/Form';
@@ -12,13 +13,14 @@ import NameField from './NameField';
 
 export function AdvanceForm({ id }: FormProps) {
   const { V, data, t } = useApp();
+  const [amount, setAmount] = useState(0), [mill, setMill] = useState<string>();
   return (
     <SaveForm name="advance" onSave={giveAdvance}>
       <NameField name="farmer" label={t('farmer')} people={data.farmers} start={id} />
-      <MoneyField name="amount_rp" label={t('amountRp')} required hint={t('advHint')} />
-      <HowPick label={t('advHowQ')} />
+      <MoneyField name="amount_rp" label={t('amountRp')} required hint={t('advHint')} onDigits={(d) => setAmount(Number(d))} />
+      <HowPick label={t('advHowQ')} out={{ amount, mill }} />
       <DateField name="given_on" label={t('dateL')} required max={today()} value={today()} />
-      <MillPick mills={V.millsWhere('advancesAdd')} optional />
+      <MillPick mills={V.millsWhere('advancesAdd')} optional onChange={setMill} />
       <Field name="note" label={t('note')} optional maxLength={200} />
     </SaveForm>
   );

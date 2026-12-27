@@ -1,6 +1,6 @@
 // The sums on the last step of a record, and the rules: what is not allowed, and what is allowed but looks like a typing mistake.
 import { dayKey, type MillSnapshot, type OrderRow } from './model';
-import { num, numberAsked, stepOf, whoOpen, type Flow, type NumberKey } from './flow';
+import { lastPrice, num, numberAsked, stepOf, whoOpen, type Flow, type NumberKey } from './flow';
 import { waNumber } from './receipt';
 import type { App } from './store';
 import type { Id } from './types';
@@ -13,7 +13,7 @@ export function advTake(typed: string | null, left: number, total: number) {
 /** A purchase in numbers. `left` is what the farmer still owes on advances, `take` the part this purchase pays off. */
 export function buySums({ V }: App, flow: Flow) {
   const weight = num(flow.kg), deduction = num(flow.extra.deduction), price = num(flow.price);
-  const total = Math.round((weight - deduction) * price);
+  const total = Math.max(0, Math.round((weight - deduction) * price));
   // Writing a purchase down again first gives back what the wrong one kept for the advance.
   const back = flow.fix && flow.fix.farmer === flow.who ? flow.fix.advance : 0;
   const left = flow.who ? (V.advLeft.get(flow.who)?.left || 0) + back : 0;
@@ -109,7 +109,10 @@ const ODD: Record<Flow['kind'], Partial<Record<NumberKey, Look>>> = {
       const open = openOrdersFor(app, flow), order = !flow.fix && open.find((o) => o.id === orderPicked(flow, open)), over = order ? num(flow.kg) - order.leftKg : 0;
       return over > 0.05 && app.t('oddOrder')(app.f.kilos(over));
     },
-    price: ({ t, f }, flow, s) => flow.item === 'rice' && farOff(num(flow.price), s.terms.sell) && t('oddPrice')(f.rp(num(flow.price)), f.rp(s.terms.sell)),
+    price: (app, flow, s) => {
+      const { t, f } = app, price = num(flow.price), usual = flow.item === 'rice' ? s.terms.sell : Number(lastPrice(app, flow)) || null;
+      return farOff(price, usual) && t('oddPrice')(f.rp(price), f.rp(usual));
+    },
   },
 };
 export function oddities(app: App, flow: Flow, s: MillSnapshot): Odd[] {

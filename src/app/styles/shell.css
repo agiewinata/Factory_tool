@@ -46,7 +46,7 @@
 /* It scrolls on a low window. A shadow at the top or the bottom says that there is more that way; at the end of the list it is gone. */
 .side .all{flex:1;overflow-y:auto;padding:0 14px 18px;background:
   linear-gradient(var(--soft) 40%,transparent) 0 0/100% 3rem local,linear-gradient(transparent,var(--soft) 60%) 0 100%/100% 3rem local,
-  linear-gradient(var(--line),transparent) 0 0/100% .75rem scroll,linear-gradient(transparent,var(--line)) 0 100%/100% .75rem scroll;background-repeat:no-repeat}
+  linear-gradient(rgb(0 0 0/.2),transparent) 0 0/100% .875rem scroll,linear-gradient(transparent,rgb(0 0 0/.2)) 0 100%/100% .875rem scroll;background-repeat:no-repeat}
 .side .foot{padding:10px 14px 14px;border-top:1px solid var(--line)}
 .side .foot .lab{padding:0 10px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .side .gl{font-size:.9375rem;font-weight:600;color:var(--ink2);padding:18px 10px 4px}

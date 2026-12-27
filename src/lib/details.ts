@@ -96,11 +96,11 @@ const SIGN: Record<CashPart, string> = { opening: '', sales: '+', repaid: '+', p
 export const cashPartRows = ({ t, f }: App, parts: Partial<Record<CashPart, number>>) => (Object.keys(SIGN) as CashPart[]).map((key) => ({ key, label: t('cashParts')[key], value: SIGN[key] + f.rp(Number(parts[key] || 0)) }));
 
 /** The lines of a record, ending with where, when and by whom it was written down. */
-export function detailsOf(app: App, table: OpenTable, r: AnyRecord & { created_by?: string | null }): Detail[] {
+export function detailsOf(app: App, table: OpenTable, r: AnyRecord & { created_by?: string | null; replaces?: Id | null }): Detail[] {
   const { V, t, f } = app, by = V.who(r.created_by);
   const last: Maybe[] = [
     r.mill_id && V.snaps.length > 1 && { label: t('millL'), value: V.snapOf(r.mill_id)?.name || '' },
-    { label: t('writtenL'), value: [f.when(r.created_at), by].filter(Boolean).join(', ') },
+    { label: t('writtenL'), value: [f.when(r.created_at), r.replaces && by ? t('fixedBy')(t('okBy')(by)) : by].filter(Boolean).join(', ') },
   ];
   return [...DETAILS[table](app, r), ...last].filter((x): x is Detail => !!x);
 }

@@ -43,7 +43,7 @@ export const record = {
 
   // a record that was opened
   recordT: { paddy_purchases: 'Pembelian gabah', milling_runs: 'Hasil giling', sales: 'Penjualan', expenses: 'Pengeluaran', advances: 'Kasbon', orders: 'Pesanan', cash_counts: 'Hitungan kas', stock_adjustments: 'Hitungan stok' } satisfies Record<OpenTable, string>,
-  evTruck: 'truk tiba', fromPaddy: (kg: string) => `dari ${kg} kg gabah`, statusL: 'Status', howL: 'Dibayar dengan', writtenL: 'Dicatat', orderedL: 'Dipesan', deliveredL: 'Sudah dikirim', leftKgL: 'Belum dikirim', dueShort: 'Kirim paling lambat', changedByL: 'Diubah',
+  evTruck: 'truk tiba', fromPaddy: (kg: string) => `dari ${kg} kg gabah`, statusL: 'Status', howL: 'Dibayar dengan', writtenL: 'Dicatat', fixedBy: (byWho: string) => `diperbaiki ${byWho}`, orderedL: 'Dipesan', deliveredL: 'Sudah dikirim', leftKgL: 'Belum dikirim', dueShort: 'Kirim paling lambat', changedByL: 'Diubah',
   fixBtn: 'Perbaiki', fixT: 'Perbaiki', fixed: 'Sudah diperbaiki.', wrongAsk: 'Ada yang salah? Minta pemilik atau manajer memperbaikinya.',
   paidLocked: 'Angkanya dikunci karena uangnya sudah dibayar. Kalau angkanya salah: tekan “Ternyata belum dibayar”, lalu Perbaiki, lalu catat bayarnya lagi.', partLocked: 'Angkanya dikunci karena sudah dibayar sebagian. Kalau angkanya salah: hapus dulu pembayarannya di atas, lalu Perbaiki.',
   hide: 'Hapus', hideQ: (x: string) => `Hapus ${x}?`, hideS: 'Stok dan untung dihitung ulang.', hideCashS: 'Uang kas dihitung ulang.', hideOrderS: 'Penjualan yang sudah dicatat tetap ada.', hidden: 'Catatan dihapus.',
@@ -54,6 +54,7 @@ export const record = {
   payFarmer: 'Bayar petani', getPaid: 'Terima pembayaran', receiptsL: 'Untuk', oldestFirst: 'yang paling lama dilunasi dulu', payHowMuch: 'Dibayar berapa? (Rp)', getHowMuch: 'Diterima berapa? (Rp)', payHowQ: 'Dibayar dengan apa?', getHowQ: 'Diterima lewat apa?', advHowQ: 'Diberikan lewat apa?',
   restStays: (x: string) => `Sisanya ${x} tetap tercatat belum dibayar.`, payTooMuch: (x: string) => `Paling banyak ${x}.`, paidOk: 'Lunas.', paidPartOk: (x: string) => `Dicatat. Sisanya ${x}.`,
   paidPart: 'Dibayar', payNow: (x: string) => `Bayar ${x}`, getNow: (x: string) => `Terima ${x}`, payHowFirst: 'Pilih dulu: tunai atau transfer.', cashTooLow: 'Menurut catatan, uang tunai di kas tidak sebanyak ini. Benar tunai?',
+  payLeftNo: (k: number) => `${k} nota lain tidak ikut, karena Anda bilang jangan dibayar dulu.`, saidNoErr: 'Pemilik bilang jangan dibayar dulu. Buka catatannya, dan tekan “Boleh dibayar” kalau sekarang boleh.',
   payLeftOut: (k: number) => `${k} nota lain tidak ikut, karena belum diizinkan pemilik.`, unpayLast: (x: string) => `Ternyata ${x} yang terakhir belum dibayar`, hidePart: 'Hapus pembayaran', hidePartQ: (x: string) => `Hapus pembayaran ${x}?`, hidePartS: 'Notanya jadi belum dibayar sebesar itu lagi.', unpayBtn: 'Ternyata belum dibayar', unpaidOk: 'Dicatat belum dibayar.', payNeedsOk: 'Di atas batas. Pemilik harus menyetujui dulu.', paySaidNo: 'Pemilik belum mau ini dibayar. Alasannya ada di atas.', payNo: 'Jangan dibayar dulu', payNoWhy: 'Alasan pemilik', payNoWhyQ: 'Kenapa jangan dibayar?', payNoWhyS: 'Petugas dan manajer membaca ini di catatannya. Anda bisa mengizinkannya nanti.',
 
   // forms

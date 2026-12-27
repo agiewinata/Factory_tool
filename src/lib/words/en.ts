@@ -15,7 +15,7 @@ export const en: Words = {
     payments: ['Payments', 'What farmers still get and buyers still owe'], expenses: ['Expenses', 'Diesel, electricity, wages and other costs'],
     cash: ['Cash box', 'Check the cash against the records'], advances: ['Farmer advances', 'Money that farmers borrowed (kasbon)'],
     margin: ['Buying price', 'The most you can pay for paddy without a loss'], approvals: ['Approvals', 'Money going out that waits for the owner'],
-    farmers: ['Farmers', 'Money, advances and paddy of each farmer'], farmer: ['Farmer', ''], buyers: ['Buyers', 'Bills and purchases of each buyer'], buyer: ['Buyer', ''],
+    farmers: ['Farmers', 'Money, advances and paddy of each farmer'], farmer: ['Farmer details', ''], buyers: ['Buyers', 'Bills and purchases of each buyer'], buyer: ['Buyer details', ''],
     orders: ['Orders', 'Orders from buyers to deliver'],
     permits: ['Business permits', 'Permits and when they end'], tax: ['Tax', 'This month’s tax and how it is worked out'],
     settings: ['Settings', 'Language, letter size, team and mills'],

@@ -1,5 +1,5 @@
 // The history page: records of a period, newest first, and their totals.
-import type { Id, MillingRun, OrgData, Purchase, Sale } from '../types';
+import type { Id, Item, MillingRun, OrgData, Purchase, Sale } from '../types';
 import { live, n } from './basics.ts';
 import { dk, inWindow } from './daily.ts';
 import { addDays, dayKey } from './time.ts';
@@ -49,12 +49,13 @@ export function historyRows(data: OrgData, kind: HistoryKind, millIds: Id[], fro
     }));
 }
 
-/** The rows with these words in the name, the weight or the price: "darto", "4820". */
-export function searchRows(rows: HistoryRow[], words: string): HistoryRow[] {
+/** The rows with these words in the name, the weight, the price or what was sold: "darto", "4820", "dedak". */
+export function searchRows(rows: HistoryRow[], words: string, items: Partial<Record<Item, string>> = {}): HistoryRow[] {
   const find = words.trim().toLowerCase(), digits = find.replace(/[.,\s]/g, '');
   if (!find) return rows;
   const numbers = (r: HistoryRow) => [r.gross_kg, r.net_kg, r.kg, r.rice_kg, r.paddy_kg, r.price_per_kg, r.total].map((v) => String(Math.round(n(v))));
-  return rows.filter((r) => r.who.toLowerCase().includes(find) || (/^\d+$/.test(digits) && numbers(r).includes(digits)));
+  const sold = (r: HistoryRow) => (r.item && items[r.item]?.toLowerCase()) ?? '';
+  return rows.filter((r) => r.who.toLowerCase().includes(find) || sold(r).includes(find) || (/^\d+$/.test(digits) && numbers(r).includes(digits)));
 }
 
 /** Totals of a list of history rows. */

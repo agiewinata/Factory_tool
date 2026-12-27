@@ -9,7 +9,7 @@ export default function FirstSteps() {
   const { V, data, t } = useApp();
   if (!V.owner) return null;
   const steps: { done: boolean; words: readonly [string, string, string]; run: () => void }[] = [
-    { done: data.adj.length > 0 || data.runs.length > 0, words: t('firstStock'), run: () => openForm('stock') },
+    { done: data.adj.length > 0, words: t('firstStock'), run: () => openForm('stock') },
     { done: data.buys.length > 0, words: t('firstBuy'), run: () => openSheet({ kind: 'flow', flow: 'buy' }) },
     { done: data.members.length > 1, words: t('firstTeam'), run: () => openForm('invite') },
   ];

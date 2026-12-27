@@ -28,7 +28,7 @@ const ACTIONS: Record<Kind, { may: (app: App, a: Alert) => boolean; run: (a: Ale
   negStock: { may: ({ V }, a) => V.canAt(a.mill, 'adjust'), run: (a) => openForm('stock', a.mill!) },
   orderDue: { may: ({ V }, a) => V.canAt(a.mill, 'sell'), run: (a, { V }) => { const o = V.orders.find((x) => x.id === a.orderId); if (o) deliverOrder(o); } },
   permit: { may: ({ V }) => V.canSee('permitsAdd'), run: (a) => openSheet({ kind: 'permit', permit: a.permit, renew: a.permitId }) },
-  yearly: page('tax'), tax: page('tax'), okWait: page('approvals'),
+  yearly: page('tax'), tax: page('tax'), okWait: page('approvals'), cashNeg: page('cash'), payNo: record,
   cashShort: { may: () => true, run: (a) => openRecord('cash_counts', a.id.split(':')[1]) },
   recountShort: { may: () => true, run: (a) => openRecord('stock_adjustments', a.id.split(':')[1]) },
   yieldDrop: record, priceHigh: record, twice: record, night: { may: () => true, run: (a, { t }) => (a.records.length > 1 ? openSheet({ kind: 'records', title: t('needT').night, rows: a.records }) : openRecord(a.records[0].table, a.records[0].id)) }, manyHides: page('changes'),

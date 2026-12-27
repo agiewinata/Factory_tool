@@ -24,7 +24,7 @@ export default function CheckBuy({ flow, s, change }: StepProps) {
         <Line label={t('total')} sum>{f.rp(total)}</Line>
         {take > 0 && <><Line label={t('advTake')}>−{f.rp(take)}</Line><Line label={t('toPay')} sum>{f.rp(total - take)}</Line></>}
       </Review>
-      <Extra name="deduction" label={t('deduction')} flow={flow} change={change} />
+      <Extra name="deduction" label={t('deduction')} wrong={deduction >= weight && t('deductionBad')} flow={flow} change={change} />
       {left > 0 && (
         <label className="fld">
           <span>{t('advTakeL')}</span>

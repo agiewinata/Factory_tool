@@ -16,7 +16,7 @@ export const id = {
     payments: ['Bayar & tagih', 'Yang belum dibayar ke petani dan oleh pembeli'], expenses: ['Pengeluaran', 'Solar, listrik, upah, dan biaya lain'],
     cash: ['Uang kas', 'Cocokkan uang tunai dengan catatan'], advances: ['Kasbon petani', 'Uang yang dipinjam petani'],
     margin: ['Hitung harga beli', 'Berapa paling mahal membeli gabah tanpa rugi'], approvals: ['Persetujuan', 'Uang keluar yang menunggu izin pemilik'],
-    farmers: ['Petani', 'Utang, kasbon, dan gabah tiap petani'], farmer: ['Petani', ''], buyers: ['Pembeli', 'Tagihan dan pembelian tiap pembeli'], buyer: ['Pembeli', ''],
+    farmers: ['Petani', 'Utang, kasbon, dan gabah tiap petani'], farmer: ['Data petani', ''], buyers: ['Pembeli', 'Tagihan dan pembelian tiap pembeli'], buyer: ['Data pembeli', ''],
     orders: ['Pesanan', 'Pesanan pembeli yang harus dikirim'],
     permits: ['Izin usaha', 'Izin dan tanggal habisnya'], tax: ['Pajak', 'Pajak bulan ini dan cara hitungnya'],
     settings: ['Pengaturan', 'Bahasa, ukuran huruf, tim, dan pabrik'],

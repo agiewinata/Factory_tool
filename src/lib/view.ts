@@ -42,7 +42,7 @@ export function makeView(s: ViewInput, words: Words) {
     itemName: g.item ? (words.items[g.item as keyof Words['items']] || String(g.item)).toLowerCase() : '',
   });
 
-  const ok = money || owner ? M.approvals(d, millIds, limit) : { adv: [], exp: [], pay: [], count: 0 };
+  const ok = money || owner ? M.approvals(d, millIds, limit) : { adv: [], exp: [], pay: [], no: [], count: 0 };
   const sig = canSee('signals') ? M.signals(d, mills, now) : [];
 
   // Alerts: what waits for the owner, the warning signs, and everything else that needs a look.
@@ -54,7 +54,15 @@ export function makeView(s: ViewInput, words: Words) {
   const status = (x: M.MillSnapshot): MillStatus => (usual.some((a) => a.mill === x.id && a.level === 'bad') ? 'alert' : x.running ? 'run' : 'pause');
   const okWait: M.Alert[] = owner && ok.count
     ? [{ id: `ok:${ok.count}:${[...ok.adv, ...ok.exp, ...ok.pay].map((r) => r.id.slice(0, 4)).join('')}`, mill: null, level: 'warn', kind: 'okWait', count: ok.count }] : [];
-  const found = [...sig.map((g): M.Alert => ({ ...g, ...sigNames(g), sig: true })), ...usual];
+  // Whoever pays has to know what the owner does not want paid; the owner has to know when more cash went out than there was.
+  const saidNo = owner || !canSee('payFarmer') ? [] : ok.no.map((r): M.Alert => ({
+    id: `no:${r.id}:${r.pay_no_at}`, mill: r.mill_id, level: 'warn', kind: 'payNo', farmer: farmerName(r.farmer_id), amount: M.dueOf(r), why: r.pay_no_why, record: { table: 'paddy_purchases', id: r.id },
+  }));
+  const noCash = !owner ? [] : mills.flatMap((m): M.Alert[] => {
+    const box = M.cashSince(d, m.id, '9');
+    return box && box.expected < 0 ? [{ id: `nocash:${m.id}:${box.since}`, mill: m.id, millName: m.name, level: 'bad', kind: 'cashNeg', short: -box.expected }] : [];
+  });
+  const found = [...noCash, ...saidNo, ...sig.map((g): M.Alert => ({ ...g, ...sigNames(g), sig: true })), ...usual];
   const all = [...okWait, ...found.filter((a) => a.level === 'bad'), ...found.filter((a) => a.level !== 'bad')];
 
   const isDone = (a: M.Alert) => s.dismissed.has(a.id) && !M.STAYS.has(a.kind);

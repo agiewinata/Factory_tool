@@ -4,7 +4,7 @@
 // It holds what was typed so far; the rules are in lib/flow.ts and lib/flow-check.ts, and each step has its own file in steps/.
 import { useEffect, useRef, useState } from 'react';
 import { closeSheet, errMsg, markTyped, openRecord, openSheet, setStepBack } from '@/lib/actions';
-import { fixFlow, lastStep, newFlow, num, numberAsked, onward, orderFlow, typeKey, whoOpen, type Flow } from '@/lib/flow';
+import { fixFlow, lastStep, newFlow, num, numberAsked, onward, orderFlow, typeKey, whoOpen, withPrice, type Flow } from '@/lib/flow';
 import { checkLast, checkStep, oddities } from '@/lib/flow-check';
 import { removeWrong, saveFlow, type SavedRecord } from '@/lib/flow-save';
 import { findRecord } from '@/lib/lines';
@@ -36,8 +36,12 @@ export default function FlowSheet({ start }: { start: Start }) {
   const saving = useRef(false);
   const { kind, step, fix } = flow, last = lastStep(kind);
 
-  /** Any change also clears the red line. */
-  const change = (patch: Partial<Flow>) => { markTyped(); setFlow((old) => ({ ...old, err: '', ...patch })); };
+  /** Any change also clears the red line. Something else that is sold, or someone else who buys it, has another last price. */
+  const change = (patch: Partial<Flow>) => {
+    const next = (old: Flow) => ({ ...old, err: '', ...patch });
+    markTyped();
+    setFlow((old) => ('item' in patch || 'who' in patch ? withPrice(getApp(), next(old)) : next(old)));
+  };
   const back = () => {
     if (saved || (step === 1 && !flow.hop)) return false;
     change(flow.hop ? onward(flow) : { step: step - 1 });
@@ -82,6 +86,7 @@ export default function FlowSheet({ start }: { start: Start }) {
   const props = { flow, s, change };
   const odd = atEnd ? oddities(app, flow, s) : [];
   const ready = asked ? num(flow[asked]) > 0 : step > 1 || (!whoOpen(flow) && (kind === 'mill' || !!flow.whoName.trim()));
+  useEnter(atEnd && !busy, save);
   return (
     <>
       <FlowHead flow={flow} onBack={step > 1 || flow.hop ? back : fix ? () => openRecord(fix.table, fix.id) : () => openSheet({ kind: 'menu' })} />
@@ -101,6 +106,18 @@ export default function FlowSheet({ start }: { start: Start }) {
   );
 }
 
+/** On a computer Enter also saves on the last step, but not the same Enter that led there: first there has to be time to look. */
+function useEnter(on: boolean, save: () => void) {
+  const latest = useRef(save);
+  useEffect(() => { latest.current = save; });
+  useEffect(() => {
+    if (!on) return;
+    const since = Date.now();
+    const press = (e: KeyboardEvent) => { if (e.key === 'Enter' && !e.repeat && Date.now() - since > 600 && !(e.target as Element).closest?.('input,select,button,a')) latest.current(); };
+    addEventListener('keydown', press);
+    return () => removeEventListener('keydown', press);
+  }, [on]);
+}
 /** A purchase that is written down again keeps its scale photo. */
 function useOldPhoto({ fix }: Start, change: (patch: Partial<Flow>) => void) {
   useEffect(() => {

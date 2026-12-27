@@ -83,8 +83,11 @@ begin
     raise exception 'Nota ini sudah lunas.' using errcode = 'P0001';
   end if;
   select m.org_id, o.approve_over_rp into v_org, v_limit from public.mills m join public.organizations o on o.id = m.org_id where m.id = new.mill_id;
+  if r.pay_no_why is not null and current_setting('role', true) = 'app_user' then -- also for the owner: first a yes, then the money
+    raise exception 'Pemilik bilang jangan dibayar dulu.' using errcode = '42501', hint = 'said_no';
+  end if;
   if new.purchase_id is not null and current_setting('role', true) = 'app_user' and not public.is_org_owner(v_org)
-     and r.pay_ok_at is null and (r.pay_no_why is not null or (v_limit is not null and r.due > v_limit)) then
+     and r.pay_ok_at is null and v_limit is not null and r.due > v_limit then
     raise exception 'Pembayaran di atas batas perlu persetujuan pemilik.' using errcode = '42501', hint = 'needs_ok';
   end if;
   if new.amount_rp >= r.due - public.paid_in_parts(coalesce(new.purchase_id, new.sale_id)) then
@@ -178,7 +181,10 @@ begin
       else new.pay_no_at := old.pay_no_at; new.pay_no_by := old.pay_no_by;
       end if;
     end if;
-    if new.paid and (tg_op = 'INSERT' or not old.paid) and not boss and new.pay_ok_at is null and (over or new.pay_no_why is not null) then
+    if app and new.paid and new.pay_no_why is not null and not old.paid then -- also for the owner: first a yes, then the money
+      raise exception 'Pemilik bilang jangan dibayar dulu.' using errcode = '42501', hint = 'said_no';
+    end if;
+    if new.paid and (tg_op = 'INSERT' or not old.paid) and not boss and new.pay_ok_at is null and over then
       raise exception 'Pembayaran di atas batas perlu persetujuan pemilik.' using errcode = '42501', hint = 'needs_ok';
     end if;
   elsif tg_table_name in ('advances', 'expenses') then

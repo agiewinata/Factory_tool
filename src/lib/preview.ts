@@ -3,7 +3,7 @@
 // None of this is in the real app: it is only loaded when NEXT_PUBLIC_PREVIEW is set.
 import { PREVIEW, problem, type Answerer, type Ask } from './api';
 import { photoFile } from './outbox';
-import { cashExpected, checkPart, effects, mayBringBack, mayHide, n, type Row } from './preview-rules';
+import { cashExpected, checkPart, effects, mayBringBack, mayHide, mayPay, n, type Row } from './preview-rules';
 import { dayKey } from './model/time';
 import { saved } from './storage';
 import type { Id, Me, OrgData } from './types';
@@ -110,6 +110,7 @@ function changeRecord(name: string, id: Id, sent: Row): Row {
   const [table, list] = RECORDS[name], before = lists()[list]?.find((r) => r.id === id);
   if (!before) throw problem(403, { code: '42501', message: 'not allowed' });
   if (sent.deleted_at) mayHide(demo.data, before);
+  if (sent.paid) mayPay(before);
   if ('deleted_at' in sent && !sent.deleted_at) mayBringBack(demo.data, table, before);
   const now = new Date().toISOString(), old = { ...before };
   Object.assign(before, sent, setByServer(sent, now), { updated_at: now });

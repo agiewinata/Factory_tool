@@ -26,6 +26,7 @@ People record the day (trucks, paddy bought, milling results, sales, stock count
 - Money is written out in full up to 10 million. A date box shows its date in words below it.
 - Nothing is chosen for people that costs money: paying asks "cash or transfer" first, and the button says the amount.
 - A new farmer or buyer is only made on purpose. A name that is nearly the same is offered first.
+- A number that is filled in is a real one (the last price of the same thing), or the box is empty. Never a made-up one.
 - What was done can be taken back in the message that says so.
 **The owner's rule for the computer (Dec 27, 2026: "for the website dont use side by side card, instead just make all the card vertically"):** everything stands in ONE column. Never put cards, blocks or big-number tiles next to each other; a new block goes below the last one. Tables, charts, the side menu, and a label with its value on one line keep their shape.
 
@@ -204,7 +205,7 @@ Someone with one mill gets all of this for that mill only. Everyone reads their 
 - **`app_user`** has no TRUNCATE, TRIGGER, REFERENCES, and DELETE only on memberships. It cannot touch the login tables, `audit_log`, `app_settings` or `db_files`, nor add organizations or tax_settings (only `create_org()` does). It may run only `auth.uid`, `create_org`, `my_email`, `has_org_role`, `has_mill_role`, `can_see_mill`, `is_org_owner`, `my_org_ids`, `my_mill_ids`, `from_app`, `scale_mill`, `may_undo_hide`.
 - **`guard_update`:** id, company, mill, who and when never change. Trucks and orders can only be closed or hidden, and a closed order stays closed. The operator changes only `last_service_on`.
 - **`guard_insert`:** nothing more than 10 minutes in the future. Old records only by owners and managers, up to 400 days back; trucks up to 14 days (offline phones); the accountant's expenses up to 45 days. `paid: true` needs the right to pay.
-- **Set by the server only:** created_by, updated_at, paid_at, approvals, expected cash, a photo's sender. Only the owner approves or refuses, never on a hidden record. Paying above the limit without a yes: 42501, hint `needs_ok`.
+- **Set by the server only:** created_by, updated_at, paid_at, approvals, expected cash, a photo's sender. Only the owner approves or refuses, never on a hidden record. Paying above the limit without a yes: 42501, hint `needs_ok`. Paying what the owner refused: hint `said_no`, also for the owner, who first has to say yes.
 - **Limits:** 5 companies per person; 50 mills, 200 staff and 300 permits per company; 100 machines and 500 open orders per mill; in 24 hours 300 expenses and 50 cash counts per mill and 500 advances per company. Texts have a length limit and no control or text-direction characters.
 - **Starting a company** needs `app_settings.anyone_can_create_company`, or no company yet, or already owning one. Else P0001, hint `no_new_company`. The default is false.
 - **Photos:** path `<mill id>/<purchase id>.jpg`, at most 400,000 bytes, must start like a JPEG, never replaced or removed. The row in `scale_photos` decides who may see it, also when the file is in the bucket (then `data` is null). The bucket must be private. With storage on, the upload happens inside the transaction, so a failed upload leaves no row.

@@ -45,7 +45,7 @@ function StepHint({ flow, s, asked }: { flow: StepProps['flow']; s: StepProps['s
     const there = Math.round(inStore(flow, s)), open = openOrdersFor(app, flow), order = open.find((o) => o.id === orderPicked(flow, open));
     return <>{order && <>{t('forThisOrder')(f.kilos(order.leftKg))}<br /></>}<span className={num(flow.kg) > there ? 'neg' : undefined}>{t('inStock')(f.kilos(there))}</span></>;
   }
-  if (asked === 'price' && flow.suggested.includes('price')) return <>{t(flow.order ? 'priceOrder' : 'priceOld')}</>;
+  if (asked === 'price' && flow.price && flow.suggested.includes('price')) return <>{t(app.V.orders.find((o) => o.id === flow.order)?.price_per_kg ? 'priceOrder' : 'priceOld')}</>;
   if (asked === 'price' && usual != null && flow.item === 'rice') return <>{t('usually')} {f.rp(usual)}</>;
   return <>{' '}</>;
 }

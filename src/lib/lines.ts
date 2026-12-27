@@ -63,7 +63,7 @@ const LINES: { [K in LineTable]: (app: App, r: any) => Line } = {
   // Someone who may not see the buyers reads what has to go.
   orders: (app, r: M.OrderRow) => {
     const buyer = app.data.buyers?.find((b) => b.id === r.buyer_id)?.name;
-    return { title: buyer ?? app.t('items')[r.item], amount: `${app.f.fmt(r.done ? r.kg : r.leftKg)} kg`, parts: [orderState(app, r), buyer && itemName(app, r.item)] };
+    return { title: buyer ?? app.t('items')[r.item], amount: `${app.f.fmt(r.done ? r.kg : r.leftKg)} kg`, parts: buyer ? [itemName(app, r.item), orderState(app, r)] : [orderState(app, r)] };
   },
   cash_counts: (app, r: CashCount & { diff?: number | null }) => {
     const [text, tone] = cashState(app, r);

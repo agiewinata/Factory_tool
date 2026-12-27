@@ -45,12 +45,15 @@ export function effects(d: OrgData, table: string, r: Row, sign: 1 | -1): void {
   }
 }
 const refuse = (message: string): never => { throw problem(400, { code: 'P0001', message }); };
+/** What the owner said no to is not paid, also not by the owner: first a yes. */
+export const mayPay = (r: Row) => { if (r.pay_no_why) throw problem(403, { code: '42501', message: 'Pemilik bilang jangan dibayar dulu.', hint: 'said_no' }); };
 /** Added up afresh every time: the demo changes its lists in place. */
 const partsTotal = (d: OrgData, id: Id) => (d.payments || []).filter((p) => !p.deleted_at && (p.purchase_id || p.sale_id) === id).reduce((a, p) => a + n(p.amount_rp), 0);
 /** A part payment is less than what is left. */
 export function checkPart(d: OrgData, row: Row): Row {
   const r = [...d.buys, ...d.sales].find((x) => x.id === (row.purchase_id || row.sale_id));
   if (!r || r.paid) return refuse('Nota ini sudah lunas.');
+  mayPay(r);
   if (!(n(row.amount_rp) > 0 && n(row.amount_rp) < dueOf(r) - partsTotal(d, r.id))) return refuse('Jumlahnya harus kurang dari sisanya. Kalau sudah dibayar semua, tandai lunas.');
   return { how: row.how || 'cash' };
 }

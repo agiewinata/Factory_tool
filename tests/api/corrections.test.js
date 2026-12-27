@@ -37,6 +37,7 @@ test('the owner says no to a payment, with the reason, and can still say yes lat
   const no = (await c.owner.patch(at, { pay_no_why: 'Timbang ulang' })).data;
   assert.deepEqual([no.pay_no_why, no.pay_no_by, no.pay_ok_at], ['Timbang ulang', c.owner.id, null]);
   assert.equal((await manager.patch(at, { paid: true })).status, 403);
+  assert.deepEqual(await c.owner.patch(at, { paid: true }).then(({ status, data }) => [status, data.hint]), [403, 'said_no'], 'also not by the owner, by accident');
   const yes = (await c.owner.patch(at, { pay_ok_at: now() })).data;
   assert.equal(yes.pay_no_why, null, 'a yes takes the no away');
   assert.equal((await c.owner.patch(at, { pay_ok_at: null })).data.pay_ok_at, null, 'a yes can be taken back straight away');

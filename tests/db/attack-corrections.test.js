@@ -62,7 +62,7 @@ test('the owner\'s yes can be taken back at once, but not once it was used', asy
   } finally { await setLimit(null); }
 });
 
-test('the owner says no to a payment: nobody else pays it, until the owner says yes', async () => {
+test('the owner says no to a payment: nobody pays it, also not the owner by accident, until the owner says yes', async () => {
   await setLimit(500000);
   const r = await one(paddy(clerk, { gross_kg: 100, pay_no_why: 'dari saya sendiri' }));
   assert.equal(r.pay_no_why, null, 'a purchase that is refused from the start');
@@ -74,6 +74,8 @@ test('the owner says no to a payment: nobody else pays it, until the owner says 
   await setLimit(null); // no limit any more, but the no stands
   refused(await change(manager, 'paddy_purchases', r.id, { paid: true }), 'the manager paid what the owner refused', '42501');
   refused(await manager.from('payments').insert({ mill_id: mill.id, purchase_id: r.id, amount_rp: 5 }), 'a part of what the owner refused', '42501');
+  refused(await change(owner, 'paddy_purchases', r.id, { paid: true }), 'the owner paid what they refused', '42501');
+  refused(await owner.from('payments').insert({ mill_id: mill.id, purchase_id: r.id, amount_rp: 5 }), 'the owner paid a part of it', '42501');
   refused(await change(manager, 'paddy_purchases', r.id, { pay_no_why: null }), 'the manager took the no away');
   const yes = ok(await change(owner, 'paddy_purchases', r.id, { pay_ok_at: now() }));
   assert.deepEqual([yes.pay_no_why, yes.pay_no_at, yes.pay_no_by], [null, null, null]);

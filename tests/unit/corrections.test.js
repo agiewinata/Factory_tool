@@ -3,6 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../../src/lib/model.ts';
 import { receiptText } from '../../src/lib/receipt.ts';
+import '../../scripts/ts-hooks.js';
+
+const { lastPrice, withPrice } = await import('../../src/lib/flow.ts');
 
 const at = (day, hhmm = '09:00') => new Date(`${day}T${hhmm}:00+07:00`).toISOString();
 const buy = { id: 'b1', mill_id: 'm1', farmer_id: 'f1', gross_kg: 1000, net_kg: 1000, price_per_kg: 7000, total_rp: 7000000, advance_rp: 1000000, created_at: at('2026-12-20') };
@@ -75,4 +78,29 @@ test('months: first and last day, and the ones before this one', () => {
   assert.deepEqual(M.monthDays('2026-02'), { from: '2026-02-01', to: '2026-02-28' });
   assert.deepEqual(M.monthDays('2026-12'), { from: '2026-12-01', to: '2026-12-31' });
   assert.deepEqual(M.monthsBack('2026-02-28', 4), ['2026-02', '2026-01', '2025-12', '2025-11']);
+});
+
+test('the owner\'s no stops everyone, also the owner; the limit only stops the others', () => {
+  const big = { total_rp: 50, paid: false }, no = { ...big, pay_no_why: 'timbang ulang' };
+  assert.deepEqual([M.needsPayOk(big, 40), M.needsPayOk(big, 40, true), M.needsPayOk(no, 40, true), M.needsPayOk(no, null, true)], [true, false, true, true]);
+  const rows = [{ id: 'a', mill_id: 'm1', created_at: '1', ...big }, { id: 'b', mill_id: 'm1', created_at: '2', ...no }];
+  const ok = M.approvals({ owedBuys: rows, buys: rows, advances: [], expenses: [] }, ['m1'], 40);
+  assert.deepEqual([ok.pay.map((r) => r.id), ok.no.map((r) => r.id), ok.count], [['a'], ['b'], 1]);
+});
+
+test('the price that is filled in is the last one of the same thing, for the same buyer first, and never made up', () => {
+  const sale = (id, item, buyer_id, price_per_kg, created_at, more) => ({ id, mill_id: 'm1', item, buyer_id, price_per_kg, created_at, ...more });
+  const app = { data: { buys: [], sales: [sale('1', 'rice', 'b1', 13000, '1'), sale('2', 'bran', 'b1', 3200, '2'), sale('3', 'bran', 'b2', 3500, '3'), sale('4', 'bran', 'b2', 9999, '4', { deleted_at: '5' })] } };
+  const flow = (more) => ({ kind: 'sell', mill: 'm1', item: 'rice', who: null, fix: null, price: '', suggested: ['price'], ...more });
+  assert.equal(lastPrice(app, flow()), 13000);
+  assert.equal(lastPrice(app, flow({ item: 'bran' })), 3500);
+  assert.equal(lastPrice(app, flow({ item: 'bran', who: 'b1' })), 3200);
+  assert.equal(withPrice(app, flow({ item: 'husk', price: '13000' })).price, '', 'husk was never sold: no price of rice for it');
+  assert.equal(withPrice(app, flow({ kind: 'buy' })).price, '');
+  assert.equal(withPrice(app, flow({ item: 'bran', price: '4000', suggested: [] })).price, '4000', 'what someone typed stays');
+});
+
+test('searching the records also finds what was sold', () => {
+  const rows = [{ id: '1', who: 'Toko A', item: 'bran', kg: 5 }, { id: '2', who: 'Toko Dedak', item: 'rice', kg: 5 }, { id: '3', who: 'Toko C', item: 'rice', kg: 5 }];
+  assert.deepEqual(M.searchRows(rows, 'dedak', { bran: 'Dedak', rice: 'Beras' }).map((r) => r.id), ['1', '2']);
 });

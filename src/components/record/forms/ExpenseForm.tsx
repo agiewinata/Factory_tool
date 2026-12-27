@@ -15,12 +15,13 @@ import HowPick from './HowPick';
 export default function ExpenseForm({ id }: FormProps) {
   const { V, data, t } = useApp();
   const [wrong] = useState(() => (id ? findRecord(data, 'expenses', id) as Expense | undefined : undefined)); // saving deletes it
+  const [amount, setAmount] = useState(0), [mill, setMill] = useState(wrong?.mill_id);
   return (
     <SaveForm name="expense" onSave={(v) => addExpense(v, wrong?.id)}>
-      <MillPick mills={V.millsWhere('expensesAdd')} value={wrong?.mill_id} />
+      <MillPick mills={V.millsWhere('expensesAdd')} value={wrong?.mill_id} onChange={setMill} />
       <Pick name="kind" label={t('expKind')} options={M.EXPENSE_KINDS.map((k) => [k, t('expKinds')[k]] as const)} value={wrong?.kind} />
-      <MoneyField name="amount_rp" label={t('amountRp')} value={wrong?.amount_rp} required />
-      <HowPick label={t('payHowQ')} start={wrong?.how} />
+      <MoneyField name="amount_rp" label={t('amountRp')} value={wrong?.amount_rp} required onDigits={(d) => setAmount(Number(d))} />
+      <HowPick label={t('payHowQ')} start={wrong?.how} out={{ amount, mill }} />
       <DateField name="spent_on" label={t('dateL')} required max={today()} value={wrong ? String(wrong.spent_on).slice(0, 10) : today()} />
       <Field name="note" label={t('note')} value={wrong?.note} optional maxLength={200} />
     </SaveForm>

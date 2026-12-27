@@ -1,6 +1,6 @@
 // Watching over the mill: what the gate clerk may see, approvals, scale photos, cash counts, warning signs, permits and tax.
 import assert from 'node:assert/strict';
-import { buyUntilCheck, close, go, mail, save, see, settle, sheet, shot, signUp, sql, step, submit, text } from './helpers.mjs';
+import { buyUntilCheck, close, go, mail, openPerson, save, see, settle, sheet, shot, signUp, sql, step, submit, text } from './helpers.mjs';
 import { clerksPhone, ownersPhone } from './people.mjs';
 
 const day = (plus) => new Date(Date.now() + 7 * 3600000 + plus * 864e5).toISOString().slice(0, 10);
@@ -65,7 +65,7 @@ export default async function oversight() {
     const saved = await c.evaluate(async (path) => { const r = await fetch(`/api/photos/${path}`); return { ok: r.ok, size: (await r.blob()).size }; }, purchase.photo);
     assert.ok(saved.ok && saved.size > 1000 && saved.size < 350000, `photo made small: ${JSON.stringify(saved)}`);
   });
-  await step('the owner opens the scale photo and says no to a big payment, and then yes', async () => {
+  await step('the owner opens the scale photo and says no to a big payment, which nobody pays then, and yes after all', async () => {
     await p.reload();
     await p.waitForSelector('#p-approvals h1');
     const row = p.locator('#p-approvals .row', { hasText: 'Pak Foto' });
@@ -86,8 +86,17 @@ export default async function oversight() {
     await row.locator('[data-said=no]').waitFor(); // the row stays in its place, with the way back on it
     assert.equal((await saved()).pay_no_why, 'Timbang ulang');
     await row.locator('[data-undecide]').click();
-    await row.locator('[data-okyes]').click();
-    await row.locator('[data-said=yes]').waitFor();
+    await row.locator('[data-okno]').click();
+    await submit(p, 'refuse', { pay_no_why: 'Timbang ulang' });
+    await row.locator('[data-said=no]').waitFor();
+    // The no also holds for the owner: "pay the farmer" leaves this one out and says so.
+    await openPerson(p, 'farmers', 'Pak Foto');
+    await see(p, '#p-farmer [data-waiting]', /jangan dibayar/);
+    assert.equal(await p.locator('#p-farmer [data-payall]').count(), 0);
+    await go(p, 'approvals');
+    const refused = p.locator('#p-approvals [data-refused]', { hasText: 'Timbang ulang' });
+    await refused.locator('[data-yesafterall]').click();
+    await refused.waitFor({ state: 'detached' });
     const { pay_ok_at, pay_no_why } = await saved();
     assert.ok(pay_ok_at && !pay_no_why, 'payment cleared');
   });

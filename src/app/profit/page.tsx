@@ -24,7 +24,7 @@ export default function ProfitPage() {
   return (
     <Page name="profit">
       <Tabs attr="per" label={t('periodL')} items={PERIODS.map((k) => [k, t('periods')[k]] as const)} value={period} onPick={(profitPeriod) => set({ profitPeriod })} />
-      <Lead id="p-profit" label={from === to ? f.dateLong(from) : `${f.dateShort(from)} – ${f.dateShort(to)}`} value={f.jt(all.profit)} tone={toneOf(all.profit)} note={all.riceKg ? t('profitFrom')(f.kg(all.riceKg), f.rp(all.profit / all.riceKg)) : t('noMillYet')} />
+      <Lead id="p-profit" label={from === to ? f.dateLong(from) : `${f.dateShort(from)} – ${f.dateShort(to)}`} value={!all.riceKg && all.unknownKg ? t('noData') : f.jt(all.profit)} tone={toneOf(all.profit)} note={all.riceKg ? t('profitFrom')(f.kg(all.riceKg), f.rp(all.profit / all.riceKg)) : !all.unknownKg && t('noMillYet')} />
       {all.riceKg > 0 && (
         <Facts rows={[
           { label: t('riceWorth'), value: f.rp(all.saleRp) },

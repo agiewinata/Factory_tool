@@ -69,26 +69,31 @@ export const millsFor = ({ V }: App, kind: FlowKind) => V.millsWhere(NEEDS[kind]
 
 /** A new, empty record. `keep` holds what is already known, like the truck that is weighed. */
 export function newFlow(app: App, kind: FlowKind, keep: Partial<Flow> = {}): Flow {
-  const { S, V, data } = app;
-  const mills = millsFor(app, kind);
+  const { S } = app, mills = millsFor(app, kind);
   const mill = mills.some((m) => m.id === S.mill) ? S.mill! : mills[0]?.id;
-  const terms = V.snapOf(mill)?.terms;
-  const lastPrice = (rows: { mill_id: Id; created_at: string; price_per_kg: number }[]) =>
-    rows.filter((r) => r.mill_id === mill).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0]?.price_per_kg;
-  const price = kind === 'buy' ? String(lastPrice(data.buys) || Math.round(terms?.paddy || 7500))
-    : kind === 'sell' ? String(lastPrice(data.sales.filter((r) => (r.item || 'rice') === 'rice')) || Math.round(terms?.sell || 12900)) : '';
-  return {
-    kind, step: 1, mill, who: null, whoName: '', fresh: false, phone: '', plate: '', gate: null, item: 'rice', kg: '', moisture: '', rice: '', price, suggested: price ? ['price'] : [],
+  return withPrice(app, {
+    kind, step: 1, mill, who: null, whoName: '', fresh: false, phone: '', plate: '', gate: null, item: 'rice', kg: '', moisture: '', rice: '', price: '', suggested: ['price'],
     extra: NO_EXTRA, advance: null, paid: null, order: undefined, photo: '', photoBusy: false, err: '', hop: false, fix: null, ...keep,
-  };
+  });
+}
+/** The last price per kg here of the same thing: what was sold to this buyer first, then to anyone. Paddy has one price for all farmers. */
+export function lastPrice({ data }: App, { kind, item, mill, who, fix }: Flow): number | undefined {
+  type Priced = { id: Id; mill_id: Id; created_at: string; price_per_kg: number; deleted_at?: string | null; item?: Item; buyer_id?: Id };
+  const all: Priced[] = kind === 'buy' ? data.buys : data.sales;
+  const rows = all.filter((r) => !r.deleted_at && r.mill_id === mill && r.id !== fix?.id && (kind === 'buy' || (r.item || 'rice') === item)).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+  return (rows.find((r) => who && r.buyer_id === who) ?? rows[0])?.price_per_kg;
+}
+/** Fills in the last price, until someone types one. Nothing sold or bought before: the box stays empty, because a made-up price would look like a real one. */
+export function withPrice(app: App, flow: Flow): Flow {
+  if (!flow.suggested.includes('price')) return flow;
+  const last = lastPrice(app, flow);
+  return { ...flow, price: last ? String(Math.round(Number(last))) : '' };
 }
 /** Delivering an order: a sale to that buyer that starts with what is still to go, at the price of the order. */
 export function orderFlow(app: App, o: OrderRow): Flow {
-  const buyer = app.data.buyers.find((b) => b.id === o.buyer_id), start = newFlow(app, 'sell', { mill: o.mill_id });
-  return {
-    ...start, step: 2, who: o.buyer_id, whoName: buyer?.name || '', item: o.item, order: o.id, kg: String(Math.round(o.leftKg)),
-    price: o.price_per_kg ? String(Math.round(Number(o.price_per_kg))) : start.price, suggested: ['kg', 'price'],
-  };
+  const buyer = app.data.buyers.find((b) => b.id === o.buyer_id);
+  const start = newFlow(app, 'sell', { mill: o.mill_id, step: 2, who: o.buyer_id, whoName: buyer?.name || '', item: o.item, order: o.id, kg: String(Math.round(o.leftKg)), suggested: ['kg', 'price'] });
+  return o.price_per_kg ? { ...start, price: String(Math.round(Number(o.price_per_kg))) } : start;
 }
 
 const typed = (v: unknown) => (Number(v) ? String(Number(v)).replace('.', ',') : '');

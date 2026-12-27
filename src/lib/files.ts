@@ -63,14 +63,14 @@ function saveFile(bytes: Uint8Array, filename: string) {
 }
 
 /** The records the history screen shows: what was picked there, or the nearest that is allowed. */
-export function historyOf({ S, V, data }: App) {
+export function historyOf({ S, V, data, t }: App) {
   const kinds = ([['buys', V.canSee('buy') || V.money], ['runs', V.canSee('stock')], ['sales', V.money]] as const).filter(([, ok]) => ok).map(([k]) => k);
   const kind = kinds.includes(S.hist.kind) ? S.hist.kind : kinds[0] || 'buys';
   const mill = S.hist.mill !== 'all' && V.snapOf(S.hist.mill) ? S.hist.mill : 'all';
   // A month of longer ago comes from the server; the rest is on the phone.
   const { month } = S.hist, old = month ? monthRows(kind, month) : null;
   const { from, to } = month ? M.monthDays(month) : M.periodDays(S.hist.period, V.now);
-  const rows = month && !Array.isArray(old) ? [] : M.searchRows(M.historyRows(month ? { ...data, [kind]: old } : data, kind, mill === 'all' ? V.millIds : [mill], from, to), S.hist.find);
+  const rows = month && !Array.isArray(old) ? [] : M.searchRows(M.historyRows(month ? { ...data, [kind]: old } : data, kind, mill === 'all' ? V.millIds : [mill], from, to), S.hist.find, t('items'));
   return { kinds, kind, mill, from, to, rows, total: M.historyTotals(rows, kind) };
 }
 /** Downloads what the history screen shows as an Excel file. */

@@ -46,7 +46,7 @@ export interface Purchase extends Base {
   net_kg: number; price_per_kg: number; total_rp: number; paid: boolean; paid_at?: string | null; paid_how?: How | null; advance_rp?: number;
   photo?: string | null; pay_ok_at?: string | null; pay_ok_by?: Id | null;
   /** Why the owner does not want this to be paid. */
-  pay_no_why?: string | null;
+  pay_no_why?: string | null; pay_no_at?: string | null;
   /** The photo itself, while the purchase still waits on this phone. */
   _photo?: string;
 }

@@ -26,7 +26,7 @@ export default function CashPage() {
 function Box({ mill }: { mill: Mill }) {
   const app = useApp(), { V, data, t, f } = app;
   const last = V.cash.find((c) => c.mill_id === mill.id); // the newest first
-  if (!last) return null;
+  if (!last) return V.mills.length > 1 && <Empty>{t('cashNone')}</Empty>;
   const count = `${f.when(last.created_at)}, ${cashState(app, last)[0]}`, now = V.owner && M.cashSince(data, mill.id, '9');
   if (!now) return <Lead label={t('cashLast')} value={f.rp(Number(last.counted_rp))} note={count} />;
   return (

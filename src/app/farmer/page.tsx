@@ -22,7 +22,7 @@ export default function FarmerPage() {
       ]}
       actions={(id) => may && (
         <>
-          {left(id) > 0 && <button className="btn" data-repay={id} onClick={() => openForm('repay', id)}><Icon name="payments" />{t('repayBtn')}</button>}
+          {left(id) > 0 && <button className="btn" data-repay={id} onClick={() => openForm('repay', id)}><Icon name="cash" />{t('repayBtn')}</button>}
           <button className="btn" data-lend onClick={() => openForm('advance', id)}><Icon name="advances" />{t('addKinds').advance[0]}</button>
         </>
       )}

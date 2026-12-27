@@ -58,7 +58,7 @@ export default function OpenRecord({ table, id }: { table: OpenTable; id: Id }) 
 function Receipt({ side, r }: { side: 'buy' | 'sell'; r: Purchase & Sale }) {
   const app = useApp(), { V, data, t, f } = app;
   const there = !r._pending && !r._old, may = there && V.canAt(r.mill_id, side === 'buy' ? 'payFarmer' : 'payBuyer'), boss = there && V.canAt(r.mill_id, 'hide');
-  const paid = M.paymentsOf(data, r), last = paid.at(-1), needsYes = side === 'buy' && !V.owner && M.needsPayOk(r, V.limit);
+  const paid = M.paymentsOf(data, r), last = paid.at(-1), needsYes = side === 'buy' && M.needsPayOk(r, V.limit, V.owner);
   const receipt = r as ReceiptRecord;
   return (
     <>
@@ -73,7 +73,7 @@ function Receipt({ side, r }: { side: 'buy' | 'sell'; r: Purchase & Sale }) {
         </div>
       )}
       {V.owner && !r.paid && r.pay_no_why && <button className="btn wide" data-yesafterall onClick={() => approve('pay', r.id)}>{t('okPayYes')}</button>}
-      {may && !r.paid && (needsYes ? <Note tone="warn" icon="approvals">{t(r.pay_no_why ? 'paySaidNo' : 'payNeedsOk')}</Note>
+      {may && !r.paid && (needsYes ? !V.owner && <Note tone="warn" icon="approvals">{t(r.pay_no_why ? 'paySaidNo' : 'payNeedsOk')}</Note>
         : <button className="btn k wide" data-pay={r.id} onClick={() => openSheet({ kind: 'pay', side, ids: [r.id] })}><Icon name="payments" />{t(side === 'buy' ? 'payFarmer' : 'getPaid')}</button>)}
       <div className="btns two" data-receipt><WaButton kind={side} r={receipt} /><PrintButton kind={side} r={receipt} /><PhotoButton r={r} /></div>
       {r.paid && boss && <button className="link" data-unpay onClick={() => unpay(side, r.id)}>{paid.length > 1 ? t('unpayLast')(f.rp(last!.amount)) : t('unpayBtn')}</button>}

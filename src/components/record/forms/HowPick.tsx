@@ -5,8 +5,10 @@ import { useState } from 'react';
 import { useApp } from '@/lib/store';
 import type { How } from '@/lib/types';
 import { Tabs } from '../../ui/Layout';
+import CashNote from '../CashNote';
 
-export default function HowPick({ label, start = 'cash' }: { label: string; start?: How }) {
+/** `out`: this much money goes out, from this mill. */
+export default function HowPick({ label, start = 'cash', out }: { label: string; start?: How; out?: { amount: number; mill?: string } }) {
   const { t } = useApp();
   const [how, setHow] = useState<How>(start);
   return (
@@ -14,6 +16,7 @@ export default function HowPick({ label, start = 'cash' }: { label: string; star
       <span>{label}</span>
       <Tabs even attr="howpick" value={how} onPick={setHow} items={[['cash', t('hows').cash], ['transfer', t('hows').transfer]]} />
       <input type="hidden" name="how" value={how} />
+      {out && <CashNote {...out} how={how} />}
     </div>
   );
 }

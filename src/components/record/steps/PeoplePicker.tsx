@@ -24,7 +24,10 @@ export default function PeoplePicker({ flow, change, goOn = false }: Omit<StepPr
     <>
       <NamePicker
         people={peopleFor(app, flow.kind)} usual={seenLast(app, flow)} value={{ id: flow.who, name: flow.whoName, fresh: flow.fresh }}
-        onChange={({ id, name, fresh }, sure) => change({ who: id, whoName: name, fresh, ...(sure ? on : {}) })}
+        onChange={({ id, name, fresh }, sure) => {
+          change({ who: id, whoName: name, fresh, ...(sure ? on : {}) });
+          if (sure) (document.activeElement as HTMLElement | null)?.blur(); // the next Enter is for the button
+        }}
       >
         {flow.kind === 'mill' && <Choice title={t('mixed')} picked={!flow.who && !flow.whoName.trim()} data={{ 'data-fw': '' }} onPick={() => change({ who: null, whoName: '', fresh: false, ...on })} />}
       </NamePicker>

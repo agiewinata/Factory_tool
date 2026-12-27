@@ -14,6 +14,12 @@ type Box = HTMLInputElement | HTMLSelectElement;
 /** What is wrong with each box, by its name, and how to clear it once someone types. */
 const Problems = createContext<{ of: Record<string, string>; clear: (name: string) => void }>({ of: {}, clear: () => {} });
 
+/** What is wrong with one box, for a box that is made somewhere else. */
+export function useProblem(name: string) {
+  const { of, clear } = useContext(Problems);
+  return { wrong: of[name], clear: () => clear(name) };
+}
+
 /** Browsers take "rini@gmail" for an address; a real one also has something after a dot. */
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/;
 /** Checks the boxes with the rules they carry (required, min, max, type) and says it in our own words. */
@@ -24,6 +30,7 @@ function useCheck() {
     if (box.type === 'email' && box.value && !EMAIL.test(box.value.trim())) return t('emailBad');
     if (box.type === 'tel' && box.value.trim() && !waNumber(box.value)) return t('phoneBad');
     if (!v || v.valid) return '';
+    if (v.customError) return box.validationMessage;
     const { min = '', max = '', type } = box as HTMLInputElement;
     const limit = (x: string) => (type === 'date' ? f.dateYear(x) : f.fmt(Number(x), Number(x) % 1 ? 1 : 0));
     if (v.valueMissing) return t('needed');

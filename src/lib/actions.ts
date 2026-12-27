@@ -33,7 +33,7 @@ export function answer(yes: boolean) {
 
 /** The server's hints and codes, with the words for each. A hint says more than a code, so it is looked up first. */
 const WORDS: Record<string, WordKey> = {
-  no_new_company: 'noNewOrg', needs_ok: 'needsOkErr', need_photo: 'photoNeed', no_photo: 'photoNotYet',
+  no_new_company: 'noNewOrg', needs_ok: 'needsOkErr', said_no: 'saidNoErr', need_photo: 'photoNeed', no_photo: 'photoNotYet',
   42501: 'noPermission', 23505: 'dupErr', 23514: 'badValue', '22P02': 'badValue', 23502: 'badValue', 23503: 'linkErr', bad_request: 'badValue', too_big: 'badValue',
 };
 /** The built-in refusals are in English; the ones our own database rules give are written for people, in Indonesian. */

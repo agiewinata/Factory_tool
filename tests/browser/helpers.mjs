@@ -155,8 +155,10 @@ export async function openPerson(p, list, name) {
 /** Types a name and picks that person. Someone who is not in the list yet is made new on purpose. Gives back whether they were known. */
 export async function pickWho(where, name) {
   await where.locator('[data-who-input]').fill(name);
-  const known = where.locator('[data-fw]', { hasText: name }), there = await known.count() > 0;
-  await (there ? known.first() : where.locator('[data-fwnew]')).click();
+  const known = where.locator('[data-fw]', { hasText: name }), fresh = where.locator('[data-fwnew]');
+  await known.or(fresh).first().waitFor();
+  const there = await known.count() > 0;
+  await (there ? known.first() : fresh).click();
   return there;
 }
 /** Pays what stands in the sheet, in cash or by transfer. */

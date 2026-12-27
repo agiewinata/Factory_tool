@@ -15,6 +15,8 @@ const al = {
   permit: (a: any): [string, string] => [a.days < 0 ? `${a.name} sudah habis` : `${a.name} habis ${days(a.days)}`, `${a.millName ? a.millName + '. ' : ''}Urus perpanjangannya.`],
   yearly: (a: any): [string, string] => [`SPT Tahunan: ${days(a.days)}`, 'Lapor lewat Coretax di pajak.go.id, atau minta tolong konsultan pajak.'],
   tax: (a: any, f: Fmt): [string, string] => [`Pajak ${f.jt(a.total)}: ${days(a.days)}`, 'Bayar paling lambat tanggal 15.'],
+  cashNeg: (a: any, f: Fmt): [string, string] => [`Kas ${a.millName} kurang dari nol menurut catatan`, `Tunai yang keluar ${f.rp(a.short)} lebih banyak dari yang ada. Mungkin ada yang sebenarnya dibayar lewat transfer, atau uang masuk yang belum dicatat.`],
+  payNo: (a: any, f: Fmt): [string, string] => [`Jangan bayar ${a.farmer} dulu`, `${f.rp(a.amount)}. Alasan pemilik: ${a.why}`],
   okWait: (a: any): [string, string] => [`${a.count} catatan menunggu izin Anda`, 'Uang keluar di atas batas yang Anda pasang.'],
 };
 const sig = {
@@ -34,24 +36,24 @@ export const watch = {
   al, sig,
   /** The heading above one of a kind. */
   needT: {
-    loss: 'Sedang rugi', service: 'Mesin waktunya servis', serviceSoon: 'Mesin segera servis', truckWait: 'Truk menunggu lama', negStock: 'Stok tidak cocok', orderDue: 'Pesanan harus dikirim', permit: 'Izin habis', yearly: 'Lapor pajak', tax: 'Bayar pajak', okWait: 'Menunggu izin Anda',
+    loss: 'Sedang rugi', service: 'Mesin waktunya servis', serviceSoon: 'Mesin segera servis', truckWait: 'Truk menunggu lama', negStock: 'Stok tidak cocok', orderDue: 'Pesanan harus dikirim', permit: 'Izin habis', yearly: 'Lapor pajak', tax: 'Bayar pajak', okWait: 'Menunggu izin Anda', cashNeg: 'Uang kas tidak cocok', payNo: 'Pemilik bilang jangan dibayar',
     cashShort: 'Uang kas kurang', recountShort: 'Stok hilang', yieldDrop: 'Beras kurang dari biasanya', priceHigh: 'Gabah dibeli mahal', twice: 'Mungkin tercatat dua kali', night: 'Catatan malam hari', manyHides: 'Banyak catatan dihapus',
   } satisfies Record<Kind, string>,
   /** The same for several at once. */
   needN: {
     loss: (n) => `${n} pabrik sedang rugi`, service: (n) => `${n} mesin waktunya servis`, serviceSoon: (n) => `${n} mesin segera servis`, truckWait: (n) => `${n} truk menunggu lama`, negStock: (n) => `Stok ${n} pabrik tidak cocok`, orderDue: (n) => `${n} pesanan harus dikirim`,
-    permit: (n) => `${n} izin habis`, yearly: () => 'Lapor pajak', tax: () => 'Bayar pajak', okWait: () => 'Menunggu izin Anda', cashShort: (n) => `Uang kas kurang di ${n} pabrik`, recountShort: (n) => `${n} kali stok hilang`, yieldDrop: (n) => `${n} kali beras kurang dari biasanya`,
+    permit: (n) => `${n} izin habis`, yearly: () => 'Lapor pajak', tax: () => 'Bayar pajak', okWait: () => 'Menunggu izin Anda', cashNeg: (n) => `Uang kas ${n} pabrik tidak cocok`, payNo: (n) => `Pemilik bilang jangan dibayar, ${n} nota`, cashShort: (n) => `Uang kas kurang di ${n} pabrik`, recountShort: (n) => `${n} kali stok hilang`, yieldDrop: (n) => `${n} kali beras kurang dari biasanya`,
     priceHigh: (n) => `${n} pembelian gabah mahal`, twice: (n) => `${n} pembelian mungkin tercatat dua kali`, night: (n) => `Catatan malam hari, ${n} kali`, manyHides: (n) => `${n} orang menghapus banyak catatan`,
   } satisfies Record<Kind, (n: number) => string>,
   /** The button for what to do about it. */
   doIt: {
-    loss: 'Hitung harga beli', service: 'Sudah diservis', serviceSoon: 'Sudah diservis', truckWait: 'Timbang', negStock: 'Hitung stok', orderDue: 'Catat pengiriman', permit: 'Perpanjang', yearly: 'Lihat pajak', tax: 'Lihat pajak', okWait: 'Lihat dan putuskan',
+    loss: 'Hitung harga beli', service: 'Sudah diservis', serviceSoon: 'Sudah diservis', truckWait: 'Timbang', negStock: 'Hitung stok', orderDue: 'Catat pengiriman', permit: 'Perpanjang', yearly: 'Lihat pajak', tax: 'Lihat pajak', okWait: 'Lihat dan putuskan', cashNeg: 'Lihat kas', payNo: 'Lihat catatannya',
     cashShort: 'Lihat hitungannya', recountShort: 'Lihat hitungannya', yieldDrop: 'Lihat catatannya', priceHigh: 'Lihat catatannya', twice: 'Lihat catatannya', night: 'Lihat catatan', manyHides: 'Lihat yang dihapus',
   } satisfies Record<Kind, string>,
 
   // approvals and the owner's rules
   okWaitOwner: 'Menunggu izin pemilik', okYes: 'Setujui', okPayYes: 'Boleh dibayar', okNo: 'Tolak', okPayNo: 'Jangan dibayar', okSaidYes: 'Disetujui', okSaidNo: 'Ditolak', okNoPayDone: 'Dicatat. Tidak dibayar sampai Anda mengizinkan.',
-  okWaitYou: 'Menunggu izin Anda', okWaitHim: 'Menunggu izin pemilik', okNoQ: (x: string) => `Tolak ${x}?`, okNoS: 'Catatannya ikut dihapus.', okDone: 'Disetujui.', okRefused: 'Ditolak dan dihapus.', okBy: (w: string) => `oleh ${w}`,
+  okRefusedT: 'Jangan dibayar dulu', okWaitYou: 'Menunggu izin Anda', okWaitHim: 'Menunggu izin pemilik', okNoQ: (x: string) => `Tolak ${x}?`, okNoS: 'Catatannya ikut dihapus.', okDone: 'Disetujui.', okRefused: 'Ditolak dan dihapus.', okBy: (w: string) => `oleh ${w}`,
   okAdv: 'Kasbon', okExp: 'Pengeluaran', okPay: 'Bayar petani', okNone: 'Tidak ada yang menunggu.', seeRecord: 'Lihat catatan',
   priceOff: (x: string, off: number) => (off === 0 ? `${x}/kg, sama dengan biasanya` : `${x}/kg, ${Math.abs(off)}% ${off > 0 ? 'di atas' : 'di bawah'} biasanya`),
   okLimitT: 'Batas uang keluar', okLimitL: 'Perlu izin Anda di atas (Rp)', okLimitHint: 'Kasbon, pengeluaran, dan pembayaran ke petani di atas angka ini menunggu izin Anda. Kosongkan kalau tidak perlu.',

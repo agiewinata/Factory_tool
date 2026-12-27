@@ -32,6 +32,7 @@ export default function ApprovalsPage() {
       <Requests kind="advances" title={t('okAdv')} rows={ok.adv} />
       <Requests kind="expenses" title={t('okExp')} rows={ok.exp} />
       <Requests kind="pay" title={t('okPay')} rows={ok.pay} />
+      <Refused rows={ok.no} />
       <Hint>{V.limit ? t('okLimitNow')(f.rp(V.limit)) : t('okLimitNone')}</Hint>
       {V.owner && <PageLink to="rules" className="link">{t('okLimitEdit')}</PageLink>}
     </Page>
@@ -42,13 +43,31 @@ function Requests({ kind, title, rows }: { kind: Waiting; title: string; rows: A
   return kept.length > 0 && <Section title={title}><Rows>{kept.map((r) => <Request key={r.id} kind={kind} r={r} waits={rows.some((x) => x.id === r.id)} />)}</Rows></Section>;
 }
 
+/** What the owner refused before this page was opened, with the reason. What is refused now stays in its own place, with "undo". */
+function Refused({ rows }: { rows: Purchase[] }) {
+  const { V, t, f } = useApp();
+  const [before] = useState(() => rows.map((r) => r.id)), shown = rows.filter((r) => before.includes(r.id));
+  return shown.length > 0 && (
+    <Section title={t('okRefusedT')}>
+      <Rows>
+        {shown.map((r) => (
+          <Row key={r.id} title={V.farmerName(r.farmer_id)} amount={f.rp(M.dueOf(r))} parts={[f.when(r.created_at), f.kilos(Number(r.net_kg)), { text: r.pay_no_why!, tone: 'neg' }]} data={{ 'data-refused': r.id }}>
+            {V.owner && <button className="btn" data-yesafterall onClick={() => approve('pay', r.id)}>{t('okPayYes')}</button>}
+            <button className="link" data-see onClick={() => openRecord('paddy_purchases', r.id)}>{t('seeRecord')}</button>
+          </Row>
+        ))}
+      </Rows>
+    </Section>
+  );
+}
+
 /** One record that waits. The owner gets the buttons; after a decision it says which one, with a way back. */
 function Request({ kind, r, waits }: { kind: Waiting; r: Asked; waits: boolean }) {
   const app = useApp(), { V, t, f } = app;
   const table = tableOf(kind), line = lineOf(app, table, r), by = V.who(r.created_by);
   const usual = kind === 'pay' && priceAgainstUsual(app, r as Purchase);
   return (
-    <Row title={line.title} amount={kind === 'pay' ? f.rp(M.dueOf(r as Purchase)) : line.amount} parts={[f.when(r.created_at), by && t('okBy')(by), ...line.parts.filter((p) => typeof p === 'string'), usual]} data={{ 'data-asked': r.id }}>
+    <Row title={line.title} amount={kind === 'pay' ? f.rp(M.dueOf(r as Purchase)) : line.amount} parts={[f.when(r.created_at), by && ((r as Purchase).replaces ? t('fixedBy')(t('okBy')(by)) : t('okBy')(by)), ...line.parts.filter((p) => typeof p === 'string'), usual]} data={{ 'data-asked': r.id }}>
       {V.owner && (waits ? (
         <>
           <button className="btn k" data-okyes={`${kind}:${r.id}`} onClick={() => approve(kind, r.id, '')}>{t(kind === 'pay' ? 'okPayYes' : 'okYes')}</button>

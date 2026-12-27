@@ -1,6 +1,7 @@
 'use client';
 
 // The menu on the left: the button that records something, the pages this person may open, and their mills.
+import { useEffect } from 'react';
 import { addKinds, toggleAdd } from '@/lib/actions';
 import { GROUPS, mayOpen, PAGES, trail, type PageName } from '@/lib/pages';
 import { useApp } from '@/lib/store';
@@ -40,6 +41,8 @@ export default function SideMenu({ name }: { name?: PageName }) {
 function MenuLink({ to, on }: { to: PageName; on: boolean }) {
   const { V, t } = useApp();
   const { icon, waiting } = PAGES[to], count = waiting?.(V) ?? 0;
+  // On a low window the open page can be out of sight in the menu.
+  useEffect(() => { if (on) document.querySelector('.side .all [aria-current]')?.scrollIntoView({ block: 'nearest' }); }, [on]);
   return (
     <PageLink to={to} className="nv" aria-current={on ? 'page' : undefined}>
       <Icon name={icon} />{t('pages')[to][0]}{count > 0 && <span className="num">{count}</span>}
