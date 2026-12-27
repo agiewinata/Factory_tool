@@ -70,7 +70,7 @@ src/lib/types.ts                the shape of every record
 next.config.ts                  static export, the two Supabase values from .env, the preview settings
 scripts/finish-build.mjs        after `next build`: puts the Content-Security-Policy in every page and writes out/sw.js
 scripts/sw.template.js          the offline copy (service worker); finish-build.mjs fills in the list of files
-scripts/serve.mjs               `npm run preview`: serves out/ on :4173 with the headers from public/_headers
+scripts/serve.mjs               `npm run preview`: serves out/ on :4173 with most headers from public/_headers (not the frame ones, so the tests reach the app's own refusal)
 scripts/build-preview.mjs       `npm run build:preview` (section 6b)
 preview/                        preview-data.json, the sample mill as a phone saves it (made by scripts/preview-data.mjs)
 public/privasi.html             privacy notice (UU PDP), id + en; panduan.html one-page staff guide (id); both use pages.css
