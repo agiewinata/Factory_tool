@@ -1,0 +1,45 @@
+- alert
+- main:
+  - button "Kembali"
+  - heading "Pengaturan" [level=1]
+  - paragraph: newcomer@giling.test
+  - heading "Perusahaan" [level=2]
+  - button "PB Tani Jaya ubah nama"
+  - button "Tambah perusahaan lain Terpisah dari yang ini, dengan pabrik dan catatan sendiri"
+  - heading "Bahasa" [level=2]
+  - group "Bahasa":
+    - button "Bahasa Indonesia" [pressed]
+    - button "English"
+  - heading "Ukuran huruf" [level=2]
+  - group "Ukuran huruf":
+    - button "Biasa" [pressed]
+    - button "Besar"
+  - heading "Atur" [level=2]
+  - link "Data pabrik Nama, kapasitas, biaya giling, harga, dan lokasi":
+    - /url: /settings/mills
+  - link "Aturan pemilik Batas uang keluar dan wajib foto timbangan":
+    - /url: /settings/rules
+  - link "Tim Siapa yang boleh memakai aplikasi ini":
+    - /url: /settings/team
+  - link "Cadangan data Unduh semua catatan dalam satu file Excel":
+    - /url: /settings/backup
+  - link "Data pribadi Hapus nomor HP dan desa jika orangnya meminta":
+    - /url: /settings/people
+  - link "Login 2 langkah Kode dari HP Anda, selain kata sandi":
+    - /url: /settings/two-step
+  - heading "Bantuan" [level=2]
+  - link "Panduan untuk staf":
+    - /url: /panduan.html
+  - link "Kebijakan privasi":
+    - /url: /privasi.html
+  - button "Keluar dari akun"
+- navigation "Menu":
+  - link "Beranda":
+    - /url: /
+  - link "Untung":
+    - /url: /profit
+  - button "Catat"
+  - link "Peringatan":
+    - /url: /alerts
+  - link "Lainnya":
+    - /url: /menu

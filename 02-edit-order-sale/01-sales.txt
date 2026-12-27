@@ -1,0 +1,80 @@
+- alert
+- main:
+  - button "Kembali"
+  - heading "Catatan" [level=1]
+  - group:
+    - button "Pembelian"
+    - button "Giling"
+    - button "Penjualan" [pressed]
+  - group "Waktu":
+    - button "7 hari" [pressed]
+    - button "Bulan ini"
+    - button "Bulan lalu"
+    - button "90 hari"
+  - text: Bulan yang lebih lama
+  - combobox "Bulan yang lebih lama":
+    - option "Pilih bulan" [selected]
+    - option "Desember 2026"
+    - option "November 2026"
+    - option "Oktober 2026"
+    - option "September 2026"
+    - option "Agustus 2026"
+    - option "Juli 2026"
+    - option "Juni 2026"
+    - option "Mei 2026"
+    - option "April 2026"
+    - option "Maret 2026"
+    - option "Februari 2026"
+    - option "Januari 2026"
+    - option "Desember 2025"
+    - option "November 2025"
+    - option "Oktober 2025"
+    - option "September 2025"
+    - option "Agustus 2025"
+    - option "Juli 2025"
+    - option "Juni 2025"
+    - option "Mei 2025"
+    - option "April 2025"
+    - option "Maret 2025"
+    - option "Februari 2025"
+    - option "Januari 2025"
+    - option "Desember 2024"
+    - option "November 2024"
+    - option "Oktober 2024"
+    - option "September 2024"
+    - option "Agustus 2024"
+    - option "Juli 2024"
+    - option "Juni 2024"
+    - option "Mei 2024"
+    - option "April 2024"
+    - option "Maret 2024"
+    - option "Februari 2024"
+    - option "Januari 2024"
+  - searchbox "Cari nama atau angka"
+  - heading "22 Des – 28 Des" [level=2]
+  - button "Unduh Excel"
+  - term: Jumlah catatan
+  - definition: "9"
+  - term: Berat
+  - definition: 43,3 t
+  - term: Total
+  - definition: Rp535,0 jt
+  - button "Toko Sumber Rejeki Rp39.000.000 28 Des 15.20 · 3.000 kg beras · Belum dibayar"
+  - button "Toko Sumber Rejeki Rp124.683.000 28 Des 15.17 · 9.591 kg beras · Belum dibayar"
+  - button "CV Beras Makmur Rp83.291.000 28 Des 14.54 · 6.407 kg beras · Belum dibayar"
+  - button "Pasar Induk Cipinang Rp3.961.600 27 Des 16.10 · 1.238 kg dedak · Lunas, transfer"
+  - button "Pasar Induk Cipinang Rp80.048.700 27 Des 14.55 · 6.134 kg beras · Belum dibayar"
+  - button "Toko Sumber Rejeki Rp5.200.000 27 Des 10.15 · 400 kg beras · Lunas"
+  - button "Pasar Induk Cipinang Rp4.905.600 26 Des 16.10 · 1.533 kg dedak · Lunas, transfer"
+  - button "CV Beras Makmur Rp89.687.000 26 Des 14.11 · 6.899 kg beras · Belum dibayar"
+  - button "CV Beras Makmur Rp104.234.550 25 Des 14.00 · 8.049 kg beras · Belum dibayar"
+- navigation "Menu":
+  - link "Beranda":
+    - /url: /
+  - link "Untung":
+    - /url: /profit
+  - button "Catat"
+  - link "12 Peringatan":
+    - /url: /alerts
+  - link "Lainnya":
+    - /url: /menu

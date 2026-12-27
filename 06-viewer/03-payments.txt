@@ -1,0 +1,27 @@
+- alert
+- main:
+  - button "Kembali"
+  - heading "Bayar & tagih" [level=1]
+  - group:
+    - button "Ke petani" [pressed]
+    - button "Dari pembeli"
+  - text: Belum dibayar Rp349,7 jt 9 nota
+  - link "Pak Rahmat Rp143.185.400 3 nota · paling lama 2 hari":
+    - /url: /farmer?id=c93f4c7c-c403-4bd7-9596-2ed14a352dcf
+  - link "Bu Sri Rp52.578.075 1 nota · paling lama 2 hari":
+    - /url: /farmer?id=1959addd-5010-4407-8b4a-73065805a87c
+  - link "Pak Darto Rp27.012.450 1 nota · paling lama 2 hari":
+    - /url: /farmer?id=a654e41c-0aea-4d5a-8b8d-58f02cb99ecd
+  - link "Pak Ujang Rp72.057.200 2 nota · paling lama 1 hari":
+    - /url: /farmer?id=c5d63495-65c3-4cce-9c1c-7b75466d376f
+  - link "Pak Asep Rp54.909.075 2 nota · paling lama 1 hari":
+    - /url: /farmer?id=fdb26c4c-dea3-47b1-9a3b-816eb0dfc5bb
+- navigation "Menu":
+  - link "Beranda":
+    - /url: /
+  - link "Untung":
+    - /url: /profit
+  - link "3 Peringatan":
+    - /url: /alerts
+  - link "Lainnya":
+    - /url: /menu

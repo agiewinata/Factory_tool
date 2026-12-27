@@ -1,0 +1,37 @@
+- alert
+- main:
+  - button "Kembali"
+  - heading "Persetujuan" [level=1]
+  - text: Menunggu izin Anda Rp199,0 jt 4 nota
+  - heading "Bayar petani" [level=2]
+  - text: Pak Rahmat Rp57.357.900 26 Des 11.58 · oleh Bu Rina · 7.572 kg gabah · Rp7.575/kg, 1% di atas biasanya Disetujui
+  - button "Batalkan"
+  - text: Bu Sri Rp52.578.075 26 Des 13.21 · oleh Bu Rina · 6.941 kg gabah · Rp7.575/kg, 1% di atas biasanya
+  - button "Boleh dibayar"
+  - button "Jangan dibayar"
+  - button "Lihat catatan"
+  - text: Pak Rahmat Rp51.464.600 27 Des 09.04 · oleh Bu Rina · 6.908 kg gabah · Rp7.450/kg, 1% di bawah biasanya
+  - button "Boleh dibayar"
+  - button "Jangan dibayar"
+  - button "Lihat catatan"
+  - text: Bu Sri Rp50.684.400 28 Des 07.33 · oleh Bu Rina · 6.669 kg gabah · Rp7.600/kg, 1% di atas biasanya
+  - button "Boleh dibayar"
+  - button "Jangan dibayar"
+  - button "Lihat catatan"
+  - text: Pak Rahmat Rp44.315.600 28 Des 10.05 · oleh Bu Rina · 5.831 kg gabah · Rp7.600/kg, 1% di atas biasanya
+  - button "Boleh dibayar"
+  - button "Jangan dibayar"
+  - button "Lihat catatan"
+  - paragraph: Uang keluar di atas Rp40.000.000 menunggu izin pemilik.
+  - link "Ubah batasnya":
+    - /url: /settings/rules
+- navigation "Menu":
+  - link "Beranda":
+    - /url: /
+  - link "Untung":
+    - /url: /profit
+  - button "Catat"
+  - link "12 Peringatan":
+    - /url: /alerts
+  - link "Lainnya":
+    - /url: /menu

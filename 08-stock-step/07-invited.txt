@@ -1,0 +1,31 @@
+- alert
+- main:
+  - button "Kembali"
+  - heading "Tim" [level=1]
+  - button "Tambah orang"
+  - button "newcomer@giling.test (anda) Pemilik"
+  - button "Rini Petugas gerbang · rini@example.com"
+- navigation "Menu":
+  - link "Beranda":
+    - /url: /
+  - link "Untung":
+    - /url: /profit
+  - button "Catat"
+  - link "Peringatan":
+    - /url: /alerts
+  - link "Lainnya":
+    - /url: /menu
+- dialog "Catat":
+  - heading "Anggota tim" [level=2]
+  - button "Tutup"
+  - term: Email
+  - definition: rini@example.com
+  - term: Tugas
+  - definition: Petugas gerbang Mencatat truk dan pembelian gabah. Tidak melihat untung.
+  - link "Kirim undangan WhatsApp":
+    - /url: https://wa.me/?text=Halo%20Rini%2C%20Anda%20diajak%20memakai%20Giling%20untuk%20PB%20Tani%20Jaya.%0A%0A1.%20Buka%20http%3A%2F%2Flocalhost%3A4173%0A2.%20Tekan%20%22Buat%20akun%22%2C%20pakai%20email%20rini%40example.com%0A3.%20Klik%20tautan%20di%20email%20Anda%2C%20lalu%20masuk.
+  - text: Nama
+  - textbox "Nama Supaya terlihat siapa yang mencatat.": Rini
+  - text: Supaya terlihat siapa yang mencatat.
+  - button "Simpan"
+  - button "Keluarkan dari tim"

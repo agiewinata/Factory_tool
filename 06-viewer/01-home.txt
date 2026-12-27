@@ -1,0 +1,42 @@
+- alert
+- main:
+  - text: "Contoh: PB Sumber Rejeki"
+  - group "Bahasa / Language":
+    - button "Bahasa Indonesia" [pressed]: ID
+    - button "English": EN
+  - heading "Hari ini" [level=1]
+  - paragraph: Senin, 28 Desember 2026
+  - text: Perkiraan untung hari ini Belum ada giling Gabah masuk 891 kg, beras keluar 0 kg
+  - heading "Perlu dicek" [level=2]
+  - 'link "Pesanan Toko Sumber Rejeki: terlambat 1 hari"':
+    - /url: /alerts
+  - 'link "Pemecah kulit: servis 2 hari lagi"':
+    - /url: /alerts
+  - link "Tera ulang timbangan habis 12 hari lagi":
+    - /url: /alerts
+  - heading "2 truk antre" [level=2]
+  - text: E 8812 KL 38 menit Pak Darto E 1934 PA 12 menit Bu Narti
+  - heading "Belum dibayar" [level=2]
+  - link "Ke petani Rp349,7 jt 9 nota":
+    - /url: /payments
+  - link "Dari pembeli Rp510,2 jt 5 nota":
+    - /url: /payments?side=sell
+  - heading "Catatan hari ini" [level=2]
+  - link "Semua catatan":
+    - /url: /history
+  - button "Pak Darto Rp6.727.050 04.06 · 891 kg gabah · Lunas"
+  - button "Toko Sumber Rejeki Rp5.200.000 04.06 · 400 kg beras · Lunas"
+  - text: E 1934 PA 04.06 · truk tiba · Bu Narti E 8812 KL 04.06 · truk tiba · Pak Darto
+  - heading "Cuaca jemur" [level=2]
+  - group: Jemur sampai jam 15.00 lihat kemungkinan hujan tiap jam
+  - link "Kirim laporan hari ini":
+    - /url: https://wa.me/?text=*Laporan%20harian%20Contoh%3A%20PB%20Sumber%20Rejeki*%0ASenin%2C%2028%20Desember%0A%0A*Indramayu*%0AGabah%20masuk%3A%20891%20kg%20(Rp6.727.050)%0AGabah%20digiling%3A%200%20kg%0ABeras%20keluar%3A%200%20kg%0APenjualan%3A%20Rp5.200.000%0APerkiraan%20untung%3A%20Rp0%0AStok%3A%20gabah%2059.125%20kg%2C%20beras%2040.112%20kg%0A%0ABelum%20dibayar%20ke%20petani%3A%20Rp349.742.200%0ABelum%20dibayar%20pembeli%3A%20Rp510.206.250%0ASisa%20kasbon%20petani%3A%20Rp4.500.000%0APesanan%20belum%20selesai%3A%202
+- navigation "Menu":
+  - link "Beranda":
+    - /url: /
+  - link "Untung":
+    - /url: /profit
+  - link "3 Peringatan":
+    - /url: /alerts
+  - link "Lainnya":
+    - /url: /menu

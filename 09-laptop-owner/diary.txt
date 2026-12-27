@@ -1,0 +1,21 @@
+laptop 1280x720, id, demo
+open /
+scroll 400
+[picture 01-menu-scrolled.jpg] /
+open /orders
+[picture 02-orders.jpg] /orders
+open /permits
+[picture 03-permits.jpg] /permits
+open /margin
+[picture 04-margin.jpg] /margin
+press the Tab key
+[picture 05-8100.jpg] /margin
+open /history
+tap "Giling"
+[picture 06-milling.jpg] /history
+tap "Unduh Excel"
+[picture 07-excel.jpg] /history
+open /changes
+[picture 08-changes.jpg] /changes
+open /farmers
+[picture 09-farmers.jpg] /farmers

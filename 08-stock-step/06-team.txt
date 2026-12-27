@@ -1,0 +1,16 @@
+- alert
+- main:
+  - button "Kembali"
+  - heading "Tim" [level=1]
+  - button "Tambah orang"
+  - button "newcomer@giling.test (anda) Pemilik"
+- navigation "Menu":
+  - link "Beranda":
+    - /url: /
+  - link "Untung":
+    - /url: /profit
+  - button "Catat"
+  - link "Peringatan":
+    - /url: /alerts
+  - link "Lainnya":
+    - /url: /menu

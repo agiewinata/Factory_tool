@@ -1,0 +1,87 @@
+- alert
+- complementary:
+  - text: Giling
+  - group "Bahasa / Language":
+    - button "Bahasa Indonesia" [pressed]: ID
+    - button "English": EN
+  - button "Catat"
+  - navigation "Menu":
+    - link "Beranda":
+      - /url: /
+    - link "Untung":
+      - /url: /profit
+    - link "Peringatan 12":
+      - /url: /alerts
+    - heading "Catatan & stok" [level=2]
+    - link "Catatan":
+      - /url: /history
+    - link "Stok gudang":
+      - /url: /stock
+    - link "Siapa mengubah":
+      - /url: /changes
+    - heading "Uang" [level=2]
+    - link "Bayar & tagih":
+      - /url: /payments
+    - link "Pengeluaran":
+      - /url: /expenses
+    - link "Uang kas":
+      - /url: /cash
+    - link "Kasbon petani":
+      - /url: /advances
+    - link "Hitung harga beli":
+      - /url: /margin
+    - link "Persetujuan":
+      - /url: /approvals
+    - heading "Petani & pembeli" [level=2]
+    - link "Petani":
+      - /url: /farmers
+    - link "Pembeli":
+      - /url: /buyers
+    - link "Pesanan":
+      - /url: /orders
+    - heading "Izin & pajak" [level=2]
+    - link "Izin usaha":
+      - /url: /permits
+    - link "Pajak":
+      - /url: /tax
+    - heading "Pabrik" [level=2]
+    - link "Indramayu":
+      - /url: /mill?id=ad6664e2-6337-47f9-b97d-c139d6f233b2
+  - 'navigation "Contoh: PB Sumber Rejeki"':
+    - paragraph: "Contoh: PB Sumber Rejeki"
+    - link "Pengaturan":
+      - /url: /settings
+- main:
+  - heading "Hitung harga beli" [level=1]
+  - text: Harga gabah paling mahal Rp7.925 per kg. Di atas ini Anda rugi.
+  - term: Kalau beli Rp7.530/kg
+  - definition: Rp637 / kg untung per kg beras
+  - term: Sebulan giling penuh
+  - definition: Rp993,2 jt
+  - paragraph: Aman membeli, selama harganya di bawah Rp7.925.
+  - heading "Coba angka lain" [level=2]
+  - text: Harga gabah per kg Rp
+  - textbox "Harga gabah per kg": "7.530"
+  - slider "Harga gabah per kg": "7525"
+  - paragraph: Harga pemerintah (HPP) Rp6.500
+  - text: Rendemen
+  - textbox "Rendemen": 62,0
+  - text: "%"
+  - slider "Rendemen": "62"
+  - paragraph: Kg beras dari 100 kg gabah
+  - text: Harga jual beras per kg Rp
+  - textbox "Harga jual beras per kg": "12.849"
+  - slider "Harga jual beras per kg": "12850"
+  - paragraph: Batas harga eceran (HET) Rp13.500
+  - text: Biaya giling per kg beras Rp
+  - textbox "Biaya giling per kg beras": "367"
+  - slider "Biaya giling per kg beras": "370"
+  - paragraph: Listrik, solar, upah, karung
+  - text: Hasil samping per kg beras Rp
+  - textbox "Hasil samping per kg beras": "300"
+  - slider "Hasil samping per kg beras": "300"
+  - paragraph: Dari dedak, sekam, dan menir
+  - heading "Harga gabah 30 hari" [level=2]
+  - paragraph: Terakhir Rp7.564 per kg, 28 Des.
+  - img "Harga gabah 30 hari": HPP batas rugi 29 Nov hari ini
+  - paragraph: Rata-rata yang Anda bayar tiap hari. HPP adalah harga pemerintah, Rp6.500.

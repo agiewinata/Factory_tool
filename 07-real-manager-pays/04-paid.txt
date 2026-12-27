@@ -1,0 +1,49 @@
+- alert: Petani · Giling
+- main:
+  - button "Kembali"
+  - heading "Pak Asep" [level=1]
+  - paragraph: Lelea
+  - term: Belum dibayar ke petani ini
+  - definition: Rp34.909.075 2 nota
+  - term: Sisa kasbon
+  - definition: Rp1.500.000
+  - term: Rendemen gabahnya
+  - definition: 59,4% biasanya di pabrik ini 62,0%
+  - button "Bayar petani"
+  - button "Terima bayar kasbon"
+  - button "Beri kasbon"
+  - button "Tambah nomor HP"
+  - heading "Kasbon petani" [level=2]
+  - button "kasbon Rp1.500.000 22 Des"
+  - heading "Gabah yang dibeli" [level=2]
+  - button "3.470 kg gabah Rp25.764.750 27 Des 11.48 · Belum dibayar"
+  - button "3.873 kg gabah Rp29.144.325 27 Des 08.09 · Sisa Rp9.144.325"
+  - button "3.133 kg gabah Rp23.419.175 19 Des 13.59 · Lunas"
+  - button "5.001 kg gabah Rp37.382.475 18 Des 10.47 · Lunas"
+  - button "7.239 kg gabah Rp53.930.550 12 Des 13.16 · Lunas"
+  - button "7.760 kg gabah Rp57.618.000 10 Des 13.08 · Lunas"
+  - button "3.657 kg gabah Rp27.061.800 1 Des 11.32 · Lunas"
+  - button "4.975 kg gabah Rp36.939.375 30 Nov 09.53 · Lunas"
+  - button "7.909 kg gabah Rp58.724.325 30 Nov 07.45 · Lunas"
+  - button "6.956 kg gabah Rp52.865.600 29 Nov 10.35 · Lunas"
+  - button "3.128 kg gabah Rp23.694.600 28 Nov 10.37 · Lunas"
+  - button "7.515 kg gabah Rp56.926.125 27 Nov 13.24 · Lunas"
+  - button "4.154 kg gabah Rp31.466.550 26 Nov 13.25 · Lunas"
+  - button "4.322 kg gabah Rp32.415.000 25 Nov 09.45 · Lunas"
+  - button "4.697 kg gabah Rp35.227.500 24 Nov 08.17 · Lunas"
+  - button "3.241 kg gabah Rp24.550.575 21 Nov 11.49 · Lunas"
+  - button "3.716 kg gabah Rp28.055.800 21 Nov 09.35 · Lunas"
+  - button "7.766 kg gabah Rp57.662.550 17 Nov 08.27 · Lunas"
+- navigation "Menu":
+  - link "Beranda":
+    - /url: /
+  - link "Untung":
+    - /url: /profit
+  - button "Catat"
+  - link "11 Peringatan":
+    - /url: /alerts
+  - link "Lainnya":
+    - /url: /menu
+- status:
+  - text: Dicatat. Sisanya Rp34.909.075.
+  - button "Batalkan"

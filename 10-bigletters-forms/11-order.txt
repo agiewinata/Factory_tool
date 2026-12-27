@@ -1,0 +1,40 @@
+- alert
+- main:
+  - button "Kembali"
+  - heading "Pesanan" [level=1]
+  - button "Catat pesanan"
+  - text: Belum dikirim 23,0 t 2 pesanan, 1 terlambat
+  - button "Toko Sumber Rejeki 8.000 kg 27 Des, terlambat 1 hari · beras"
+  - button "CV Beras Makmur 15.000 kg 3 Jan, 6 hari lagi · beras"
+- navigation "Menu":
+  - link "Beranda":
+    - /url: /
+  - link "Untung":
+    - /url: /profit
+  - button "Catat"
+  - link "12 Peringatan":
+    - /url: /alerts
+  - link "Lainnya":
+    - /url: /menu
+- dialog "Catat":
+  - heading "Pesanan" [level=2]
+  - button "Tutup"
+  - term: Pembeli
+  - definition: Toko Sumber Rejeki
+  - term: Barang
+  - definition: Beras
+  - term: Dipesan
+  - definition: 8.000 kg
+  - term: Sudah dikirim
+  - definition: 0 kg
+  - term: Belum dikirim
+  - definition: 8.000 kg
+  - term: Harga per kg
+  - definition: Rp13.000
+  - term: Kirim paling lambat
+  - definition: 27 Des, terlambat 1 hari
+  - term: Dicatat
+  - definition: 19 Des 10.00, Bu Rina
+  - button "Catat pengiriman"
+  - button "Pesanan selesai"
+  - button "Batalkan pesanan"

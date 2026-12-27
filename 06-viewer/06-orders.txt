@@ -1,0 +1,16 @@
+- alert
+- main:
+  - button "Kembali"
+  - heading "Pesanan" [level=1]
+  - text: Belum dikirim 23,0 t 2 pesanan, 1 terlambat
+  - button "Toko Sumber Rejeki 8.000 kg 27 Des, terlambat 1 hari · beras"
+  - button "CV Beras Makmur 15.000 kg 3 Jan, 6 hari lagi · beras"
+- navigation "Menu":
+  - link "Beranda":
+    - /url: /
+  - link "Untung":
+    - /url: /profit
+  - link "3 Peringatan":
+    - /url: /alerts
+  - link "Lainnya":
+    - /url: /menu

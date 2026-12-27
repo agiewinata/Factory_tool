@@ -1,0 +1,22 @@
+computer 1440x900, id, demo
+open /
+open /approvals
+[picture 01-before.jpg] /approvals
+tap "Boleh dibayar"
+[picture 02-approved.jpg] /approvals
+tap "Batalkan"
+[picture 03-undone.jpg] /approvals
+tap "Jangan dibayar"
+[picture 04-refuse.jpg] /approvals
+type "Harga belum cocok" into "Kenapa jangan dibayar?"
+press the Enter key
+[picture 05-refused.jpg] /approvals
+[picture 06-refused-later.jpg] /approvals
+open /payments
+[picture 07-payments.jpg] /payments
+tap "Pak Rahmat"
+[picture 08-rahmat.jpg] /farmer
+tap "Bayar petani"
+[picture 09-pay.jpg] /farmer
+tap "Tunai"
+[picture 10-pay-cash.jpg] /farmer

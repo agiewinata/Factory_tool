@@ -1,0 +1,102 @@
+- alert
+- complementary:
+  - text: Giling
+  - group "Bahasa / Language":
+    - button "Bahasa Indonesia" [pressed]: ID
+    - button "English": EN
+  - button "Catat"
+  - navigation "Menu":
+    - link "Beranda":
+      - /url: /
+    - link "Untung":
+      - /url: /profit
+    - link "Peringatan 12":
+      - /url: /alerts
+    - heading "Catatan & stok" [level=2]
+    - link "Catatan":
+      - /url: /history
+    - link "Stok gudang":
+      - /url: /stock
+    - link "Siapa mengubah":
+      - /url: /changes
+    - heading "Uang" [level=2]
+    - link "Bayar & tagih":
+      - /url: /payments
+    - link "Pengeluaran":
+      - /url: /expenses
+    - link "Uang kas":
+      - /url: /cash
+    - link "Kasbon petani":
+      - /url: /advances
+    - link "Hitung harga beli":
+      - /url: /margin
+    - link "Persetujuan":
+      - /url: /approvals
+    - heading "Petani & pembeli" [level=2]
+    - link "Petani":
+      - /url: /farmers
+    - link "Pembeli":
+      - /url: /buyers
+    - link "Pesanan":
+      - /url: /orders
+    - heading "Izin & pajak" [level=2]
+    - link "Izin usaha":
+      - /url: /permits
+    - link "Pajak":
+      - /url: /tax
+    - heading "Pabrik" [level=2]
+    - link "Indramayu":
+      - /url: /mill?id=ad6664e2-6337-47f9-b97d-c139d6f233b2
+  - 'navigation "Contoh: PB Sumber Rejeki"':
+    - paragraph: "Contoh: PB Sumber Rejeki"
+    - link "Pengaturan":
+      - /url: /settings
+- main:
+  - heading "Siapa mengubah" [level=1]
+  - text: Waktu
+  - combobox "Waktu":
+    - option "30 hari terakhir" [selected]
+    - option "Desember 2026"
+    - option "November 2026"
+    - option "Oktober 2026"
+    - option "September 2026"
+    - option "Agustus 2026"
+    - option "Juli 2026"
+    - option "Juni 2026"
+    - option "Mei 2026"
+    - option "April 2026"
+    - option "Maret 2026"
+    - option "Februari 2026"
+    - option "Januari 2026"
+    - option "Desember 2025"
+    - option "November 2025"
+    - option "Oktober 2025"
+    - option "September 2025"
+    - option "Agustus 2025"
+    - option "Juli 2025"
+    - option "Juni 2025"
+    - option "Mei 2025"
+    - option "April 2025"
+    - option "Maret 2025"
+    - option "Februari 2025"
+    - option "Januari 2025"
+    - option "Desember 2024"
+    - option "November 2024"
+    - option "Oktober 2024"
+    - option "September 2024"
+    - option "Agustus 2024"
+    - option "Juli 2024"
+    - option "Juni 2024"
+    - option "Mei 2024"
+    - option "April 2024"
+    - option "Maret 2024"
+    - option "Februari 2024"
+    - option "Januari 2024"
+  - text: Siapa
+  - combobox "Siapa":
+    - option "Semua orang" [selected]
+    - option "Anda"
+    - option "Bu Rina"
+  - heading "Senin, 28 Desember" [level=2]
+  - text: "Anda menyervis mesin Pemilah warna 07.30 Anda menyervis mesin Pengilap 07.30 Anda menyervis mesin Pemutih 07.30 Anda menyervis mesin Pemecah kulit 07.30 Anda mengubah perusahaan Contoh: PB Sumber Rejeki 07.30 · batas uang keluar Bu Rina menghapus penjualan CV Beras Makmur 07.30 · 6.561 kg · Rp85.293.000 Bu Rina menghapus penjualan Pasar Induk Cipinang 07.30 · 6.302 kg · Rp81.610.900 Anda mengubah anggota tim Pak Hadi 07.30 · nama Anda mengubah pabrik Indramayu 07.30"
+  - paragraph: Catatan baru tidak ada di sini. Siapa yang mencatat bisa dilihat dengan membuka catatannya.

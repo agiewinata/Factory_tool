@@ -1,0 +1,71 @@
+- alert
+- main:
+  - button "Kembali"
+  - heading "Catatan" [level=1]
+  - group:
+    - button "Pembelian"
+    - button "Giling"
+    - button "Penjualan" [pressed]
+  - group "Waktu":
+    - button "7 hari"
+    - button "Bulan ini"
+    - button "Bulan lalu"
+    - button "90 hari" [pressed]
+  - text: Bulan yang lebih lama
+  - combobox "Bulan yang lebih lama":
+    - option "Pilih bulan" [selected]
+    - option "Desember 2026"
+    - option "November 2026"
+    - option "Oktober 2026"
+    - option "September 2026"
+    - option "Agustus 2026"
+    - option "Juli 2026"
+    - option "Juni 2026"
+    - option "Mei 2026"
+    - option "April 2026"
+    - option "Maret 2026"
+    - option "Februari 2026"
+    - option "Januari 2026"
+    - option "Desember 2025"
+    - option "November 2025"
+    - option "Oktober 2025"
+    - option "September 2025"
+    - option "Agustus 2025"
+    - option "Juli 2025"
+    - option "Juni 2025"
+    - option "Mei 2025"
+    - option "April 2025"
+    - option "Maret 2025"
+    - option "Februari 2025"
+    - option "Januari 2025"
+    - option "Desember 2024"
+    - option "November 2024"
+    - option "Oktober 2024"
+    - option "September 2024"
+    - option "Agustus 2024"
+    - option "Juli 2024"
+    - option "Juni 2024"
+    - option "Mei 2024"
+    - option "April 2024"
+    - option "Maret 2024"
+    - option "Februari 2024"
+    - option "Januari 2024"
+  - searchbox "Cari nama atau angka": dedak
+  - heading "30 Sep – 28 Des" [level=2]
+  - term: Jumlah catatan
+  - definition: "0"
+  - term: Berat
+  - definition: 0 kg
+  - term: Total
+  - definition: Rp0
+  - paragraph: Tidak ada yang cocok dengan “dedak”.
+- navigation "Menu":
+  - link "Beranda":
+    - /url: /
+  - link "Untung":
+    - /url: /profit
+  - button "Catat"
+  - link "12 Peringatan":
+    - /url: /alerts
+  - link "Lainnya":
+    - /url: /menu

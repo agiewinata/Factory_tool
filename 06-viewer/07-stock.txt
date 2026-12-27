@@ -1,0 +1,25 @@
+- alert
+- main:
+  - button "Kembali"
+  - heading "Stok gudang" [level=1]
+  - text: Gabah 59.125 kg Kurang dari satu hari giling penuh. Beras 40.112 kg Nilainya sekitar Rp515,0 jt dengan harga jual sekarang.
+  - term: Menir
+  - definition: 35.147 kg
+  - term: Dedak
+  - definition: 39.043 kg
+  - term: Sekam
+  - definition: 140.577 kg
+  - paragraph: Stok naik saat gabah dibeli dan beras digiling, dan turun saat dijual. Hitung isi gudang sesekali supaya tetap cocok.
+  - heading "Hitungan sebelumnya" [level=2]
+  - button "Beras −450 kg 25 Des 17.00 · Hitung ulang gudang"
+  - button "Beras +20.000 kg 13 Nov 06.00 · Stok awal"
+  - button "Gabah +40.000 kg 13 Nov 06.00 · Stok awal"
+- navigation "Menu":
+  - link "Beranda":
+    - /url: /
+  - link "Untung":
+    - /url: /profit
+  - link "3 Peringatan":
+    - /url: /alerts
+  - link "Lainnya":
+    - /url: /menu

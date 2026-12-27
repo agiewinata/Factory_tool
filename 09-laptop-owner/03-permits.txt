@@ -1,0 +1,72 @@
+- alert
+- complementary:
+  - text: Giling
+  - group "Bahasa / Language":
+    - button "Bahasa Indonesia" [pressed]: ID
+    - button "English": EN
+  - button "Catat"
+  - navigation "Menu":
+    - link "Beranda":
+      - /url: /
+    - link "Untung":
+      - /url: /profit
+    - link "Peringatan 12":
+      - /url: /alerts
+    - heading "Catatan & stok" [level=2]
+    - link "Catatan":
+      - /url: /history
+    - link "Stok gudang":
+      - /url: /stock
+    - link "Siapa mengubah":
+      - /url: /changes
+    - heading "Uang" [level=2]
+    - link "Bayar & tagih":
+      - /url: /payments
+    - link "Pengeluaran":
+      - /url: /expenses
+    - link "Uang kas":
+      - /url: /cash
+    - link "Kasbon petani":
+      - /url: /advances
+    - link "Hitung harga beli":
+      - /url: /margin
+    - link "Persetujuan":
+      - /url: /approvals
+    - heading "Petani & pembeli" [level=2]
+    - link "Petani":
+      - /url: /farmers
+    - link "Pembeli":
+      - /url: /buyers
+    - link "Pesanan":
+      - /url: /orders
+    - heading "Izin & pajak" [level=2]
+    - link "Izin usaha":
+      - /url: /permits
+    - link "Pajak":
+      - /url: /tax
+    - heading "Pabrik" [level=2]
+    - link "Indramayu":
+      - /url: /mill?id=ad6664e2-6337-47f9-b97d-c139d6f233b2
+  - 'navigation "Contoh: PB Sumber Rejeki"':
+    - paragraph: "Contoh: PB Sumber Rejeki"
+    - link "Pengaturan":
+      - /url: /settings
+- main:
+  - heading "Izin usaha" [level=1]
+  - button "Tambah izin"
+  - text: Yang habis paling dulu Tera ulang timbangan Habis dalam 12 hari Tera ulang timbangan Habis dalam 12 hari · Indramayu
+  - button "Perpanjang"
+  - button "Hapus"
+  - text: PBB tanah dan bangunan Berlaku sampai 8 Mar 2027 · Seluruh usaha
+  - button "Perpanjang"
+  - button "Hapus"
+  - text: BPJS Ketenagakerjaan Berlaku sampai 16 Jul 2027 · Seluruh usaha
+  - button "Perpanjang"
+  - button "Hapus"
+  - text: NIB (OSS) Tidak ada tanggal habis · Seluruh usaha · 9120568345797
+  - button "Hapus"
+  - text: SPPL Tidak ada tanggal habis · Indramayu
+  - button "Hapus"
+  - heading "Biasanya perlu, belum dicatat" [level=2]
+  - button "PBG (dulu IMB) dan SLF Persetujuan bangunan dan sertifikat laik fungsi dari pemda."
+  - paragraph: "Daftar ini panduan umum untuk penggilingan padi. Izin yang benar-benar perlu bisa beda per daerah dan ukuran usaha: cek di oss.go.id atau DPMPTSP setempat."

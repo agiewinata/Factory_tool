@@ -1,0 +1,51 @@
+- alert: Petani · Giling
+- main:
+  - button "Kembali"
+  - heading "Bu Sri" [level=1]
+  - paragraph: 0812 0000 0002, Jatibarang
+  - term: Belum dibayar ke petani ini
+  - definition: Rp52.578.075 1 nota
+  - term: Sisa kasbon
+  - definition: Rp3.000.000
+  - term: Rendemen gabahnya
+  - definition: 63,3% biasanya di pabrik ini 62,0%
+  - paragraph: 1 nota lain tidak ikut, karena belum diizinkan pemilik.
+  - button "Terima bayar kasbon"
+  - button "Beri kasbon"
+  - link "WhatsApp":
+    - /url: https://wa.me/6281200000002?text=
+  - button "Ubah nomor HP"
+  - heading "Kasbon petani" [level=2]
+  - button "kasbon Rp3.000.000 8 Des"
+  - heading "Gabah yang dibeli" [level=2]
+  - button "6.941 kg gabah Rp52.578.075 26 Des 13.21 · Menunggu izin pemilik"
+  - button "4.060 kg gabah Rp30.348.500 23 Des 08.03 · Lunas"
+  - button "5.335 kg gabah Rp40.279.250 19 Des 11.57 · Lunas"
+  - button "3.065 kg gabah Rp22.910.875 13 Des 11.35 · Lunas"
+  - button "7.866 kg gabah Rp59.191.650 12 Des 10.57 · Lunas"
+  - button "3.824 kg gabah Rp28.584.400 11 Des 13.32 · Lunas"
+  - button "3.576 kg gabah Rp26.998.800 11 Des 09.34 · Lunas"
+  - button "5.873 kg gabah Rp44.341.150 10 Des 13.04 · Lunas"
+  - button "4.098 kg gabah Rp30.427.650 8 Des 09.47 · Lunas"
+  - button "6.778 kg gabah Rp49.309.950 8 Des 08.35 · Lunas"
+  - button "4.472 kg gabah Rp34.099.000 6 Des 10.53 · Lunas"
+  - button "4.808 kg gabah Rp36.180.200 6 Des 07.39 · Lunas"
+  - button "7.146 kg gabah Rp53.773.650 2 Des 10.28 · Lunas"
+  - button "3.938 kg gabah Rp29.239.650 2 Des 08.49 · Lunas"
+  - button "3.903 kg gabah Rp29.272.500 1 Des 13.20 · Lunas"
+  - button "3.072 kg gabah Rp22.886.400 30 Nov 13.38 · Lunas"
+  - button "5.652 kg gabah Rp43.237.800 26 Nov 13.03 · Lunas"
+  - button "4.919 kg gabah Rp37.015.475 24 Nov 11.58 · Lunas"
+  - button "4.092 kg gabah Rp30.587.700 23 Nov 08.53 · Lunas"
+  - button "5.791 kg gabah Rp44.156.375 22 Nov 10.27 · Lunas"
+  - button "Tampilkan 4 lagi"
+- navigation "Menu":
+  - link "Beranda":
+    - /url: /
+  - link "Untung":
+    - /url: /profit
+  - button "Catat"
+  - link "11 Peringatan":
+    - /url: /alerts
+  - link "Lainnya":
+    - /url: /menu

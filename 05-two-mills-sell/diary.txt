@@ -1,0 +1,30 @@
+phone 390x844, id, demo
+open /
+open /settings/mills
+tap "Tambah pabrik"
+tap {"css":"[role=dialog] button[type=submit], dialog button[type=submit]"}
+open /
+[picture 01-home.jpg] /
+scroll 500
+[picture 02-home-low.jpg] /
+tap "Catat"
+tap "Jual"
+[picture 03-sell.jpg] /
+tap "Losarang"
+tap "CV Beras Makmur"
+[picture 04-weight.jpg] /
+tap "2"
+tap "0"
+tap "0"
+tap "0"
+tap "Lanjut"
+[picture 05-no-stock.jpg] /
+open /cash
+[picture 06-cash.jpg] /cash
+tap "Hitung kas"
+[picture 07-count.jpg] /cash
+open /menu
+scroll 3000
+[picture 08-menu-end.jpg] /menu
+open /profit
+[picture 09-profit.jpg] /profit

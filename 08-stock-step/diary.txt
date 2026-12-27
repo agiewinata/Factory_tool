@@ -1,0 +1,37 @@
+phone 390x844, id, real app as newcomer
+open /
+type "newcomer@giling.test" into {"css":"input[name=email]"}
+type "test-password-123" into {"css":"input[name=password]"}
+tap {"css":"form[data-form=auth] button[type=submit]"}
+type "PB Tani Jaya" into "Nama perusahaan"
+type "Losarang" into "Nama pabrik"
+tap "Buat perusahaan"
+tap "Isi stok"
+[picture 01-stock-form.jpg] /
+type "30000" into "Yang ada sekarang (kg)"
+tap {"css":"[role=dialog] button[type=submit], dialog button[type=submit]"}
+[picture 02-after-stock.jpg] /
+open /
+[picture 03-home.jpg] /
+tap "Catat"
+tap "Jual"
+[picture 04-sell.jpg] /
+type "Toko Maju" into "Cari atau ketik nama"
+tap "Lanjut"
+tap "1"
+tap "0"
+tap "0"
+tap "Lanjut"
+[picture 05-no-rice-yet.jpg] /
+press the Escape key
+open /settings/team
+[picture 06-team.jpg] /settings/team
+tap "Tambah orang"
+type "Rini" into "Nama"
+type "rini@example.com" into "Email"
+tap "Simpan"
+[picture 07-invited.jpg] /settings/team
+open /
+[picture 08-home-later.jpg] /
+open /settings
+[picture 09-settings.jpg] /settings

@@ -1,0 +1,96 @@
+- alert
+- main:
+  - button "Back"
+  - heading "Records" [level=1]
+  - group:
+    - button "Purchases" [pressed]
+    - button "Milling"
+    - button "Sales"
+  - group "Period":
+    - button "7 days" [pressed]
+    - button "This month"
+    - button "Last month"
+    - button "90 days"
+  - text: A month longer ago
+  - combobox "A month longer ago":
+    - option "Pick a month" [selected]
+    - option "December 2026"
+    - option "November 2026"
+    - option "October 2026"
+    - option "September 2026"
+    - option "August 2026"
+    - option "July 2026"
+    - option "June 2026"
+    - option "May 2026"
+    - option "April 2026"
+    - option "March 2026"
+    - option "February 2026"
+    - option "January 2026"
+    - option "December 2025"
+    - option "November 2025"
+    - option "October 2025"
+    - option "September 2025"
+    - option "August 2025"
+    - option "July 2025"
+    - option "June 2025"
+    - option "May 2025"
+    - option "April 2025"
+    - option "March 2025"
+    - option "February 2025"
+    - option "January 2025"
+    - option "December 2024"
+    - option "November 2024"
+    - option "October 2024"
+    - option "September 2024"
+    - option "August 2024"
+    - option "July 2024"
+    - option "June 2024"
+    - option "May 2024"
+    - option "April 2024"
+    - option "March 2024"
+    - option "February 2024"
+    - option "January 2024"
+  - searchbox "Find a name or number"
+  - heading "Dec 22 – Dec 28" [level=2]
+  - button "Download Excel"
+  - term: Records
+  - definition: "25"
+  - term: Weight
+  - definition: 129.7 t
+  - term: Total
+  - definition: Rp991.1M
+  - button "Bu Narti Rp37,887,300 Dec 28 15.20 · 4,257 kg paddy · Paid"
+  - button "Pak Asep Rp29,580,775 Dec 28 13.29 · 3,931 kg paddy · Not paid"
+  - button "Pak Rahmat Rp44,315,600 Dec 28 10.05 · 5,831 kg paddy · Not paid"
+  - button "Bu Narti Rp34,672,500 Dec 28 09.06 · 4,623 kg paddy · Not paid"
+  - button "Bu Sri Rp50,684,400 Dec 28 07.33 · 6,669 kg paddy · Not paid"
+  - button "Pak Ujang Rp36,028,600 Dec 27 15.05 · 4,772 kg paddy · Not paid"
+  - button "Pak Asep Rp25,764,750 Dec 27 11.48 · 3,470 kg paddy · Not paid"
+  - button "Pak Darto Rp6,727,050 Dec 27 10.15 · 891 kg paddy · Paid"
+  - button "Pak Rahmat Rp51,464,600 Dec 27 09.04 · 6,908 kg paddy · Not paid"
+  - button "Pak Ujang Rp36,028,600 Dec 27 08.40 · 4,772 kg paddy · Not paid"
+  - button "Pak Asep Rp29,144,325 Dec 27 08.09 · 3,873 kg paddy · Not paid"
+  - button "Pak Rahmat Rp34,362,900 Dec 26 23.12 · 3,861 kg paddy · Not paid"
+  - button "Bu Sri Rp52,578,075 Dec 26 13.21 · 6,941 kg paddy · Not paid"
+  - button "Pak Darto Rp27,012,450 Dec 26 13.02 · 3,566 kg paddy · Not paid"
+  - button "Pak Rahmat Rp57,357,900 Dec 26 11.58 · 7,572 kg paddy · Not paid"
+  - button "Pak Ujang Rp35,489,300 Dec 25 13.47 · 4,609 kg paddy · Paid"
+  - button "Bu Narti Rp50,950,400 Dec 25 13.18 · 6,704 kg paddy · Paid"
+  - button "Pak Rahmat Rp52,402,000 Dec 25 10.03 · 6,895 kg paddy · Paid"
+  - button "Pak Rahmat Rp48,684,525 Dec 25 08.38 · 6,427 kg paddy · Paid"
+  - button "Pak Ujang Rp47,593,725 Dec 23 13.22 · 6,283 kg paddy · Paid"
+  - button "Bu Sri Rp30,348,500 Dec 23 08.03 · 4,060 kg paddy · Paid"
+  - button "Pak Darto Rp49,189,500 Dec 23 07.38 · 6,430 kg paddy · Paid"
+  - button "Pak Ujang Rp52,735,200 Dec 22 11.40 · 7,008 kg paddy · Paid"
+  - button "Pak Rahmat Rp42,222,775 Dec 22 11.32 · 5,611 kg paddy · Paid"
+  - button "Pak Ujang Rp27,900,000 Dec 22 09.01 · 3,720 kg paddy · Paid"
+- navigation "Menu":
+  - link "Home":
+    - /url: /
+  - link "Profit":
+    - /url: /profit
+  - button "Record"
+  - link "13 Alerts":
+    - /url: /alerts
+  - link "More":
+    - /url: /menu

@@ -1,0 +1,17 @@
+- alert
+- main:
+  - button "Kembali"
+  - heading "Persetujuan" [level=1]
+  - text: Menunggu izin pemilik Rp161,4 jt 3 nota
+  - heading "Bayar petani" [level=2]
+  - text: Pak Rahmat Rp57.357.900 26 Des 11.58 · 7.572 kg gabah · Rp7.575/kg, 1% di atas biasanya Bu Sri Rp52.578.075 26 Des 13.21 · 6.941 kg gabah · Rp7.575/kg, 1% di atas biasanya Pak Rahmat Rp51.464.600 27 Des 09.04 · 6.908 kg gabah · Rp7.450/kg, 1% di bawah biasanya
+  - paragraph: Uang keluar di atas Rp40.000.000 menunggu izin pemilik.
+- navigation "Menu":
+  - link "Beranda":
+    - /url: /
+  - link "Untung":
+    - /url: /profit
+  - link "3 Peringatan":
+    - /url: /alerts
+  - link "Lainnya":
+    - /url: /menu

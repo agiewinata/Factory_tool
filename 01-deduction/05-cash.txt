@@ -1,0 +1,83 @@
+- alert
+- main:
+  - text: "Contoh: PB Sumber Rejeki"
+  - group "Bahasa / Language":
+    - button "Bahasa Indonesia": ID
+    - button "English" [pressed]: EN
+  - heading "Today" [level=1]
+  - paragraph: Monday, December 28, 2026
+  - paragraph: This is an example. What you record is only kept here.
+  - text: Expected profit today Rp5,234,473 From 8.2 t of rice milled today, at the average prices of 30 days. 21.1 t of paddy in, 8.2 t of rice out
+  - heading "Needs a look" [level=2]
+  - button "See all (12)"
+  - link "5 records wait for your yes":
+    - /url: /alerts
+  - link "Less rice than usual, 4 times":
+    - /url: /alerts
+  - link "Indramayu cash box is Rp350,000 short":
+    - /url: /alerts
+  - heading "2 trucks waiting" [level=2]
+  - text: E 1934 PA 38 min Bu Narti
+  - button "Weigh"
+  - button "Truck has left"
+  - text: E 8812 KL 12 min Pak Darto
+  - button "Weigh"
+  - button "Truck has left"
+  - heading "Not paid yet" [level=2]
+  - link "To farmers Rp509.0M 13 receipts":
+    - /url: /payments
+  - link "From buyers Rp718.2M 7 receipts":
+    - /url: /payments?side=sell
+  - heading "Recorded today" [level=2]
+  - link "All records":
+    - /url: /history
+  - button "Toko Sumber Rejeki Rp124,683,000 15.17 · 9,591 kg rice · Not paid"
+  - text: E 8812 KL 15.08 · truck arrived · Pak Darto
+  - button "CV Beras Makmur Rp83,291,000 14.54 · 6,407 kg rice · Not paid"
+  - text: E 1934 PA 14.42 · truck arrived · Bu Narti
+  - button "Pak Asep Rp29,580,775 13.29 · 3,931 kg paddy · Not paid"
+  - button "3,865 kg rice 58.6% 12.10 · from 6,590 kg of paddy · Pak Asep"
+  - heading "Drying weather" [level=2]
+  - group: Rain likely, use the dryer see the chance of rain by the hour
+  - link "Send today’s report":
+    - /url: https://wa.me/?text=*Daily%20report%20Contoh%3A%20PB%20Sumber%20Rejeki*%0AMonday%2C%20December%2028%0A%0A*Indramayu*%0APaddy%20in%3A%2021%2C054%20kg%20(Rp159%2C253%2C275)%0APaddy%20milled%3A%2013%2C645%20kg%0ARice%20out%3A%208%2C247%20kg%2C%20yield%2060.4%25%0ASales%3A%20Rp207%2C974%2C000%0AEstimated%20profit%3A%20Rp5%2C234%2C473%0AStock%3A%20paddy%2066%2C534%20kg%2C%20rice%2032%2C361%20kg%0A%0AStill%20to%20pay%20farmers%3A%20Rp508%2C995%2C475%0ABuyers%20still%20owe%3A%20Rp718%2C180%2C250%0AFarmer%20advances%20left%3A%20Rp4%2C500%2C000%0AOpen%20orders%3A%202
+- navigation "Menu":
+  - link "Home":
+    - /url: /
+  - link "Profit":
+    - /url: /profit
+  - button "Record"
+  - link "12 Alerts":
+    - /url: /alerts
+  - link "More":
+    - /url: /menu
+- dialog "Record":
+  - button "Back"
+  - paragraph: Buy paddy, step 5 of 5
+  - button "Close"
+  - heading "Check first. Is this right?" [level=2]
+  - term: Farmer
+  - definition: Bu Narti
+  - 'button "Change: Farmer"': Change
+  - term: Weight
+  - definition: 4,300 kg
+  - 'button "Change: Weight"': Change
+  - term: Deduction
+  - definition: −43 kg
+  - term: Moisture
+  - definition: 24%
+  - 'button "Change: Moisture"': Change
+  - term: Price per kg
+  - definition: Rp8,900
+  - 'button "Change: Price per kg"': Change
+  - term: Total
+  - definition: Rp37,887,300
+  - text: Deduction (kg) (can be left empty)
+  - textbox "Deduction (kg) (can be left empty)": "43"
+  - text: Paid the farmer already?
+  - group:
+    - button "Not yet"
+    - button "Cash" [pressed]
+    - button "Transfer"
+  - text: Take a photo of the scale
+  - button "Save"

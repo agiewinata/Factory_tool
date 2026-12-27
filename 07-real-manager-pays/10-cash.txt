@@ -1,0 +1,20 @@
+- alert
+- main:
+  - button "Kembali"
+  - heading "Uang kas" [level=1]
+  - button "Hitung kas"
+  - text: Hitungan terakhir Rp16.622.950 28 Des 04.06, kurang Rp350.000
+  - paragraph: "Yang seharusnya ada: hitungan sebelumnya, ditambah uang tunai yang masuk, dikurangi yang keluar. Transfer tidak ikut dihitung."
+  - heading "Semua hitungan" [level=2]
+  - button "Rp16.622.950 kurang Rp350.000 28 Des 04.06 · Pak Hadi · Tutup kas sore"
+  - button "Rp18.500.000 hitungan pertama 28 Des 04.06 · Pak Hadi · Saldo kas pagi"
+- navigation "Menu":
+  - link "Beranda":
+    - /url: /
+  - link "Untung":
+    - /url: /profit
+  - button "Catat"
+  - link "12 Peringatan":
+    - /url: /alerts
+  - link "Lainnya":
+    - /url: /menu

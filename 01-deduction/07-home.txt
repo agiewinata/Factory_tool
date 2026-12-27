@@ -1,0 +1,50 @@
+- alert: Home · Giling
+- main:
+  - text: "Contoh: PB Sumber Rejeki"
+  - group "Bahasa / Language":
+    - button "Bahasa Indonesia": ID
+    - button "English" [pressed]: EN
+  - heading "Today" [level=1]
+  - paragraph: Monday, December 28, 2026
+  - paragraph: This is an example. What you record is only kept here.
+  - text: Expected profit today Rp5,073,636 From 8.2 t of rice milled today, at the average prices of 30 days. 25.3 t of paddy in, 8.2 t of rice out
+  - heading "Needs a look" [level=2]
+  - button "See all (13)"
+  - link "5 records wait for your yes":
+    - /url: /alerts
+  - link "Less rice than usual, 4 times":
+    - /url: /alerts
+  - link "Indramayu cash box is Rp350,000 short":
+    - /url: /alerts
+  - heading "1 truck waiting" [level=2]
+  - text: E 8812 KL 12 min Pak Darto
+  - button "Weigh"
+  - button "Truck has left"
+  - heading "Not paid yet" [level=2]
+  - link "To farmers Rp509.0M 13 receipts":
+    - /url: /payments
+  - link "From buyers Rp718.2M 7 receipts":
+    - /url: /payments?side=sell
+  - heading "Recorded today" [level=2]
+  - link "All records":
+    - /url: /history
+  - button "Bu Narti Rp37,887,300 15.20 · 4,257 kg paddy · Paid"
+  - button "Toko Sumber Rejeki Rp124,683,000 15.17 · 9,591 kg rice · Not paid"
+  - text: E 8812 KL 15.08 · truck arrived · Pak Darto
+  - button "CV Beras Makmur Rp83,291,000 14.54 · 6,407 kg rice · Not paid"
+  - text: E 1934 PA 14.42 · truck arrived · Bu Narti
+  - button "Pak Asep Rp29,580,775 13.29 · 3,931 kg paddy · Not paid"
+  - heading "Drying weather" [level=2]
+  - group: Rain likely, use the dryer see the chance of rain by the hour
+  - link "Send today’s report":
+    - /url: https://wa.me/?text=*Daily%20report%20Contoh%3A%20PB%20Sumber%20Rejeki*%0AMonday%2C%20December%2028%0A%0A*Indramayu*%0APaddy%20in%3A%2025%2C311%20kg%20(Rp197%2C140%2C575)%0APaddy%20milled%3A%2013%2C645%20kg%0ARice%20out%3A%208%2C247%20kg%2C%20yield%2060.4%25%0ASales%3A%20Rp207%2C974%2C000%0AEstimated%20profit%3A%20Rp5%2C073%2C636%0AStock%3A%20paddy%2070%2C791%20kg%2C%20rice%2032%2C361%20kg%0A%0AStill%20to%20pay%20farmers%3A%20Rp508%2C995%2C475%0ABuyers%20still%20owe%3A%20Rp718%2C180%2C250%0AFarmer%20advances%20left%3A%20Rp4%2C500%2C000%0AOpen%20orders%3A%202
+- navigation "Menu":
+  - link "Home":
+    - /url: /
+  - link "Profit":
+    - /url: /profit
+  - button "Record"
+  - link "13 Alerts":
+    - /url: /alerts
+  - link "More":
+    - /url: /menu

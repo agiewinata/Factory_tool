@@ -1,0 +1,54 @@
+- alert
+- main:
+  - heading "Lainnya" [level=1]
+  - paragraph: pemilik@contoh.id
+  - heading "Catatan & stok" [level=2]
+  - link "Catatan Cari pembelian, hasil giling, dan penjualan":
+    - /url: /history
+  - link "Stok gudang Isi gudang dan hitung ulang":
+    - /url: /stock
+  - link "Siapa mengubah Yang dihapus, dilunasi, atau diubah 30 hari terakhir":
+    - /url: /changes
+  - heading "Uang" [level=2]
+  - link "Bayar & tagih Yang belum dibayar ke petani dan oleh pembeli":
+    - /url: /payments
+  - link "Pengeluaran Solar, listrik, upah, dan biaya lain":
+    - /url: /expenses
+  - link "Uang kas Cocokkan uang tunai dengan catatan":
+    - /url: /cash
+  - link "Kasbon petani Uang yang dipinjam petani":
+    - /url: /advances
+  - link "Hitung harga beli Berapa paling mahal membeli gabah tanpa rugi":
+    - /url: /margin
+  - link "Persetujuan Uang keluar yang menunggu izin pemilik":
+    - /url: /approvals
+  - heading "Petani & pembeli" [level=2]
+  - link "Petani Utang, kasbon, dan gabah tiap petani":
+    - /url: /farmers
+  - link "Pembeli Tagihan dan pembelian tiap pembeli":
+    - /url: /buyers
+  - link "Pesanan Pesanan pembeli yang harus dikirim":
+    - /url: /orders
+  - heading "Izin & pajak" [level=2]
+  - link "Izin usaha Izin dan tanggal habisnya":
+    - /url: /permits
+  - link "Pajak Pajak bulan ini dan cara hitungnya":
+    - /url: /tax
+  - heading "Pabrik" [level=2]
+  - link "Indramayu Hari ini, stok, mesin, dan mutu beras":
+    - /url: /mill?id=ad6664e2-6337-47f9-b97d-c139d6f233b2
+  - link "Losarang Hari ini, stok, mesin, dan mutu beras":
+    - /url: /mill?id=8c4ed06d-26d6-4f6e-803f-fba2fb5dc682
+  - 'heading "Contoh: PB Sumber Rejeki" [level=2]'
+  - link "Pengaturan Bahasa, ukuran huruf, tim, dan pabrik":
+    - /url: /settings
+- navigation "Menu":
+  - link "Beranda":
+    - /url: /
+  - link "Untung":
+    - /url: /profit
+  - button "Catat"
+  - link "12 Peringatan":
+    - /url: /alerts
+  - link "Lainnya":
+    - /url: /menu

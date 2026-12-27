@@ -1,0 +1,33 @@
+phone 390x844, id, real app as manager
+open /
+type "manager@giling.test" into {"css":"input[name=email]"}
+type "test-password-123" into {"css":"input[name=password]"}
+tap {"css":"form[data-form=auth] button[type=submit]"}
+open /farmers
+tap "Bu Sri"
+[picture 01-sri-all-waiting.jpg] /farmer
+open /payments
+tap "Pak Asep"
+[picture 02-asep.jpg] /farmer
+tap "Bayar petani"
+type "20000000" into "Dibayar berapa? (Rp)"
+tap "Transfer"
+[picture 03-form.jpg] /farmer
+tap {"css":"[role=dialog] button:has-text(\"Bayar Rp\"), dialog button:has-text(\"Bayar Rp\")"}
+[picture 04-paid.jpg] /farmer
+tap "Batalkan"
+[picture 05-undone.jpg] /farmer
+scroll 300
+[picture 06-undone-low.jpg] /farmer
+open /advances
+tap "Beri kasbon"
+type "Pak Darto" into "Cari atau ketik nama"
+no darto
+type "45000000" into "Jumlah (Rp)"
+[picture 07-big-advance.jpg] /advances
+tap {"css":"[role=dialog] button[type=submit], dialog button[type=submit]"}
+[picture 08-big-advance-saved.jpg] /advances
+open /advances
+[picture 09-advances.jpg] /advances
+open /cash
+[picture 10-cash.jpg] /cash

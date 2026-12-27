@@ -1,0 +1,43 @@
+phone 390x844, id, demo
+open /
+open /history
+tap "Penjualan"
+tap "90 hari"
+type "dedak" into "Cari nama atau angka"
+[picture 01-bran-sales.jpg] /history
+type "sekam" into "Cari nama atau angka"
+[picture 02-husk-sales.jpg] /history
+type "menir" into "Cari nama atau angka"
+[picture 03-broken-rice-sales.jpg] /history
+open /
+tap "Catat"
+tap "Jual"
+tap "Dedak"
+tap "Pasar Induk Cipinang"
+tap "1"
+tap "0"
+tap "0"
+tap "0"
+tap "Lanjut"
+[picture 04-bran-price-for-a-known-bran-buyer.jpg] /
+press the Escape key
+open /
+tap "Catat"
+tap "Jual"
+tap "Menir"
+tap "Pasar Induk Cipinang"
+tap "1"
+tap "0"
+tap "0"
+tap "0"
+tap "Lanjut"
+[picture 05-broken-rice-price.jpg] /
+tap "1"
+tap "3"
+tap "0"
+tap "Lanjut"
+[picture 06-130-rupiah.jpg] /
+open /
+tap "Catat"
+tap "Yang lain"
+[picture 07-something-else.jpg] /

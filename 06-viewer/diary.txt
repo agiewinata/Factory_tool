@@ -1,0 +1,20 @@
+smallphone 360x740, id, real app as viewer
+open /
+type "viewer@giling.test" into {"css":"input[name=email]"}
+type "test-password-123" into {"css":"input[name=password]"}
+tap {"css":"form[data-form=auth] button[type=submit]"}
+[picture 01-home.jpg] /
+open /menu
+[picture 02-menu.jpg] /menu
+open /payments
+[picture 03-payments.jpg] /payments
+tap "Pak Rahmat"
+[picture 04-rahmat.jpg] /farmer
+open /approvals
+[picture 05-approvals.jpg] /approvals
+open /orders
+[picture 06-orders.jpg] /orders
+open /stock
+[picture 07-stock.jpg] /stock
+open /alerts
+[picture 08-alerts.jpg] /alerts

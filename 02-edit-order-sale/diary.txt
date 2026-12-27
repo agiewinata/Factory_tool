@@ -1,0 +1,47 @@
+phone 390x844, id, demo
+open /
+open /orders
+tap "Toko Sumber Rejeki"
+tap "Catat pengiriman"
+tap "3"
+tap "0"
+tap "0"
+tap "0"
+tap "Lanjut"
+tap "Lanjut"
+tap "Simpan"
+tap "Selesai"
+open /history
+tap "Penjualan"
+[picture 01-sales.jpg] /history
+tap "Rp39.000.000"
+[picture 02-sale.jpg] /history
+tap "Perbaiki"
+tap {"css":"[role=dialog] button[aria-label=\"Ubah: Berat\"]"}
+tap {"css":"button[aria-label*=\"apus\"]"}
+tap {"css":"button[aria-label*=\"apus\"]"}
+tap {"css":"button[aria-label*=\"apus\"]"}
+tap {"css":"button[aria-label*=\"apus\"]"}
+tap "4"
+tap "0"
+tap "0"
+tap "0"
+[picture 03-weight.jpg] /history
+tap "Selesai"
+[picture 04-check.jpg] /history
+tap "Simpan"
+[picture 05-saved.jpg] /history
+tap "Selesai"
+open /orders
+[picture 06-orders-4000-left.jpg] /orders
+open /history
+tap "Penjualan"
+tap "Rp52.000.000"
+tap "Hapus"
+tap {"css":"[role=alertdialog] button:has-text(\"Hapus\")"}
+[picture 07-deleted.jpg] /history
+open /orders
+[picture 08-orders-8000-again.jpg] /orders
+open /buyers
+tap "CV Beras Makmur"
+[picture 09-buyer-page.jpg] /buyer

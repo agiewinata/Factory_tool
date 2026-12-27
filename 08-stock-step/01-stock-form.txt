@@ -1,0 +1,55 @@
+- alert
+- main:
+  - text: PB Tani Jaya
+  - group "Bahasa / Language":
+    - button "Bahasa Indonesia" [pressed]: ID
+    - button "English": EN
+  - heading "Hari ini" [level=1]
+  - paragraph: Senin, 28 Desember 2026
+  - heading "Tiga hal pertama" [level=2]
+  - list:
+    - listitem:
+      - text: Isi stok yang ada sekarang
+      - paragraph: Supaya stok gabah dan beras di aplikasi sama dengan isi gudang.
+      - button "Isi stok"
+    - listitem:
+      - text: Catat pembelian gabah pertama
+      - paragraph: Pilih petani, ketik berat, kadar air, dan harga.
+      - button "Beli gabah"
+    - listitem:
+      - text: Ajak orang kantor dan gerbang
+      - paragraph: Mereka mencatat dari HP masing-masing.
+      - button "Tambah orang"
+  - heading "Cuaca jemur" [level=2]
+  - paragraph:
+    - text: Isi lokasi pabrik supaya cuaca untuk menjemur gabah muncul di sini.
+    - link "Isi lokasi":
+      - /url: /settings/mills
+  - link "Kirim laporan hari ini":
+    - /url: https://wa.me/?text=*Laporan%20harian%20PB%20Tani%20Jaya*%0ASenin%2C%2028%20Desember%0A%0A*Losarang*%0AGabah%20masuk%3A%200%20kg%0AGabah%20digiling%3A%200%20kg%0ABeras%20keluar%3A%200%20kg%0APenjualan%3A%20Rp0%0APerkiraan%20untung%3A%20Rp0%0AStok%3A%20gabah%200%20kg%2C%20beras%200%20kg%0A%0ABelum%20dibayar%20ke%20petani%3A%20Rp0%0ABelum%20dibayar%20pembeli%3A%20Rp0
+- navigation "Menu":
+  - link "Beranda":
+    - /url: /
+  - link "Untung":
+    - /url: /profit
+  - button "Catat"
+  - link "Peringatan":
+    - /url: /alerts
+  - link "Lainnya":
+    - /url: /menu
+- dialog "Catat":
+  - heading "Hitung stok" [level=2]
+  - button "Tutup"
+  - paragraph: Timbang atau hitung isi gudang, lalu ketik yang benar-benar ada.
+  - text: Barang
+  - combobox "Barang":
+    - option "Gabah" [selected]
+    - option "Beras"
+    - option "Menir"
+    - option "Dedak"
+    - option "Sekam"
+  - text: Yang ada sekarang (kg)
+  - textbox "Yang ada sekarang (kg) Menurut catatan 0 kg" [required]
+  - text: Menurut catatan 0 kg Catatan tambahan (boleh kosong)
+  - textbox "Catatan tambahan (boleh kosong)"
+  - button "Simpan"

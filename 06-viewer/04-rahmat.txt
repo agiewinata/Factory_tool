@@ -1,0 +1,42 @@
+- alert: Petani · Giling
+- main:
+  - button "Kembali"
+  - heading "Pak Rahmat" [level=1]
+  - paragraph: Widasari
+  - term: Belum dibayar ke petani ini
+  - definition: Rp143.185.400 3 nota
+  - term: Sisa kasbon
+  - definition: Tidak ada
+  - term: Rendemen gabahnya
+  - definition: 61,5% biasanya di pabrik ini 62,0%
+  - heading "Gabah yang dibeli" [level=2]
+  - button "6.908 kg gabah Rp51.464.600 27 Des 09.04 · Menunggu izin pemilik"
+  - button "3.861 kg gabah Rp34.362.900 26 Des 23.12 · Belum dibayar"
+  - button "7.572 kg gabah Rp57.357.900 26 Des 11.58 · Menunggu izin pemilik"
+  - button "6.895 kg gabah Rp52.402.000 25 Des 10.03 · Lunas"
+  - button "6.427 kg gabah Rp48.684.525 25 Des 08.38 · Lunas"
+  - button "5.611 kg gabah Rp42.222.775 22 Des 11.32 · Lunas"
+  - button "5.859 kg gabah Rp44.528.400 21 Des 11.18 · Lunas"
+  - button "6.370 kg gabah Rp47.775.000 18 Des 07.59 · Lunas"
+  - button "3.585 kg gabah Rp26.977.125 17 Des 07.46 · Lunas"
+  - button "6.850 kg gabah Rp52.231.250 14 Des 09.31 · Lunas"
+  - button "3.326 kg gabah Rp25.028.150 14 Des 07.57 · Lunas"
+  - button "4.150 kg gabah Rp31.021.250 4 Des 13.46 · Lunas"
+  - button "3.613 kg gabah Rp27.368.475 1 Des 08.03 · Lunas"
+  - button "3.834 kg gabah Rp28.467.450 30 Nov 13.01 · Lunas"
+  - button "6.030 kg gabah Rp45.225.000 28 Nov 13.02 · Lunas"
+  - button "5.381 kg gabah Rp40.357.500 27 Nov 08.55 · Lunas"
+  - button "4.670 kg gabah Rp35.258.500 24 Nov 08.01 · Lunas"
+  - button "6.978 kg gabah Rp53.556.150 22 Nov 11.31 · Lunas"
+  - button "5.948 kg gabah Rp45.502.200 21 Nov 11.19 · Lunas"
+  - button "7.595 kg gabah Rp57.342.250 20 Nov 11.02 · Lunas"
+  - button "Tampilkan 4 lagi"
+- navigation "Menu":
+  - link "Beranda":
+    - /url: /
+  - link "Untung":
+    - /url: /profit
+  - link "3 Peringatan":
+    - /url: /alerts
+  - link "Lainnya":
+    - /url: /menu

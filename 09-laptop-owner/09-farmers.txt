@@ -1,0 +1,67 @@
+- alert
+- complementary:
+  - text: Giling
+  - group "Bahasa / Language":
+    - button "Bahasa Indonesia" [pressed]: ID
+    - button "English": EN
+  - button "Catat"
+  - navigation "Menu":
+    - link "Beranda":
+      - /url: /
+    - link "Untung":
+      - /url: /profit
+    - link "Peringatan 12":
+      - /url: /alerts
+    - heading "Catatan & stok" [level=2]
+    - link "Catatan":
+      - /url: /history
+    - link "Stok gudang":
+      - /url: /stock
+    - link "Siapa mengubah":
+      - /url: /changes
+    - heading "Uang" [level=2]
+    - link "Bayar & tagih":
+      - /url: /payments
+    - link "Pengeluaran":
+      - /url: /expenses
+    - link "Uang kas":
+      - /url: /cash
+    - link "Kasbon petani":
+      - /url: /advances
+    - link "Hitung harga beli":
+      - /url: /margin
+    - link "Persetujuan":
+      - /url: /approvals
+    - heading "Petani & pembeli" [level=2]
+    - link "Petani":
+      - /url: /farmers
+    - link "Pembeli":
+      - /url: /buyers
+    - link "Pesanan":
+      - /url: /orders
+    - heading "Izin & pajak" [level=2]
+    - link "Izin usaha":
+      - /url: /permits
+    - link "Pajak":
+      - /url: /tax
+    - heading "Pabrik" [level=2]
+    - link "Indramayu":
+      - /url: /mill?id=ad6664e2-6337-47f9-b97d-c139d6f233b2
+  - 'navigation "Contoh: PB Sumber Rejeki"':
+    - paragraph: "Contoh: PB Sumber Rejeki"
+    - link "Pengaturan":
+      - /url: /settings
+- main:
+  - heading "Petani" [level=1]
+  - link "Pak Rahmat Rp187.501.000 Widasari · Belum dibayar · rendemen 61,5%":
+    - /url: /farmer?id=9e1f3a42-0b29-4c3b-ab80-e16eac1e12f1
+  - link "Bu Sri Rp103.262.475 Jatibarang · Belum dibayar · kasbon Rp3.000.000 · rendemen 63,3%":
+    - /url: /farmer?id=bf7059d3-1a26-406f-ae7d-a0be4ca615e4
+  - link "Pak Asep Rp84.489.850 Lelea · Belum dibayar · kasbon Rp1.500.000 · rendemen 59,3%":
+    - /url: /farmer?id=872ec436-23b5-47e9-8339-67325feeac38
+  - link "Pak Ujang Rp72.057.200 Sindang · Belum dibayar · rendemen 62,7%":
+    - /url: /farmer?id=d374a9a5-e1a7-460f-96f0-a294a8255dda
+  - link "Bu Narti Rp34.672.500 Kertasemaya · Belum dibayar · rendemen 61,3%":
+    - /url: /farmer?id=95a736ad-6937-46ce-b2f5-cc6d91e9188a
+  - link "Pak Darto Rp27.012.450 Lohbener · Belum dibayar · rendemen 64,4%":
+    - /url: /farmer?id=4fd11b60-f7b9-47a4-92cf-f358a5971028

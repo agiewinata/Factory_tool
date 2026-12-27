@@ -1,0 +1,22 @@
+- alert
+- main:
+  - button "Kembali"
+  - heading "Uang kas" [level=1]
+  - button "Hitung kas"
+  - heading "Indramayu" [level=2]
+  - text: Seharusnya ada sekarang Rp16.622.950 Terakhir dihitung Rp16.622.950, 27 Des 17.25, kurang Rp350.000.
+  - heading "Losarang" [level=2]
+  - paragraph: "Yang seharusnya ada: hitungan sebelumnya, ditambah uang tunai yang masuk, dikurangi yang keluar. Transfer tidak ikut dihitung."
+  - heading "Semua hitungan" [level=2]
+  - button "Rp16.622.950 kurang Rp350.000 27 Des 17.25 · Indramayu · Bu Rina · Tutup kas sore"
+  - button "Rp18.500.000 hitungan pertama 27 Des 07.10 · Indramayu · Bu Rina · Saldo kas pagi"
+- navigation "Menu":
+  - link "Beranda":
+    - /url: /
+  - link "Untung":
+    - /url: /profit
+  - button "Catat"
+  - link "12 Peringatan":
+    - /url: /alerts
+  - link "Lainnya":
+    - /url: /menu

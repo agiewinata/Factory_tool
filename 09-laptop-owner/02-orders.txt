@@ -1,0 +1,59 @@
+- alert
+- complementary:
+  - text: Giling
+  - group "Bahasa / Language":
+    - button "Bahasa Indonesia" [pressed]: ID
+    - button "English": EN
+  - button "Catat"
+  - navigation "Menu":
+    - link "Beranda":
+      - /url: /
+    - link "Untung":
+      - /url: /profit
+    - link "Peringatan 12":
+      - /url: /alerts
+    - heading "Catatan & stok" [level=2]
+    - link "Catatan":
+      - /url: /history
+    - link "Stok gudang":
+      - /url: /stock
+    - link "Siapa mengubah":
+      - /url: /changes
+    - heading "Uang" [level=2]
+    - link "Bayar & tagih":
+      - /url: /payments
+    - link "Pengeluaran":
+      - /url: /expenses
+    - link "Uang kas":
+      - /url: /cash
+    - link "Kasbon petani":
+      - /url: /advances
+    - link "Hitung harga beli":
+      - /url: /margin
+    - link "Persetujuan":
+      - /url: /approvals
+    - heading "Petani & pembeli" [level=2]
+    - link "Petani":
+      - /url: /farmers
+    - link "Pembeli":
+      - /url: /buyers
+    - link "Pesanan":
+      - /url: /orders
+    - heading "Izin & pajak" [level=2]
+    - link "Izin usaha":
+      - /url: /permits
+    - link "Pajak":
+      - /url: /tax
+    - heading "Pabrik" [level=2]
+    - link "Indramayu":
+      - /url: /mill?id=ad6664e2-6337-47f9-b97d-c139d6f233b2
+  - 'navigation "Contoh: PB Sumber Rejeki"':
+    - paragraph: "Contoh: PB Sumber Rejeki"
+    - link "Pengaturan":
+      - /url: /settings
+- main:
+  - heading "Pesanan" [level=1]
+  - button "Catat pesanan"
+  - text: Belum dikirim 23,0 t 2 pesanan, 1 terlambat
+  - button "Toko Sumber Rejeki 8.000 kg 27 Des, terlambat 1 hari · beras"
+  - button "CV Beras Makmur 15.000 kg 3 Jan, 6 hari lagi · beras"

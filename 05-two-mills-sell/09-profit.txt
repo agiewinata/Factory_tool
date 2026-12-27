@@ -1,0 +1,41 @@
+- alert
+- main:
+  - heading "Untung" [level=1]
+  - group "Waktu":
+    - button "Hari ini"
+    - button "7 hari"
+    - button "Bulan ini" [pressed]
+    - button "Bulan lalu"
+  - text: 1 Des – 28 Des Rp147,4 jt dari 262,3 t beras, Rp562 per kg
+  - term: Nilai beras yang digiling
+  - definition: Rp3.348.615.142
+  - term: Hasil samping
+  - definition: +Rp78.683.100
+  - term: Harga gabahnya
+  - definition: −Rp3.176.391.145
+  - term: Biaya giling
+  - definition: −Rp103.534.268
+  - term: Untung
+  - definition: Rp147.372.829
+  - paragraph: Untung dihitung dari beras yang digiling, dengan harga jual, harga gabah, dan rendemen rata-rata 30 hari. Ini belum tentu sama dengan uang yang masuk.
+  - paragraph: Biaya giling yang dipakai di waktu ini rata-rata Rp395 per kg beras.
+  - heading "Tiap pabrik" [level=2]
+  - link "Indramayu Rp147,4 jt 262,3 t · rendemen 62,0% · modal Rp12.514/kg":
+    - /url: /mill?id=ad6664e2-6337-47f9-b97d-c139d6f233b2
+  - link "Losarang Rp0 0 kg · rendemen – · modal –/kg":
+    - /url: /mill?id=8c4ed06d-26d6-4f6e-803f-fba2fb5dc682
+  - button "Bulan sebelumnya"
+  - heading "Desember 2026" [level=2]
+  - button "Bulan berikutnya" [disabled]
+  - text: Sen Sel Rab Kam Jum Sab Min 1 7,3 2 4,6 3 4,0 4 3,9 5 6 5,5 7 8 6,2 9 10 7,2 11 7,5 12 4,1 13 4,4 14 5,0 15 9,5 16 9,0 17 8,7 18 5,6 19 8,6 20 21 9,0 22 5,1 23 6,1 24 25 4,4 26 7,5 27 9,2 28 5,2 29 30 31
+  - paragraph: Untung tiap hari, dalam juta rupiah. Merah berarti rugi.
+- navigation "Menu":
+  - link "Beranda":
+    - /url: /
+  - link "Untung":
+    - /url: /profit
+  - button "Catat"
+  - link "12 Peringatan":
+    - /url: /alerts
+  - link "Lainnya":
+    - /url: /menu

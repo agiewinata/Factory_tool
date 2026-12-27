@@ -1,0 +1,34 @@
+phone 390x844, en, demo
+open /
+tap {"css":"[data-lang=en]"}
+scroll 300
+tap "Weigh"
+tap "4"
+tap "3"
+tap "0"
+tap "0"
+tap "Next"
+tap "2"
+tap "4"
+tap "Next"
+tap "8"
+tap "9"
+tap "0"
+tap "0"
+[picture 01-price-typed.jpg] /
+tap "Next"
+[picture 02-check.jpg] /
+type "5000" into "Deduction (kg)"
+[picture 03-deduction-too-big.jpg] /
+tap {"css":"[role=dialog] button:has-text(\"save\"), [role=dialog] button:has-text(\"Save\")"}
+[picture 04-after-save.jpg] /
+type "43" into "Deduction (kg)"
+tap "Cash"
+[picture 05-cash.jpg] /
+tap {"css":"[role=dialog] button:has-text(\"save\"), [role=dialog] button:has-text(\"Save\")"}
+[picture 06-saved.jpg] /
+tap "Done"
+[picture 07-home.jpg] /
+open /history
+scroll 300
+[picture 08-records.jpg] /history

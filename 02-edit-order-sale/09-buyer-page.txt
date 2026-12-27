@@ -1,0 +1,41 @@
+- alert: Pembeli · Giling
+- main:
+  - button "Kembali"
+  - heading "CV Beras Makmur" [level=1]
+  - term: Belum dibayar pembeli ini
+  - definition: Rp277.212.550 3 nota
+  - button "Terima pembayaran"
+  - button "Catat pesanan"
+  - button "Tambah nomor HP"
+  - heading "Pesanan" [level=2]
+  - button "CV Beras Makmur 15.000 kg beras"
+  - heading "Yang dibeli" [level=2]
+  - button "6.407 kg beras Rp83.291.000 28 Des 14.54 · Belum dibayar"
+  - button "6.899 kg beras Rp89.687.000 26 Des 14.11 · Belum dibayar"
+  - button "8.049 kg beras Rp104.234.550 25 Des 14.00 · Belum dibayar"
+  - button "8.084 kg beras Rp104.283.600 17 Des 14.37 · Lunas, transfer"
+  - button "8.728 kg beras Rp112.591.200 16 Des 15.47 · Lunas, transfer"
+  - button "6.851 kg beras Rp88.377.900 16 Des 14.14 · Lunas, transfer"
+  - button "6.583 kg beras Rp84.591.550 15 Des 14.19 · Lunas, transfer"
+  - button "8.247 kg beras Rp105.973.950 11 Des 15.10 · Lunas, transfer"
+  - button "8.122 kg beras Rp103.555.500 8 Des 14.14 · Lunas, transfer"
+  - button "8.527 kg beras Rp108.292.900 6 Des 14.20 · Lunas, transfer"
+  - button "7.318 kg beras Rp92.572.700 4 Des 14.20 · Lunas, transfer"
+  - button "7.744 kg beras Rp97.961.600 3 Des 14.01 · Lunas, transfer"
+  - button "8.894 kg beras Rp113.398.500 28 Nov 14.45 · Lunas, transfer"
+  - button "7.155 kg beras Rp90.868.500 27 Nov 14.21 · Lunas, transfer"
+  - button "8.191 kg beras Rp104.025.700 26 Nov 15.47 · Lunas, transfer"
+  - button "6.939 kg beras Rp88.472.250 23 Nov 14.47 · Lunas, transfer"
+  - button "6.710 kg beras Rp85.888.000 21 Nov 14.08 · Lunas, transfer"
+  - button "8.827 kg beras Rp112.544.250 20 Nov 14.18 · Lunas, transfer"
+  - button "6.886 kg beras Rp88.485.100 15 Nov 14.18 · Lunas, transfer"
+- navigation "Menu":
+  - link "Beranda":
+    - /url: /
+  - link "Untung":
+    - /url: /profit
+  - button "Catat"
+  - link "12 Peringatan":
+    - /url: /alerts
+  - link "Lainnya":
+    - /url: /menu

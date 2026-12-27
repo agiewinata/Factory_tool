@@ -1,0 +1,36 @@
+smallphone 360x740, id, demo
+open /
+open /settings
+tap "Besar"
+open /
+tap "Catat"
+[picture 01-record.jpg] /
+tap "Beli gabah"
+[picture 02-buy.jpg] /
+tap "Pak Asep"
+[picture 03-weight.jpg] /
+tap "5"
+tap "0"
+tap "0"
+tap "0"
+tap "Lanjut"
+tap "2"
+tap "3"
+tap "Lanjut"
+[picture 04-price.jpg] /
+tap "Lanjut"
+[picture 05-check.jpg] /
+scroll 600
+[picture 06-check-low.jpg] /
+tap "Simpan"
+[picture 07-saved.jpg] /
+open /approvals
+tap "Boleh dibayar"
+[picture 08-approved.jpg] /approvals
+open /stock
+[picture 09-stock.jpg] /stock
+open /menu
+[picture 10-menu.jpg] /menu
+open /orders
+tap "Toko Sumber Rejeki"
+[picture 11-order.jpg] /orders

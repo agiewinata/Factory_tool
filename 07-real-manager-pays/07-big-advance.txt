@@ -1,0 +1,40 @@
+- alert
+- main:
+  - button "Kembali"
+  - heading "Kasbon petani" [level=1]
+  - button "Beri kasbon"
+  - text: Sisa kasbon semua petani Rp4.500.000 2 petani
+  - link "Bu Sri Rp3.000.000 terakhir pinjam 8 Des":
+    - /url: /farmer?id=1959addd-5010-4407-8b4a-73065805a87c
+  - link "Pak Asep Rp1.500.000 terakhir pinjam 22 Des":
+    - /url: /farmer?id=fdb26c4c-dea3-47b1-9a3b-816eb0dfc5bb
+  - paragraph: Kasbon dipotong dari pembelian gabah berikutnya. Jumlah potongannya bisa diubah saat menimbang.
+  - heading "Dipinjam dan dibayar" [level=2]
+  - button "Pak Asep Rp1.500.000 22 Des · kasbon"
+  - button "Bu Sri Rp3.000.000 8 Des · kasbon"
+- navigation "Menu":
+  - link "Beranda":
+    - /url: /
+  - link "Untung":
+    - /url: /profit
+  - button "Catat"
+  - link "11 Peringatan":
+    - /url: /alerts
+  - link "Lainnya":
+    - /url: /menu
+- dialog "Catat":
+  - heading "Beri kasbon" [level=2]
+  - button "Tutup"
+  - text: Petani
+  - textbox "Cari atau ketik nama": Pak Darto
+  - text: Jumlah (Rp)
+  - textbox "Jumlah (Rp) 45 juta Dipotong sendiri dari pembelian gabah petani ini berikutnya." [required]: 45.000.000
+  - text: 45 juta Dipotong sendiri dari pembelian gabah petani ini berikutnya. Diberikan lewat apa?
+  - group:
+    - button "Tunai" [pressed]
+    - button "Transfer"
+  - text: Tanggal
+  - textbox "Tanggal Senin, 28 Desember 2026" [required]: 2026-12-28
+  - text: Senin, 28 Desember 2026 Catatan tambahan (boleh kosong)
+  - textbox "Catatan tambahan (boleh kosong)"
+  - button "Simpan"

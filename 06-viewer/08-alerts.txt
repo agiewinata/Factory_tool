@@ -1,0 +1,20 @@
+- alert
+- main:
+  - heading "Peringatan" [level=1]
+  - heading "Pesanan harus dikirim" [level=2]
+  - text: "Pesanan Toko Sumber Rejeki: terlambat 1 hari Masih 8,0 t beras yang belum dikirim."
+  - heading "Mesin segera servis" [level=2]
+  - text: "Pemecah kulit: servis 2 hari lagi Indramayu. Terakhir diservis 28 hari lalu, biasanya tiap 30 hari."
+  - button "Sudah dicek"
+  - heading "Izin habis" [level=2]
+  - text: Tera ulang timbangan habis 12 hari lagi Indramayu. Urus perpanjangannya.
+  - button "Sudah dicek"
+- navigation "Menu":
+  - link "Beranda":
+    - /url: /
+  - link "Untung":
+    - /url: /profit
+  - link "3 Peringatan":
+    - /url: /alerts
+  - link "Lainnya":
+    - /url: /menu
