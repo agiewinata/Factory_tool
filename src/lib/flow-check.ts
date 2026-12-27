@@ -1,6 +1,7 @@
 // The sums on the last step of a record, and the rules: what is not allowed, and what is allowed but looks like a typing mistake.
 import { dayKey, type MillSnapshot, type OrderRow } from './model';
-import { num, numberAsked, stepOf, type Flow, type NumberKey } from './flow';
+import { num, numberAsked, stepOf, whoOpen, type Flow, type NumberKey } from './flow';
+import { waNumber } from './receipt';
 import type { App } from './store';
 import type { Id } from './types';
 
@@ -18,10 +19,17 @@ export function buySums({ V }: App, flow: Flow) {
   const left = flow.who ? (V.advLeft.get(flow.who)?.left || 0) + back : 0;
   return { weight, deduction, price, total, left, take: advTake(flow.advance, left, total) };
 }
+/** More rice than this out of 100 kg of paddy does not exist: then a number is wrong. */
+const MOST_YIELD = 75;
 /** Rice out of paddy in percent, and whether that is about as good as this mill usually does. */
 export function yieldOf(flow: Flow, usual: number | null) {
   const paddy = num(flow.kg), rice = num(flow.rice), pct = paddy ? (rice / paddy) * 100 : 0;
-  return { paddy, rice, pct, good: usual == null || pct >= usual - 0.5 };
+  return { paddy, rice, pct, good: pct <= MOST_YIELD && (usual == null || pct >= usual - 0.5) };
+}
+/** What there is in the warehouse of what goes into the mill or out of the gate. A record that is typed again first gives back what it took. */
+export function inStore(flow: Flow, s: MillSnapshot | undefined): number {
+  const item = flow.kind === 'mill' ? 'paddy' : flow.item;
+  return Math.max(0, s?.stock[item] ?? 0) + (flow.fix?.item === item ? flow.fix.kg : 0);
 }
 /** Open orders of the buyer and item being sold, at this mill. */
 export const openOrdersFor = ({ V }: App, flow: Flow): OrderRow[] =>
@@ -32,12 +40,18 @@ export const orderLabel = ({ t, f }: App, o: OrderRow) => [o.due_on && f.dateSho
 
 // ------------------------------------------------------------ the rules
 
+/** What is wrong with who it is: no name, a name that nobody picked, or half a phone number. */
+function badWho({ t }: App, flow: Flow, needed: boolean): string {
+  if (needed && !flow.whoName.trim()) return t('nameNeeded');
+  if (whoOpen(flow)) return t('pickName');
+  return flow.fresh && flow.phone.trim() && !waNumber(flow.phone) ? t('phoneBad') : '';
+}
 /** Checks a step before moving on. Returns what is wrong, or ''. */
-export function checkStep({ V, t }: App, flow: Flow): string {
-  const { kind } = flow, asked = numberAsked(flow), kg = num(flow.kg), moisture = num(flow.moisture);
-  if (flow.step === 1 && kind !== 'mill' && !flow.who && !flow.whoName.trim()) return t('nameNeeded');
+export function checkStep(app: App, flow: Flow): string {
+  const { V, t } = app, { kind } = flow, asked = numberAsked(flow), kg = num(flow.kg), moisture = num(flow.moisture);
+  if (flow.step === 1) return badWho(app, flow, kind !== 'mill');
   if (asked === 'kg') {
-    if (kind === 'sell' && !flow.fix && kg > Math.max(0, V.snapOf(flow.mill)?.stock[flow.item] ?? 0) + 0.05) return t('stockLow');
+    if (kind === 'sell' && kg > inStore(flow, V.snapOf(flow.mill)) + 0.05) return t('stockLow');
     if (kg > (kind === 'buy' ? 100000 : 200000)) return t('tooBig');
   }
   if (asked === 'moisture' && (moisture <= 0 || moisture > 40)) return t('moistBad');
@@ -47,7 +61,7 @@ export function checkStep({ V, t }: App, flow: Flow): string {
 }
 
 const LAST: Record<Flow['kind'], (app: App, flow: Flow, s: MillSnapshot) => string | false> = {
-  truck: ({ t }, flow) => !flow.plate.trim() && t('plateNeeded'),
+  truck: (app, flow) => (flow.plate.trim() ? badWho(app, flow, false) : app.t('plateNeeded')),
   buy: (app, flow, s) => {
     const { t } = app, { weight, deduction, left } = buySums(app, flow);
     return ((deduction < 0 || deduction >= weight) && t('deductionBad')) || (left > 0 && num(flow.advance) < 0 && t('badValue'))
@@ -87,9 +101,14 @@ const ODD: Record<Flow['kind'], Partial<Record<NumberKey, Look>>> = {
     price: ({ t, f }, flow, s) => farOff(num(flow.price), s.terms.paddy) && t('oddPrice')(f.rp(num(flow.price)), f.rp(s.terms.paddy)),
   },
   mill: {
-    rice: ({ t, f }, flow) => { const { pct } = yieldOf(flow, null); return (pct > 75 || pct < 45) && t('oddYield')(f.pct(pct)); },
+    kg: ({ t, f }, flow, s) => num(flow.kg) > inStore(flow, s) + 0.05 && t('oddStock')(f.kilos(Math.round(inStore(flow, s)))),
+    rice: ({ t, f }, flow) => { const { pct } = yieldOf(flow, null); return (pct > MOST_YIELD || pct < 45) && t('oddYield')(f.pct(pct)); },
   },
   sell: {
+    kg: (app, flow) => {
+      const open = openOrdersFor(app, flow), order = !flow.fix && open.find((o) => o.id === orderPicked(flow, open)), over = order ? num(flow.kg) - order.leftKg : 0;
+      return over > 0.05 && app.t('oddOrder')(app.f.kilos(over));
+    },
     price: ({ t, f }, flow, s) => flow.item === 'rice' && farOff(num(flow.price), s.terms.sell) && t('oddPrice')(f.rp(num(flow.price)), f.rp(s.terms.sell)),
   },
 };

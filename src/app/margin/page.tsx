@@ -18,8 +18,8 @@ export default function MarginPage() {
   return (
     <Page name="margin">
       {V.snaps.length > 1 && <Tabs attr="cm" items={V.snaps.map((s) => [s.id, s.name] as const)} value={S.calc.m} onPick={pickCalcMill} />}
-      <Lead id="calc-be" label={t('maxPrice')} value={f.rp(o.highest)} note={t('maxPriceS')} />
       {!o.known && <Note tone="warn" icon="warning"><p>{t('calcExample')}</p></Note>}
+      <Lead id="calc-be" label={t(o.known ? 'maxPrice' : 'maxPriceEg')} value={f.rp(o.highest)} note={t(o.known ? 'maxPriceS' : 'maxPriceEgS')} />
       <Facts rows={[
         { label: t('withPrice')(f.rp(S.calc.paddy)), value: `${perKg} / kg`, id: 'calc-g', tone: o.tone, note: o.perKg < 0 ? t('lossPerKg') : t('profitPerKg') },
         { label: t('monthFull'), value: f.jt(o.month), id: 'calc-mo', tone: o.month < 0 ? 'neg' : '' },

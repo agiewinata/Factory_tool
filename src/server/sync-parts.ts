@@ -64,6 +64,17 @@ export const ORDER_STATUS = list(`select * from public.order_status where ${OF_M
 /** Sales per month, this year and last, for the tax sums. */
 export const TURNOVER = list(`select month, total_rp, other_rp from public.monthly_turnover where ${OF_ORG} order by month`);
 
-/** Who hid, paid, approved or changed what in the last 30 days, newest first (only owners get any). New records are not listed: each says who made it. */
-export const activity = (after: string | null) => list(`select id, table_name, row_id, action, at, user_id, email, fields, changed from public.activity
-  where ${OF_ORG} and action <> 'INSERT' and at >= now() - interval '30 days'${after === null ? '' : ` and id > ${after}::bigint`} order by id desc`);
+/** Who hid, paid, approved or changed what, newest first (only owners get any). New records are not listed, except a payment: each says who made it. */
+const CHANGES = `select id, table_name, row_id, action, at, user_id, email, fields, changed, fix from public.activity
+  where ${OF_ORG} and (action <> 'INSERT' or table_name = 'payments')`;
+/** Those of the last 30 days. */
+export const activity = (after: string | null) => list(`${CHANGES} and at >= now() - interval '30 days'${after === null ? '' : ` and id > ${after}::bigint`} order by id desc`);
+
+/** One whole month of a list, for looking further back than what is on the phone. $2 is its first day, like 2026-06-01. */
+const inMonth = (moment: string) => `${moment} >= $2::date::timestamp at time zone 'Asia/Jakarta' and ${moment} < ($2::date + interval '1 month') at time zone 'Asia/Jakarta'`;
+const recorded = (part: Part) => list(`select * from ${from(part)} and ${KEPT} and ${inMonth('created_at')} order by id`);
+export const MONTH = {
+  buys: recorded('buys'), runs: recorded('runs'), sales: recorded('sales'),
+  expenses: list(`select * from ${from('expenses')} and ${KEPT} and spent_on >= $2::date and spent_on < $2::date + interval '1 month' order by id`),
+  activity: list(`${CHANGES} and ${inMonth('at')} order by id desc`),
+};

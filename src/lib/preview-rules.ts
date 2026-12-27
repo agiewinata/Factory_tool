@@ -1,6 +1,6 @@
 // The demo only: what a record does to stock, advances, orders and cash, worked out the way the database would (see db/).
 import { problem } from './api';
-import { dueOf } from './model';
+import { cashSince, dueOf } from './model';
 import type { Id, Item, OrgData } from './types';
 
 export type Row = Record<string, any>;
@@ -57,23 +57,14 @@ export function checkPart(d: OrgData, row: Row): Row {
 /** A record that was partly paid cannot disappear while its payments stay behind. */
 export const mayHide = (d: OrgData, r: Row) => { if (partsTotal(d, r.id)) refuse('Catatan ini sudah dibayar sebagian. Hapus pembayarannya dulu.'); };
 
-/** What should be in the cash box. Only cash counts, and "paid" stands for the last part of a record that was paid in parts. */
+/** A record that is brought back, or written down again, follows the same rules as in db/13_corrections.sql. */
+export function mayBringBack(d: OrgData, table: string, r: Row) {
+  const replaced = [...d.buys, ...d.runs, ...d.sales, ...d.expenses].some((x) => x.replaces === r.id);
+  if (table === 'cash_counts' || table === 'payments' || n(r.advance_rp) || r.kind === 'repay' || replaced) refuse('Catatan sudah dihapus.');
+}
+
+/** What should be in the cash box when it is counted. */
 export function cashExpected(d: OrgData, row: Row, now: string): Row {
-  const last = (d.cash || []).filter((c) => c.mill_id === row.mill_id && !c.deleted_at).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0];
-  if (!last) return { expected_rp: null, since: null, parts: null };
-  const since = last.created_at, after = (t: string | null | undefined) => t && t > since && t <= now;
-  const cash = (rows: Row[] | undefined): Row[] => (rows || []).filter((r) => r.mill_id === row.mill_id && !r.deleted_at && (r.paid_how || r.how || 'cash') === 'cash');
-  const add = (rows: Row[], amount: (r: Row) => number) => rows.reduce((a, r) => a + amount(r), 0);
-  const paidRest = (rows: Row[] | undefined) => add(cash(rows).filter((r) => r.paid && after(r.paid_at)), (r) => dueOf(r) - partsTotal(d, r.id));
-  const rp = (r: Row) => n(r.amount_rp);
-  const pieces = cash(d.payments).filter((r) => after(r.created_at)), adv = cash(d.advances).filter((r) => after(r.approved_at));
-  const parts = {
-    opening: n(last.counted_rp),
-    sales: paidRest(d.sales) + add(pieces.filter((r) => r.sale_id), rp),
-    repaid: add(adv.filter((r) => r.kind === 'repay'), rp),
-    paddy: paidRest(d.buys) + add(pieces.filter((r) => r.purchase_id), rp),
-    expenses: add(cash(d.expenses).filter((r) => after(r.approved_at)), rp),
-    advances: add(adv.filter((r) => r.kind === 'give'), rp),
-  };
-  return { since, parts, expected_rp: parts.opening + parts.sales + parts.repaid - parts.paddy - parts.expenses - parts.advances };
+  const box = cashSince(d, row.mill_id, now);
+  return { expected_rp: box?.expected ?? null, since: box?.since ?? null, parts: box?.parts ?? null };
 }

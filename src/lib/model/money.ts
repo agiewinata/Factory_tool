@@ -1,5 +1,5 @@
 // Money: who still owes what, expenses, advances to farmers, and cash counts.
-import type { CashCount, Expense, ExpenseKind, Id, OrgData, Payment, Purchase, Sale } from '../types';
+import type { CashCount, CashPart, Expense, ExpenseKind, How, Id, OrgData, Payment, Purchase, Sale } from '../types';
 import { waiting } from './approvals.ts';
 import { live, memo, n, type Rows } from './basics.ts';
 import { dk, windowSum } from './daily.ts';
@@ -28,8 +28,18 @@ export function partsOf(data: OrgData): Map<Id, { total: number; list: Payment[]
     return out;
   });
 }
+/** What is needed of a purchase or sale to know what it costs and what was paid. */
+type Payable = Pick<Partial<Purchase> & Partial<Sale>, 'total_rp' | 'net_kg' | 'kg' | 'price_per_kg' | 'advance_rp' | 'paid' | 'paid_how' | 'paid_at'>;
 /** What a purchase or sale costs, without the part kept back for the farmer's advance. */
-export const dueOf = (r: Partial<Purchase> & Partial<Sale>): number => n(r.total_rp ?? Math.round(n(r.net_kg ?? r.kg) * n(r.price_per_kg))) - n(r.advance_rp);
+export const dueOf = (r: Payable): number => n(r.total_rp ?? Math.round(n(r.net_kg ?? r.kg) * n(r.price_per_kg))) - n(r.advance_rp);
+
+/** One time that money was paid for a purchase or sale. The last one, which made it paid in full, has no `part`. */
+export interface Paid { amount: number; how: How; at: string; part?: Payment }
+/** Everything that was paid of a purchase or sale, oldest first: the parts, and what was left when it was marked as paid. */
+export function paymentsOf(data: OrgData, r: Payable & { id: Id; created_at: string }): Paid[] {
+  const parts = partsOf(data).get(r.id), before = (parts?.list ?? []).map((part): Paid => ({ amount: n(part.amount_rp), how: part.how, at: part.created_at, part }));
+  return r.paid ? [...before, { amount: dueOf(r) - (parts?.total ?? 0), how: r.paid_how ?? 'cash', at: r.paid_at ?? r.created_at }] : before;
+}
 
 /**
  * Who is still owed money and who still owes it, oldest first.
@@ -105,6 +115,27 @@ function advanceLeftNow(data: OrgData): Map<Id, AdvanceLeft> {
   for (const p of live(data.buys)) if (p._pending && n(p.advance_rp) > 0) get(p.farmer_id).left -= n(p.advance_rp);
   for (const v of out.values()) v.left = Math.max(0, v.left);
   return out;
+}
+
+/** What came into the cash box of a mill and went out since its last count; null when it was never counted. Only cash counts. */
+export function cashSince(data: OrgData, millId: Id, now: string): { since: string; parts: Record<CashPart, number>; expected: number } | null {
+  const last = live(data.cash).filter((c) => c.mill_id === millId).reduce<CashCount | null>((a, c) => (!a || c.created_at > a.created_at ? c : a), null);
+  if (!last) return null;
+  const paidOf = new Map<Id, number>();
+  for (const p of live(data.payments)) { const id = (p.purchase_id || p.sale_id)!; paidOf.set(id, (paidOf.get(id) ?? 0) + n(p.amount_rp)); }
+  type Row = { mill_id: Id | null; deleted_at?: string | null };
+  /** Adds up the cash rows of this mill whose time is after the last count. */
+  const add = <T extends Row>(rows: Rows<T>, at: (r: T) => string | null | undefined, amount: (r: T) => number) =>
+    live(rows).filter((r) => r.mill_id === millId && (at(r) ?? '') > last.created_at && at(r)! <= now).reduce((a, r) => a + amount(r), 0);
+  const cash = (r: { how?: How | null }) => (r.how ?? 'cash') === 'cash';
+  const rest = (r: Purchase | Sale) => (r.paid && (r.paid_how ?? 'cash') === 'cash' ? dueOf(r) - (paidOf.get(r.id) ?? 0) : 0); // "paid" stands for the last part
+  const part = (key: 'sale_id' | 'purchase_id') => add(data.payments, (r) => r.created_at, (r) => (r[key] && cash(r) ? n(r.amount_rp) : 0));
+  const lent = (kind: 'give' | 'repay') => add(data.advances, (r) => r.approved_at, (r) => (r.kind === kind && cash(r) ? n(r.amount_rp) : 0));
+  const parts = {
+    opening: n(last.counted_rp), sales: add(data.sales, (r) => r.paid_at, rest) + part('sale_id'), repaid: lent('repay'),
+    paddy: add(data.buys, (r) => r.paid_at, rest) + part('purchase_id'), expenses: add(data.expenses, (r) => r.approved_at, (r) => (cash(r) ? n(r.amount_rp) : 0)), advances: lent('give'),
+  };
+  return { since: last.created_at, parts, expected: parts.opening + parts.sales + parts.repaid - parts.paddy - parts.expenses - parts.advances };
 }
 
 /** Each cash count with the difference from what should have been there, newest first. */

@@ -9,6 +9,7 @@ import FormSheet from './FormSheet';
 import Menu from './Menu';
 import OpenRecord from './OpenRecord';
 import PaySheet from './PaySheet';
+import RecordsSheet from './RecordsSheet';
 import PermitForm from './forms/PermitForm';
 
 type Kinds = { [K in SheetContent['kind']]: (what: Extract<SheetContent, { kind: K }>) => React.ReactNode };
@@ -16,7 +17,8 @@ const SHEETS: Kinds = {
   menu: () => <Menu />,
   flow: (what) => <FlowSheet start={what} />,
   record: (what) => <OpenRecord table={what.table} id={what.id} />,
-  pay: (what) => <PaySheet side={what.side} ids={what.ids} />,
+  records: (what) => <RecordsSheet {...what} />,
+  pay: (what) => <PaySheet side={what.side} ids={what.ids} left={what.left} />,
   form: (what) => <FormSheet form={what.form} id={what.id} />,
   permit: (what) => <PermitForm permit={what.permit} renew={what.renew} />,
 };

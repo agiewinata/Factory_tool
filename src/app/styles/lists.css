@@ -18,6 +18,9 @@
 .row .rl{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 14px}
 .row .rt{text-wrap:pretty;font-weight:600;flex:0 1 auto;overflow-wrap:anywhere}
 .row .ra{font-weight:600;margin-left:auto;white-space:nowrap}
+.row .rs>span{white-space:nowrap}
+/* "kasbon" and "3.970 kg gabah" as the start of a row. */
+.row .first{display:inline-block}.row .first::first-letter{text-transform:uppercase}
 .row .rs{display:block;color:var(--ink2);font-size:.9375rem;margin-top:2px;overflow-wrap:anywhere}
 .row .btns{margin-top:10px}
 .row>.ico{color:var(--ink2)}
@@ -41,6 +44,7 @@
 /* The number a page is about. */
 .lead{display:grid;gap:2px;margin:14px 0 18px}
 .top+.lead{margin-top:0}
+.lead+.lead{margin-top:0}
 .lead>span{color:var(--ink2);font-weight:500}
 .lead>b{font-size:2.25rem;line-height:1.1;font-weight:700;letter-spacing:-.015em}
 .lead>small{color:var(--ink2);font-size:1rem}

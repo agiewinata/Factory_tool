@@ -5,7 +5,7 @@ import { formats, type Formats } from './format';
 import { saved } from './storage';
 import { gateDone, makeView, startCalc, type Calc, type View } from './view';
 import type { HistoryKind } from './model';
-import type { Id, Item, Lang, Me, Membership, Org, OrgData, PermitKind } from './types';
+import type { Id, Lang, Me, Membership, Org, OrgData, PermitKind } from './types';
 
 export type AuthMode = 'in' | 'up' | 'forgot' | 'newpw';
 export type FlowKind = 'truck' | 'buy' | 'mill' | 'sell';
@@ -13,21 +13,26 @@ export type Period = 'week' | 'month' | 'lastMonth' | '30' | '90';
 /** The records that can be opened: a tap on one shows everything about it, with what can be done with it. */
 export type OpenTable = 'paddy_purchases' | 'milling_runs' | 'sales' | 'expenses' | 'advances' | 'orders' | 'cash_counts' | 'stock_adjustments';
 /** The forms that open on top of a page (components/record/forms). `id` is the farmer, buyer or person it is about. */
-export type FormName = 'expense' | 'advance' | 'repay' | 'cash' | 'stock' | 'order' | 'farmer' | 'buyer' | 'member' | 'invite' | 'company' | 'newmill';
+export type FormName = 'expense' | 'advance' | 'repay' | 'cash' | 'stock' | 'order' | 'farmer' | 'buyer' | 'member' | 'invite' | 'company' | 'newmill' | 'refuse';
 /** What the sheet shows that opens on top of a page. */
 export type SheetContent =
   | { kind: 'menu' }
   /** `fix`: a record that was typed wrongly and is written down again. */
-  | { kind: 'flow'; flow: FlowKind; gate?: Id; who?: Id | null; whoName?: string; item?: Item; order?: Id; fix?: { table: OpenTable; id: Id } }
+  | { kind: 'flow'; flow: FlowKind; gate?: Id; who?: Id | null; whoName?: string; order?: Id; fix?: { table: OpenTable; id: Id } }
   | { kind: 'record'; table: OpenTable; id: Id }
-  /** Paying farmers ('buy') or getting paid by buyers ('sell'), for one receipt or several of the same person. */
-  | { kind: 'pay'; side: 'buy' | 'sell'; ids: Id[] }
+  /** Several records that a warning is about. */
+  | { kind: 'records'; title: string; rows: { table: OpenTable; id: Id }[] }
+  /** Paying farmers ('buy') or getting paid by buyers ('sell'), for one receipt or several of the same person. `left`: how many wait for the owner. */
+  | { kind: 'pay'; side: 'buy' | 'sell'; ids: Id[]; left?: number }
   | { kind: 'form'; form: FormName; id?: Id }
   | { kind: 'permit'; permit: PermitKind; renew: Id | null };
 /** A question that has to be answered first, like "Delete 4.820 kg of Pak Ujang?" */
 export interface Question { title: string; text?: string; yes: string; no?: string; /** The answer cannot be taken back. */ bad?: boolean; run: () => void }
 /** 2-step login: is it on, and the link for the authenticator app while someone is turning it on. */
 export interface TwoStep { on: boolean; link?: string }
+
+/** A record or change of longer ago. */
+export type OldRow = Record<string, any> & { id: any };
 
 export interface State {
   lang: Lang;
@@ -54,6 +59,7 @@ export interface State {
   orgId: Id | null;
   raw: OrgData | null; // as loaded from the server
   data: OrgData | null; // the same plus what still waits on this phone
+  months: Record<string, OldRow[] | 'failed'>; // months of longer ago that were looked at (lib/months.ts)
   online: boolean;
 
   // choices made on the pages (which page is open is in the address: lib/pages.ts)
@@ -62,7 +68,8 @@ export interface State {
   calcOpen: boolean; // the calculator page is open
   profitPeriod: 'today' | 'week' | 'month' | 'lastMonth';
   dismissed: Set<string>; // alerts and warning signs marked as done
-  hist: { kind: HistoryKind; period: Period; mill: Id | 'all'; find: string };
+  /** `month`: one month of longer ago, like 2026-06, in place of a period. */
+  hist: { kind: HistoryKind; period: Period; month: string; mill: Id | 'all'; find: string };
   logWho: Id | '';
 
   // on top of the screen
@@ -76,9 +83,9 @@ export interface State {
 let state: State = {
   lang: 'id', mode: 'phone', big: false,
   user: null, email: '', authMode: 'in', authNote: '', lastEmail: '', needCode: false, resetToken: '', notSetUp: false, setup: false, twoStep: null,
-  orgs: [], mine: [], orgId: null, raw: null, data: null, online: true,
+  orgs: [], mine: [], orgId: null, raw: null, data: null, months: {}, online: true,
   mill: null, calc: null, calcOpen: false, profitPeriod: 'month', dismissed: new Set(),
-  hist: { kind: 'buys', period: 'week', mill: 'all', find: '' }, logWho: '',
+  hist: { kind: 'buys', period: 'week', month: '', mill: 'all', find: '' }, logWho: '',
   sheet: { on: false, n: 0, what: null, typed: false }, ask: null, photo: null, toast: { on: false, text: '' },
 };
 

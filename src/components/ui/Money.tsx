@@ -1,6 +1,6 @@
 'use client';
 
-// Boxes for an amount in rupiah: the dots appear while typing, and below it the amount the way people say it ("45 juta").
+// Boxes for an amount in rupiah or a weight: the dots appear while typing, and below money the amount the way people say it ("45 juta").
 import { useLayoutEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { useBase } from '@/lib/store';
 import { Labelled } from './Form';
@@ -34,15 +34,21 @@ export function MoneyBox({ digits, onDigits, onInput, ...input }: BoxProps) {
   );
 }
 
-/** An amount in a form. `value` is what stands in it at the start. */
-export function MoneyField({ label, name, value, hint, optional, required }: { label: ReactNode; name: string; value?: number | null; hint?: ReactNode; optional?: boolean; required?: boolean }) {
+interface FieldProps {
+  label: ReactNode; name: string; /** What stands in it at the start. */ value?: number | null; hint?: ReactNode; optional?: boolean; required?: boolean;
+  /** A weight or another whole number: with the dots, but not in words. */
+  plain?: boolean;
+  onDigits?: (digits: string) => void;
+}
+/** An amount in a form. */
+export function MoneyField({ label, name, value, hint, optional, required, plain, onDigits }: FieldProps) {
   const { f } = useBase();
-  const [digits, setDigits] = useState(value ? String(Math.round(value)) : '');
-  const words = f.spoken(Number(digits));
+  const [digits, setDigits] = useState(value == null || (!value && !required) ? '' : String(Math.round(value)));
+  const words = !plain && f.spoken(Number(digits));
   const below = words && hint ? <><b>{words}</b><br />{hint}</> : words ? <b>{words}</b> : hint;
   return (
     <Labelled {...{ label, name, optional }} hint={below}>
-      {({ onInput, ...more }) => <MoneyBox name={name} data-money required={required} digits={digits} onDigits={setDigits} onInput={onInput} {...more} />}
+      {({ onInput, ...more }) => <MoneyBox name={name} data-money required={required} digits={digits} onDigits={(d) => { setDigits(d); onDigits?.(d); }} onInput={onInput} {...more} />}
     </Labelled>
   );
 }

@@ -14,7 +14,7 @@ export default function StockPage() {
   const counts = data.adj.filter((r) => !r.deleted_at).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
   return (
     <Page name="stock" actions={may && <button className="btn k" data-form-open="stock" onClick={() => openForm('stock')}>{t('countStock')}</button>}>
-      {V.snaps.map((s) => (V.snaps.length > 1 ? <Section key={s.id} title={s.name}><StockList s={s} /></Section> : <StockList key={s.id} s={s} />))}
+      {V.snaps.map((s) => (V.snaps.length > 1 ? <Section key={s.id} title={s.name}><StockList s={s} /></Section> : <StockList key={s.id} s={s} big />))}
       <Hint>{t('stockHow')}</Hint>
       <Section title={t('stockCounts')}>{counts.length ? <RecordList table="stock_adjustments" rows={counts} /> : <Empty>{t('stockCountsNone')}</Empty>}</Section>
     </Page>

@@ -13,10 +13,10 @@ export function MillToday({ s }: { s: MillSnapshot }) {
   const { V, t, f } = useApp(), money = V.canAt(s.id, 'money');
   return (
     <Facts rows={[
-      { label: t('paddyInL'), value: f.kilos(Math.round(s.paddyInKg)) },
+      (money || V.canAt(s.id, 'buy')) && { label: t('paddyInL'), value: f.kilos(Math.round(s.paddyInKg)) },
       { label: t('riceOutL'), value: f.kilos(Math.round(s.riceKg)), note: t('ofCap')(f.fmt(s.cap, 0)) },
       { label: t('yieldTodayL'), value: f.pct(s.yieldToday), note: t('yield30')(f.pct(s.terms.yield)) },
-      { label: t('shippedL'), value: f.kilos(Math.round(s.shippedKg)) },
+      money && { label: t('shippedL'), value: f.kilos(Math.round(s.shippedKg)) },
       money && { label: t('profitToday'), value: f.jt(s.profitToday), tone: toneOf(s.profitToday), sum: true },
     ]} />
   );
@@ -47,7 +47,7 @@ export function MoneyPerKg({ s }: { s: MillSnapshot }) {
 /** Which milling cost the sums use: the real one from the expenses, or the one typed in the settings. */
 export function CostNote({ s }: { s: MillSnapshot }) {
   const { t, f } = useApp(), { proc, procReal, costDays } = s.terms;
-  return <Hint>{procReal ? t('costReal')(f.rp(proc)) : t('costTyped')(f.rp(proc), costDays)}</Hint>;
+  return <Hint>{procReal ? t('costReal')(f.rp(proc)) : `${t('costTyped')(f.rp(proc))} ${t('costSoon')(costDays)}`}</Hint>;
 }
 
 /** Whole and broken grains of the last milling result that was checked, against their target. */

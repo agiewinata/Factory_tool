@@ -27,7 +27,7 @@ export const account: typeof id = {
   placeL: 'Place, for the drying weather', placeKnown: 'Filled in.', placeNone: 'Not filled in yet.', placeHere: 'Use where this phone is', placeTyped: 'Type it yourself', placeNo: 'The place of this phone cannot be read. Allow it in your browser, or type it yourself.', lat: 'Latitude', lon: 'Longitude',
   role: 'Job', invite: 'Add a person', you: 'You', nameL: 'Name', nameHint: 'So it is clear who recorded something.', inviteHint: 'This person signs in with it.', inviteWa: 'Send the invitation on WhatsApp',
   inviteText: (x) => `Hi${x.name ? ' ' + x.name : ''}, you are invited to use Giling for ${x.company}.\n\n1. Open ${x.link}\n2. Press "Make an account" and use the email ${x.email}\n3. Click the link in your email, then sign in.`,
-  remove: 'Remove', removeBtn: 'Remove from the team', removeQ: (x) => `Remove ${x} from the team?`, removeS: 'This person can no longer open this company. Their records stay.', removed: 'Removed from the team.',
+  millWhat: 'Today, stock, machines and rice quality', remove: 'Remove', removeBtn: 'Remove from the team', removeQ: (x) => `Remove ${x} from the team?`, removeS: 'This person can no longer open this company. Their records stay.', removed: 'Removed from the team.',
   roles: { owner: 'Owner', manager: 'Manager', clerk: 'Gate clerk', operator: 'Mill operator', accountant: 'Accountant', viewer: 'View only' },
   roleCan: {
     owner: 'Sees and changes everything.', manager: 'Records, pays and puts records right. Cannot manage the team.', clerk: 'Records trucks and paddy purchases. Does not see profit.',

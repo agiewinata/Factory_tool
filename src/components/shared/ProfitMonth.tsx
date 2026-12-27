@@ -18,9 +18,10 @@ function daysOf(month: string) {
 }
 const monthBack = (day: string, back: number) => { const [y, m] = day.split('-').map(Number); return new Date(Date.UTC(y, m - 1 - back, 1)).toISOString().slice(0, 7); };
 
-export default function ProfitMonth() {
+/** `start`: how many months back it opens. */
+export default function ProfitMonth({ start = 0 }: { start?: number }) {
   const { V, data, t, f } = useApp();
-  const [back, setBack] = useState(0);
+  const [back, setBack] = useState(start);
   const month = monthBack(V.day, back), { before, days } = daysOf(month);
   const profits = useMemo(() => new Map(daysOf(month).days.filter((d) => d <= V.day).map((d) => {
     const each = V.mills.map((m) => M.dayProfit(data, m, d) ?? 0);

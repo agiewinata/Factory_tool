@@ -3,6 +3,7 @@
 // Forms. The name of a box stands above it, and what is wrong with it stands right below it, in the app's own language.
 import { createContext, useContext, useRef, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
 import { errMsg, toast } from '@/lib/actions';
+import { waNumber } from '@/lib/receipt';
 import { refresh } from '@/lib/refresh';
 import { useApp, useBase } from '@/lib/store';
 import type { Mill } from '@/lib/types';
@@ -13,11 +14,15 @@ type Box = HTMLInputElement | HTMLSelectElement;
 /** What is wrong with each box, by its name, and how to clear it once someone types. */
 const Problems = createContext<{ of: Record<string, string>; clear: (name: string) => void }>({ of: {}, clear: () => {} });
 
+/** Browsers take "rini@gmail" for an address; a real one also has something after a dot. */
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/;
 /** Checks the boxes with the rules they carry (required, min, max, type) and says it in our own words. */
 function useCheck() {
   const { t, f } = useBase();
   return (box: Box): string => {
     const v = box.validity;
+    if (box.type === 'email' && box.value && !EMAIL.test(box.value.trim())) return t('emailBad');
+    if (box.type === 'tel' && box.value.trim() && !waNumber(box.value)) return t('phoneBad');
     if (!v || v.valid) return '';
     const { min = '', max = '', type } = box as HTMLInputElement;
     const limit = (x: string) => (type === 'date' ? f.dateYear(x) : f.fmt(Number(x), Number(x) % 1 ? 1 : 0));
@@ -104,11 +109,11 @@ export function Field({ label, name, value, hint, optional, ...input }: FieldPro
 export const Decimal = (props: FieldProps) => <Field type="number" inputMode="decimal" step="any" {...props} />;
 
 /** A date, with the same date in words below it, so nobody has to wonder which number is the month. */
-export function DateField({ label, name, value, optional, ...input }: FieldProps) {
+export function DateField({ label, name, value, optional, hint, ...input }: FieldProps) {
   const { f } = useBase();
   const [day, setDay] = useState(String(value ?? ''));
   return (
-    <Labelled {...{ label, name, optional }} hint={/^\d{4}-\d\d-\d\d$/.test(day) && f.dateFull(day)}>
+    <Labelled {...{ label, name, optional }} hint={/^\d{4}-\d\d-\d\d$/.test(day) ? f.dateFull(day) : hint}>
       {(more) => <input type="date" name={name} defaultValue={value ?? ''} {...input} {...more} onChange={(e) => setDay(e.target.value)} />}
     </Labelled>
   );

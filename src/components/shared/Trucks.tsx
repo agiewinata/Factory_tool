@@ -3,7 +3,7 @@
 // The trucks waiting at the gate, the longest first: weigh one (buy its paddy), or delete it when it has left.
 import { weighTruck } from '@/lib/actions';
 import type { GateRow } from '@/lib/model';
-import { hideRecord } from '@/lib/saves';
+import { truckLeft } from '@/lib/saves';
 import { useApp } from '@/lib/store';
 import { Empty, Rows, Section } from '../ui/Layout';
 import { Row, useWaiting } from '../ui/Row';
@@ -22,7 +22,7 @@ function TruckRow({ v }: { v: GateRow }) {
     <Row title={v.plate} amount={f.waited(v.waitMin)} tone={v.waitMin >= 60 ? 'wrn' : ''} parts={[v.farmer_id && V.farmerName(v.farmer_id), mill, useWaiting(v)]} data={{ 'data-truck': v.id }}>
       {V.canAt(v.mill_id, 'buy') && (
         <><button className="btn" data-weigh={v.id} onClick={() => weighTruck(v.id)}>{t('weighBtn')}</button>
-          {!v._pending && <button className="link" data-hide={`gate_visits:${v.id}`} onClick={() => hideRecord('gate_visits', v)}>{t('truckLeft')}</button>}</>
+          {!v._pending && <button className="link" data-truckleft={v.id} onClick={() => truckLeft(v)}>{t('truckLeft')}</button>}</>
       )}
     </Row>
   );

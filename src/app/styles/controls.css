@@ -7,8 +7,11 @@
 .btn.bad{color:var(--bad);box-shadow:inset 0 0 0 1.5px var(--bad)}
 .btn[disabled]{opacity:.4;pointer-events:none}
 .btn.wide{display:flex;width:100%}
+/* Not a button any more: what was decided, on the spot of the button that decided it. */
+.btn.said{box-shadow:none;padding-inline:0;pointer-events:none}.btn.said.pos{color:var(--good)}.btn.said.neg{color:var(--bad)}
 .btns{display:flex;flex-wrap:wrap;gap:10px}
 .btns.two>*{flex:1 1 9rem}
+.btns.two>.btn.y{padding-inline:.625rem;gap:8px}
 .link{display:inline-flex;align-items:center;gap:6px;min-height:2.75rem;font-weight:600;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}
 .link:hover{text-decoration-thickness:3px}
 .link .ico{width:1.25rem;height:1.25rem}
@@ -33,6 +36,7 @@
 /* Forms. The name of a box stands above it and stays there. */
 .form{display:grid;gap:18px}
 .fld{display:block}
+:not(.form,.sbody)>.fld+.fld{margin-top:16px}
 .fld>span{display:block;font-weight:600;margin-bottom:6px}
 .fld>span i{font-style:normal;font-weight:400;color:var(--ink2)}
 .fld :is(input,select){width:100%;min-height:3.125rem;padding:0 .875rem;border:1.5px solid var(--edge);border-radius:var(--r);background:var(--bg);color:var(--ink);font:inherit;font-size:1.125rem}
@@ -57,8 +61,10 @@ details>summary{cursor:pointer;list-style:none}
 details>summary::-webkit-details-marker{display:none}
 
 .slider{padding:14px 0 4px;border-bottom:1px solid var(--line)}
-.slider label{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-weight:600}
-.slider label b{font-size:1.375rem}
+.slider>div{display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:600}
+.slider .typed{display:flex;align-items:center;gap:6px;flex:none}
+.slider .typed input{all:unset;box-sizing:border-box;width:6.5rem;height:2.75rem;padding:0 .625rem;border:1.5px solid var(--edge);border-radius:var(--r);font-size:1.25rem;font-weight:600;text-align:right}
+.slider .typed input:focus{outline:3px solid var(--ink);border-color:var(--ink)}
 .slider input{-webkit-appearance:none;appearance:none;width:100%;height:2.75rem;background:transparent;margin:0;cursor:pointer}
 .slider input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--ink) var(--p),var(--line) var(--p))}
 .slider input::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--ink) var(--p),var(--line) var(--p))}

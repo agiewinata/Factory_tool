@@ -3,14 +3,14 @@
 // None of this is in the real app: it is only loaded when NEXT_PUBLIC_PREVIEW is set.
 import { PREVIEW, problem, type Answerer, type Ask } from './api';
 import { photoFile } from './outbox';
-import { cashExpected, checkPart, effects, mayHide, n, type Row } from './preview-rules';
+import { cashExpected, checkPart, effects, mayBringBack, mayHide, n, type Row } from './preview-rules';
 import { dayKey } from './model/time';
 import { saved } from './storage';
 import type { Id, Me, OrgData } from './types';
 
 const DAY = 86400000;
 const KEY = 'giling:demo';
-const DATES = new Set(['spent_on', 'given_on', 'due_on', 'last_service_on']);
+const DATES = new Set(['spent_on', 'given_on', 'last_given_on', 'due_on', 'last_service_on', 'issued_on', 'expires_on']);
 
 /** The sample as it is in preview/preview-data.json, plus the scale photos taken in the demo. */
 interface Sample { version: string; at: string; me: Me; data: OrgData; photos?: Record<string, string> }
@@ -18,13 +18,18 @@ let demo: Sample;
 /** The lists of the sample company, by name. */
 const lists = () => demo.data as unknown as Record<string, Row[]>;
 
-/** Moves every date in the sample forward by whole days, so "today" in the sample is today. */
-function shift(v: any, days: number, key = ''): any {
-  if (Array.isArray(v)) return v.map((x) => shift(x, days));
-  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, shift(x, days, k)]));
+/**
+ * Moves every date in the sample forward by whole days, so "today" in the sample is today. Nothing was changed later than `now`:
+ * early in the morning a new record would otherwise look older than the sample, and never show.
+ */
+function shift(v: any, days: number, now: number, key = ''): any {
+  if (Array.isArray(v)) return v.map((x) => shift(x, days, now));
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, shift(x, days, now, k)]));
   if (typeof v !== 'string') return v;
   if (DATES.has(key)) return new Date(Date.parse(v.slice(0, 10) + 'T12:00:00Z') + days * DAY).toISOString().slice(0, 10);
-  return /(^at|_at|^since)$/.test(key) ? new Date(Date.parse(v) + days * DAY).toISOString() : v;
+  if (!/(^at|_at|^since)$/.test(key)) return v;
+  const at = Date.parse(v) + days * DAY;
+  return new Date(key === 'created_at' ? at : Math.min(at, now)).toISOString(); // startFrom() spreads the created ones
 }
 
 /** Opens the demo of last time, or starts a new one from the sample. */
@@ -37,8 +42,8 @@ export async function seed(): Promise<Me> {
 }
 function startFrom(sample: Sample): Sample {
   const now = Date.now(), days = (Date.parse(dayKey(now)) - Date.parse(dayKey(sample.at))) / DAY;
-  const data: OrgData = shift(sample.data, days);
-  // Nothing in the sample happened later than now, and the trucks came a short while ago.
+  const data: OrgData = shift(sample.data, days, now);
+  // What the sample has for later today came just before now instead, and the trucks came a short while ago.
   for (const row of [...data.buys, ...data.runs, ...data.sales, ...(data.owedBuys ?? []), ...(data.owedSales ?? [])]) row.created_at = new Date(Math.min(Date.parse(row.created_at), now - (Date.parse(row.created_at) - now) / 10)).toISOString();
   data.gate.forEach((truck, i) => { truck.arrived_at = truck.created_at = new Date(now - (12 + 26 * i) * 60000).toISOString(); });
   // The sales per month, worked out again from the moved dates.
@@ -87,24 +92,31 @@ function addRecord(name: string, sent: Row): Row {
   Object.assign(row, FILL_IN[name]?.(row, now));
   rows.push(row);
   effects(demo.data, table, row, 1);
+  if (name === 'payments') logChange(table, row, 'INSERT');
   return row;
+}
+/** The owner's list of who changed what. New records are not in it, except a payment. */
+function logChange(table: string, row: Row, action: 'INSERT' | 'UPDATE', sent: Row = {}) {
+  demo.data.activity.unshift({ id: Math.max(Date.now(), (demo.data.activity[0]?.id ?? 0) + 1), table_name: table, row_id: row.id, action, at: new Date().toISOString(), user_id: me(), email: demo.me.user.email, fields: { ...row }, changed: Object.keys(sent) });
 }
 
 /** Times and names that the server sets itself, whatever was sent. */
 const setByServer = (sent: Row, now: string): Row => ({
   ...('paid' in sent ? paidNow(sent, now) : {}),
-  ...('approved_at' in sent ? { approved_at: now, approved_by: me() } : {}),
-  ...('pay_ok_at' in sent ? { pay_ok_at: now, pay_ok_by: me() } : {}),
+  ...('approved_at' in sent ? { approved_at: sent.approved_at && now, approved_by: sent.approved_at && me() } : {}),
+  ...('pay_ok_at' in sent ? { pay_ok_at: sent.pay_ok_at && now, pay_ok_by: sent.pay_ok_at && me(), pay_no_why: null } : {}),
 });
 function changeRecord(name: string, id: Id, sent: Row): Row {
   const [table, list] = RECORDS[name], before = lists()[list]?.find((r) => r.id === id);
   if (!before) throw problem(403, { code: '42501', message: 'not allowed' });
   if (sent.deleted_at) mayHide(demo.data, before);
+  if ('deleted_at' in sent && !sent.deleted_at) mayBringBack(demo.data, table, before);
   const now = new Date().toISOString(), old = { ...before };
   Object.assign(before, sent, setByServer(sent, now), { updated_at: now });
   if (sent.deleted_at && !old.deleted_at) effects(demo.data, table, old, -1);
-  if (table === 'advances' && 'approved_at' in sent && !old.approved_at) effects(demo.data, table, before, 1);
-  demo.data.activity.unshift({ id: Date.now(), table_name: table, row_id: id, action: 'UPDATE', at: now, user_id: me(), email: demo.me.user.email, fields: { ...before }, changed: Object.keys(sent) });
+  if (old.deleted_at && !before.deleted_at) effects(demo.data, table, before, 1);
+  if (table === 'advances' && 'approved_at' in sent) effects(demo.data, table, { ...before, approved_at: now }, old.approved_at ? -1 : 1);
+  logChange(table, before, 'UPDATE', sent);
   return before;
 }
 
@@ -123,6 +135,9 @@ function sync(since: Record<string, number> = {}): Row {
     owedBuys: all.buys.filter((r) => there(r) && !r.paid), owedSales: all.sales.filter((r) => there(r) && !r.paid),
   };
 }
+/** One month of one list, for looking further back. */
+const monthOf = (_: unknown, { list = '', month = '' }: Record<string, string | undefined>) =>
+  (lists()[list] || []).filter((r) => !r.deleted_at && (r.spent_on ?? dayKey(r.created_at ?? r.at)).startsWith(month));
 const backup = () => ({ organizations: demo.me.orgs, tax_settings: [demo.data.tax], ...Object.fromEntries(Object.values(RECORDS).map(([table, list]) => [table, lists()[list] || []])) });
 
 const asText = (photo: Blob) => new Promise<string>((done) => { const r = new FileReader(); r.onload = () => done(String(r.result)); r.readAsDataURL(photo); });
@@ -130,6 +145,7 @@ type Route = (sent: any, query: Record<string, string | undefined>, rest: string
 const ROUTES: Record<string, Route> = {
   'GET me': () => demo.me,
   'GET sync': (_, { since }) => sync(since ? JSON.parse(since) : {}),
+  'GET history': monthOf,
   'GET backup': backup,
   'GET photos': (_, __, path) => photoFile(demo.photos?.[path] || ''),
   'PUT photos': async (photo: Blob, _, path) => { demo.photos = { ...demo.photos, [path]: await asText(photo) }; return { path }; },

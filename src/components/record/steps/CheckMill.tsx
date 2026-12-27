@@ -10,7 +10,6 @@ import { editors, Extra, Line, Review } from './CheckParts';
 export default function CheckMill({ flow, s, change }: StepProps) {
   const app = useApp(), { V, t, f } = app;
   const usual = s.terms.yield, { paddy, rice, pct, good } = yieldOf(flow, usual);
-  const tone = good && pct <= 75 ? 'pos' : 'neg'; // more than 75% does not exist: then a number is wrong
   const edit = editors({ flow, change });
   const [more, setMore] = useState(() => Object.values(flow.extra).some(Boolean));
   return (
@@ -20,7 +19,7 @@ export default function CheckMill({ flow, s, change }: StepProps) {
         <Line label={t('farmer')} edit={edit.who}>{whoIs(app, flow) || t('mixed')}</Line>
         <Line label={t('paddyKg')} edit={edit.to('kg')}>{f.fmt(paddy)} kg</Line>
         <Line label={t('riceKg')} edit={edit.to('rice')}>{f.fmt(rice)} kg</Line>
-        <Line label={t('yield')} tone={tone} sum>{f.pct(pct)}</Line>
+        <Line label={t('yield')} tone={good ? 'pos' : 'neg'} sum>{f.pct(pct)}</Line>
         {usual != null && <Line label={t('usualYield')}>{f.pct(usual)}</Line>}
       </Review>
       {more ? (

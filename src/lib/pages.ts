@@ -29,7 +29,7 @@ const money = (V: View) => V.money;
 export const PAGES: Record<PageName, PageInfo> = {
   home: { path: '/', icon: 'home' },
   profit: { path: '/profit', icon: 'profit', may: money },
-  alerts: { path: '/alerts', icon: 'bell', waiting: (V) => V.needs.length },
+  alerts: { path: '/alerts', icon: 'bell', waiting: (V) => V.needs.reduce((n, need) => n + need.items.length, 0) },
   menu: { path: '/menu', icon: 'menu' },
   mill: { path: '/mill', icon: 'mill', parent: 'home', may: (V) => V.mills.length > 0 },
 

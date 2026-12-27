@@ -4,7 +4,7 @@
 // It holds what was typed so far; the rules are in lib/flow.ts and lib/flow-check.ts, and each step has its own file in steps/.
 import { useEffect, useRef, useState } from 'react';
 import { closeSheet, errMsg, markTyped, openRecord, openSheet, setStepBack } from '@/lib/actions';
-import { fixFlow, lastStep, newFlow, num, numberAsked, typeKey, type Flow } from '@/lib/flow';
+import { fixFlow, lastStep, newFlow, num, numberAsked, onward, orderFlow, typeKey, whoOpen, type Flow } from '@/lib/flow';
 import { checkLast, checkStep, oddities } from '@/lib/flow-check';
 import { removeWrong, saveFlow, type SavedRecord } from '@/lib/flow-save';
 import { findRecord } from '@/lib/lines';
@@ -21,10 +21,10 @@ import WhoStep from './steps/WhoStep';
 import Saved from './Saved';
 
 type Start = Extract<SheetContent, { kind: 'flow' }>;
-function firstFlow({ flow, fix, gate, who = null, whoName = '', item = 'rice', order }: Start): Flow {
-  const app = getApp(), wrong = fix && findRecord(app.data, fix.table, fix.id);
+function firstFlow({ flow, fix, gate, who = null, whoName = '', order }: Start): Flow {
+  const app = getApp(), wrong = fix && findRecord(app.data, fix.table, fix.id), ordered = order && app.V.orders.find((o) => o.id === order);
   if (wrong && fix && flow !== 'truck') return fixFlow(app, flow, fix.table, wrong);
-  return newFlow(app, flow, { gate: gate ?? null, who, whoName, item, order, step: who ? 2 : 1 });
+  return ordered ? orderFlow(app, ordered) : newFlow(app, flow, { gate: gate ?? null, who, whoName, step: who ? 2 : 1 });
 }
 
 export default function FlowSheet({ start }: { start: Start }) {
@@ -39,8 +39,8 @@ export default function FlowSheet({ start }: { start: Start }) {
   /** Any change also clears the red line. */
   const change = (patch: Partial<Flow>) => { markTyped(); setFlow((old) => ({ ...old, err: '', ...patch })); };
   const back = () => {
-    if (saved || step === 1) return false;
-    change({ step: step - 1 });
+    if (saved || (step === 1 && !flow.hop)) return false;
+    change(flow.hop ? onward(flow) : { step: step - 1 });
     return true;
   };
   useEffect(() => { setStepBack(back); return () => setStepBack(null); });
@@ -53,13 +53,13 @@ export default function FlowSheet({ start }: { start: Start }) {
 
   /** Another mill has its own trucks and prices, so the record starts again; who and what was picked stays. */
   const pickMill = (mill: Id) => {
-    const { who, whoName, item, plate, phone } = flow;
+    const { who, whoName, fresh, item, plate, phone } = flow;
     set({ mill });
-    setFlow(newFlow(getApp(), kind, { who, whoName, item, plate, phone }));
+    setFlow(newFlow(getApp(), kind, { who, whoName, fresh, item, plate, phone }));
   };
   const next = () => {
     const err = checkStep(app, flow);
-    change(err ? { err } : { step: step + 1 });
+    change(err ? { err } : onward(flow));
   };
   const save = async () => {
     if (saving.current) return; // a double tap saves once
@@ -81,10 +81,10 @@ export default function FlowSheet({ start }: { start: Start }) {
   const type = (key: string) => { markTyped(); setFlow((old) => typeKey(old, key)); };
   const props = { flow, s, change };
   const odd = atEnd ? oddities(app, flow, s) : [];
-  const ready = asked ? num(flow[asked]) > 0 : step > 1 || kind === 'mill' || !!flow.who || !!flow.whoName.trim();
+  const ready = asked ? num(flow[asked]) > 0 : step > 1 || (!whoOpen(flow) && (kind === 'mill' || !!flow.whoName.trim()));
   return (
     <>
-      <FlowHead flow={flow} onBack={step > 1 ? back : fix ? () => openRecord(fix.table, fix.id) : () => openSheet({ kind: 'menu' })} />
+      <FlowHead flow={flow} onBack={step > 1 || flow.hop ? back : fix ? () => openRecord(fix.table, fix.id) : () => openSheet({ kind: 'menu' })} />
       <div className="sbody">
         {kind === 'truck' ? <TruckStep {...props} pickMill={pickMill} />
           : step === 1 ? <WhoStep {...props} pickMill={pickMill} />
@@ -95,7 +95,7 @@ export default function FlowSheet({ start }: { start: Start }) {
         {flow.err && <p className="err" role="alert">{flow.err}</p>}
         {atEnd
           ? <button key="save" className={kind === 'truck' || !odd.length ? 'btn y wide' : 'btn wide'} data-save disabled={busy} onClick={save}>{odd.length ? t('saveAnyway') : t('save')}</button>
-          : <button key={step} className="btn k wide" data-nx disabled={!ready} onClick={next}>{t('next')}</button>}
+          : <button key={step} className="btn k wide" data-nx disabled={!ready} onClick={next}>{t(flow.hop ? 'doneBtn' : 'next')}</button>}
       </div>
     </>
   );

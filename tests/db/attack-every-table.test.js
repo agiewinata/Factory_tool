@@ -96,7 +96,9 @@ test('records are never rewritten, never dated in the future, and never point at
     const { id } = ok(await owner.from(table).insert(records[table]).select().single());
     refused(await owner.from(table).update({ [column]: '4' }).eq('id', id), `${table}.${column} rewritten`, 'P0001');
     ok(await owner.from(table).update({ deleted_at: now() }).eq('id', id));
-    refused(await owner.from(table).update({ deleted_at: null }).eq('id', id), `hidden ${table} brought back`, 'P0001');
+    // A few minutes later a delete is for good (within them it can be undone: see attack-corrections.test.js).
+    const long = ok(await admin.from(table).insert({ ...records[table], deleted_at: new Date(Date.now() - 6 * 60000).toISOString() }).select().single());
+    refused(await owner.from(table).update({ deleted_at: null }).eq('id', long.id), `hidden ${table} brought back`, 'P0001');
     if (table !== 'cash_counts') refused(await owner.from(table).insert({ ...records[table], created_at: '2099-01-01' }), `${table} dated in the future`, 'P0001');
   }
   for (const table of ['gate_visits', 'paddy_purchases', 'milling_runs', 'advances']) refused(await owner.from(table).insert({ ...records[table], farmer_id: farmer2.id }), `${table} for a rival's farmer`, 'P0001');

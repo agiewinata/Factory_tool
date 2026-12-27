@@ -9,12 +9,12 @@ export default async function oversight() {
   const p = await ownersPhone(), c = await clerksPhone();
   const [{ org_id: org }] = await sql('select org_id from public.memberships where email = $1', [mail('owner')]);
 
-  await step('the gate clerk sees no money and can only record trucks and paddy', async () => {
+  await step('the gate clerk sees no profit or debts and can only record trucks and paddy', async () => {
     await signUp(c, 'clerk');
     await c.waitForSelector('#p-home h1');
     await settle(c);
     const home = await text(c, '#p-home');
-    assert.doesNotMatch(home, /Untung|Belum dibayar ke|Rp/);
+    assert.doesNotMatch(home, /Untung|Belum dibayar ke/);
     assert.equal(await c.locator('#pnav [data-page=profit]').count(), 0);
     assert.deepEqual(await c.locator('#p-home [data-flow]').evaluateAll((all) => all.map((e) => e.dataset.flow)), ['truck', 'buy'], 'the two things a clerk records all day are big buttons');
     await c.locator('[data-add]').first().click();
@@ -23,7 +23,7 @@ export default async function oversight() {
     await close(c);
     await go(c, 'menu');
     const pages = await c.locator('#p-menu [data-page]').evaluateAll((all) => all.map((e) => e.dataset.page));
-    assert.deepEqual(pages, ['history', 'advances', 'farmers', 'settings'], 'no profit, payments, expenses, cash, approvals, permits or tax pages');
+    assert.deepEqual(pages, ['history', 'advances', 'farmers', 'mill', 'settings'], 'no profit, payments, expenses, cash, approvals, permits or tax pages');
     await go(c, 'history');
     assert.deepEqual(await c.locator('#p-history [data-hkind]').evaluateAll((all) => all.map((e) => e.dataset.hkind)), ['buys']);
     await go(c, 'settings');
@@ -65,7 +65,7 @@ export default async function oversight() {
     const saved = await c.evaluate(async (path) => { const r = await fetch(`/api/photos/${path}`); return { ok: r.ok, size: (await r.blob()).size }; }, purchase.photo);
     assert.ok(saved.ok && saved.size > 1000 && saved.size < 350000, `photo made small: ${JSON.stringify(saved)}`);
   });
-  await step('the owner opens the scale photo and clears a big payment', async () => {
+  await step('the owner opens the scale photo and says no to a big payment, and then yes', async () => {
     await p.reload();
     await p.waitForSelector('#p-approvals h1');
     const row = p.locator('#p-approvals .row', { hasText: 'Pak Foto' });
@@ -80,10 +80,16 @@ export default async function oversight() {
     await p.waitForFunction(() => !document.querySelector('.lb'));
     await close(p);
     await p.locator('.sheet.on').waitFor({ state: 'detached' });
+    const saved = async () => (await sql('select pay_ok_at, pay_no_why from public.paddy_purchases where id = $1', [purchase.id]))[0];
+    await row.locator('[data-okno]').click();
+    await submit(p, 'refuse', { pay_no_why: 'Timbang ulang' });
+    await row.locator('[data-said=no]').waitFor(); // the row stays in its place, with the way back on it
+    assert.equal((await saved()).pay_no_why, 'Timbang ulang');
+    await row.locator('[data-undecide]').click();
     await row.locator('[data-okyes]').click();
-    await row.waitFor({ state: 'detached' });
-    const [{ pay_ok_at }] = await sql('select pay_ok_at from public.paddy_purchases where id = $1', [purchase.id]);
-    assert.ok(pay_ok_at, 'payment cleared');
+    await row.locator('[data-said=yes]').waitFor();
+    const { pay_ok_at, pay_no_why } = await saved();
+    assert.ok(pay_ok_at && !pay_no_why, 'payment cleared');
   });
   await step('cash count: a short count shows as a warning sign with the amount', async () => {
     await go(p, 'cash');
@@ -103,7 +109,7 @@ export default async function oversight() {
   });
   await step('who changed what: the owner sees deletions and payments by name', async () => {
     await go(p, 'changes');
-    await see(p, '#p-changes', /mengizinkan bayar pembelian gabah 800 kg/);
+    await see(p, '#p-changes', /mengizinkan bayar pembelian gabah Pak Foto/);
     assert.match(await text(p, '#p-changes'), /menghapus pembelian gabah/);
     await shot(p, '36-phone-changes');
     // The rules go off again for the rest of the tests.
@@ -153,7 +159,7 @@ export default async function oversight() {
     await see(p, '#p-permits', /Habis dalam 10 hari/);
     await shot(p, '38-phone-permits');
     await go(p, 'alerts');
-    assert.match(await text(p, '#p-alerts'), /Tera ulang timbangan habis dalam 10 hari/);
+    assert.match(await text(p, '#p-alerts'), /Tera ulang timbangan habis 10 hari lagi/);
     await p.locator('#p-alerts [data-do=permit]').first().click();
     await sheet(p).locator('form[data-form=permit]').waitFor();
     await submit(p, 'permit', { expires_on: day(375) });

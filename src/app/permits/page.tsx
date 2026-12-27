@@ -1,7 +1,7 @@
 'use client';
 
 // The business permits with the day they end, and the ones a rice mill usually needs that are not recorded yet.
-import { Empty, Hint, Rows, Section } from '@/components/ui/Layout';
+import { Empty, Hint, Lead, Rows, Section } from '@/components/ui/Layout';
 import Page from '@/components/ui/Page';
 import { Row } from '@/components/ui/Row';
 import { openSheet } from '@/lib/actions';
@@ -15,11 +15,13 @@ import type { Id, PermitKind } from '@/lib/types';
 const openForm = (permit: PermitKind, renew: Id | null = null) => openSheet({ kind: 'permit', permit, renew });
 
 export default function PermitsPage() {
-  const { V, t } = useApp();
+  const app = useApp(), { V, t } = app;
   const mayAdd = V.canSee('permitsAdd');
+  const first = V.permits.find((p) => p.expires_on); // the soonest first
   const missing = M.PERMIT_CORE.filter((k) => !V.permits.some((p) => p.kind === k));
   return (
     <Page name="permits" actions={mayAdd && <button className="btn k" data-permit="other" onClick={() => openForm('other')}>{t('permitAdd')}</button>}>
+      {first && <Lead label={t('permitFirst')} value={first.name} note={endOf(app, first)} />}
       {V.permits.length ? <Rows>{V.permits.map((p) => <PermitLine key={p.id} p={p} mayAdd={mayAdd} />)}</Rows> : <Empty>{t('permitNone')}</Empty>}
       {mayAdd && missing.length > 0 && (
         <Section title={t('permitSuggest')}>
@@ -36,6 +38,7 @@ const ENDS: Record<M.PermitRow['state'], (app: App, p: M.PermitRow) => Part> = {
   gone: ({ t }, p) => ({ text: t('permitGone')(p.daysLeft!), tone: 'neg' }), soon: ({ t }, p) => ({ text: t('permitSoon')(p.daysLeft!), tone: 'wrn' }),
   ok: ({ t, f }, p) => t('permitOk')(f.dateYear(p.expires_on!)), none: ({ t }) => t('permitForever'),
 };
+const endOf = (app: App, p: M.PermitRow) => { const end = ENDS[p.state](app, p); return typeof end === 'object' && end ? <span className={end.tone}>{end.text}</span> : end; };
 /** One permit, with buttons to renew or delete it for those who may. */
 function PermitLine({ p, mayAdd }: { p: M.PermitRow; mayAdd: boolean }) {
   const app = useApp(), { V, t } = app;

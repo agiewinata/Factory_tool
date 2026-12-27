@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { Decimal, Field, SaveForm } from '@/components/ui/Form';
 import Icon from '@/components/ui/Icon';
+import { MoneyField } from '@/components/ui/Money';
 import { Section } from '@/components/ui/Layout';
 import Page from '@/components/ui/Page';
 import { openForm, toast } from '@/lib/actions';
@@ -26,10 +27,10 @@ function MillSettings({ mill: m }: { mill: Mill }) {
     <SaveForm name="mill" data={{ 'data-id': m.id }} onSave={(v) => saveMill(m.id, v)}>
       <Field name="name" label={t('millName')} value={m.name} required maxLength={80} />
       <Decimal name="capacity_t_day" label={t('capT')} value={m.capacity_t_day} required min={0.1} />
-      <Decimal name="milling_cost_per_kg" label={t('millCost')} value={m.milling_cost_per_kg} required min={0} hint={t('millCostS')} />
-      <Decimal name="byproduct_per_kg" label={t('bypKg')} value={m.byproduct_per_kg} required min={0} hint={t('bypKgS')} />
-      <Decimal name="hpp_per_kg" label={t('hppKg')} value={m.hpp_per_kg} required min={1} hint={t('hppKgS')} />
-      <Decimal name="het_per_kg" label={t('hetKg')} value={m.het_per_kg} required min={1} hint={t('hetKgS')} />
+      <MoneyField name="milling_cost_per_kg" label={t('millCost')} value={m.milling_cost_per_kg} required hint={t('millCostS')} />
+      <MoneyField name="byproduct_per_kg" label={t('bypKg')} value={m.byproduct_per_kg} required hint={t('bypKgS')} />
+      <MoneyField name="hpp_per_kg" label={t('hppKg')} value={m.hpp_per_kg} required hint={t('hppKgS')} />
+      <MoneyField name="het_per_kg" label={t('hetKg')} value={m.het_per_kg} required hint={t('hetKgS')} />
       <Place mill={m} />
     </SaveForm>
   );

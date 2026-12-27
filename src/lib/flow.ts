@@ -3,7 +3,7 @@
 // and the screens are in components/record.
 import type { App, FlowKind, OpenTable } from './store';
 import type { Buyer, Farmer, How, Id, Item, Lang, MillingRun, Purchase, Sale } from './types';
-import type { Can, MillSnapshot } from './model';
+import { sameName, type Can, type MillSnapshot, type OrderRow } from './model';
 
 /** The numbers that are typed on the keypad, one per step. */
 export type NumberKey = 'kg' | 'moisture' | 'rice' | 'price';
@@ -17,6 +17,7 @@ export interface Flow {
   mill: Id | undefined;
   who: Id | null; // a farmer or buyer we already know
   whoName: string; // what stands in the name box
+  fresh: boolean; // someone said on purpose that this name is a new person
   phone: string;
   plate: string;
   gate: Id | null; // the waiting truck this paddy came from
@@ -25,8 +26,8 @@ export interface Flow {
   moisture: string;
   rice: string;
   price: string;
-  /** The price in the box is the last one that was used: the first number typed replaces it. */
-  suggested: boolean;
+  /** Numbers that were filled in to begin with, like the last price that was used: the first number typed replaces them. */
+  suggested: NumberKey[];
   extra: Record<ExtraKey, string>;
   advance: string | null; // kept back for the farmer's advance; null: as much as possible
   /** Paid straight away, in cash or by transfer; null: not paid yet. */
@@ -35,10 +36,11 @@ export interface Flow {
   photo: string;
   photoBusy: boolean;
   err: string; // the red line above the button
+  hop: boolean; // only this one step is being changed; after it comes the last step again
   /** The record that this one replaces, because it was typed wrongly. */
   fix: Fix | null;
 }
-export interface Fix { table: OpenTable; id: Id; created_at: string; farmer: Id | null; advance: number }
+export interface Fix { table: OpenTable; id: Id; created_at: string; farmer: Id | null; advance: number; /** What it took out of the warehouse. */ item: Item; kg: number }
 /** What every step gets: what was typed, the mill's numbers of today, and how to change what was typed. */
 export interface StepProps { flow: Flow; s: MillSnapshot; change: (patch: Partial<Flow>) => void }
 
@@ -58,6 +60,8 @@ export const numberAsked = (flow: Flow): NumberKey | undefined => NUMBERS[flow.k
 /** The step where a number is typed. */
 export const stepOf = (kind: FlowKind, key: NumberKey) => NUMBERS[kind].indexOf(key) + 2;
 export const lastStep = (kind: FlowKind) => STEPS.id[kind].length;
+/** On to the next step, or back to the last one when only this step was being changed. */
+export const onward = ({ kind, step, hop }: Flow): Partial<Flow> => ({ step: hop ? lastStep(kind) : step + 1, hop: false });
 
 /** What someone must be allowed to do at a mill to record this. */
 const NEEDS: Record<FlowKind, Can> = { truck: 'buy', buy: 'buy', mill: 'mill', sell: 'sell' };
@@ -74,8 +78,16 @@ export function newFlow(app: App, kind: FlowKind, keep: Partial<Flow> = {}): Flo
   const price = kind === 'buy' ? String(lastPrice(data.buys) || Math.round(terms?.paddy || 7500))
     : kind === 'sell' ? String(lastPrice(data.sales.filter((r) => (r.item || 'rice') === 'rice')) || Math.round(terms?.sell || 12900)) : '';
   return {
-    kind, step: 1, mill, who: null, whoName: '', phone: '', plate: '', gate: null, item: 'rice', kg: '', moisture: '', rice: '', price, suggested: !!price,
-    extra: NO_EXTRA, advance: null, paid: null, order: undefined, photo: '', photoBusy: false, err: '', fix: null, ...keep,
+    kind, step: 1, mill, who: null, whoName: '', fresh: false, phone: '', plate: '', gate: null, item: 'rice', kg: '', moisture: '', rice: '', price, suggested: price ? ['price'] : [],
+    extra: NO_EXTRA, advance: null, paid: null, order: undefined, photo: '', photoBusy: false, err: '', hop: false, fix: null, ...keep,
+  };
+}
+/** Delivering an order: a sale to that buyer that starts with what is still to go, at the price of the order. */
+export function orderFlow(app: App, o: OrderRow): Flow {
+  const buyer = app.data.buyers.find((b) => b.id === o.buyer_id), start = newFlow(app, 'sell', { mill: o.mill_id });
+  return {
+    ...start, step: 2, who: o.buyer_id, whoName: buyer?.name || '', item: o.item, order: o.id, kg: String(Math.round(o.leftKg)),
+    price: o.price_per_kg ? String(Math.round(Number(o.price_per_kg))) : start.price, suggested: ['kg', 'price'],
   };
 }
 
@@ -96,8 +108,8 @@ const TYPED: Record<Exclude<FlowKind, 'truck'>, (app: App, r: any) => Partial<Fl
 };
 const NO_EXTRA: Flow['extra'] = { deduction: '', broken: '', bran: '', husk: '', head: '' };
 export function fixFlow(app: App, kind: Exclude<FlowKind, 'truck'>, table: OpenTable, r: any): Flow {
-  const fix = { table, id: r.id, created_at: r.created_at, farmer: r.farmer_id ?? null, advance: Number(r.advance_rp || 0) };
-  return newFlow(app, kind, { mill: r.mill_id, step: lastStep(kind), suggested: false, fix, ...TYPED[kind](app, r) });
+  const fix: Fix = { table, id: r.id, created_at: r.created_at, farmer: r.farmer_id ?? null, advance: Number(r.advance_rp || 0), item: kind === 'mill' ? 'paddy' : r.item || 'rice', kg: Number(r.paddy_kg ?? r.kg ?? 0) };
+  return newFlow(app, kind, { mill: r.mill_id, step: lastStep(kind), suggested: [], fix, ...TYPED[kind](app, r) });
 }
 
 // ------------------------------------------------------------ typing
@@ -110,26 +122,25 @@ export function typeKey(flow: Flow, key: string): Flow {
   const asked = numberAsked(flow);
   if (!asked) return flow;
   const decimal = asked === 'moisture';
-  const fresh = asked === 'price' && flow.suggested && key !== '⌫'; // typing replaces the suggested price
+  const fresh = flow.suggested.includes(asked) && key !== '⌫'; // typing replaces what was filled in
   let v = fresh ? '' : flow[asked];
   if (key === '⌫') v = v.slice(0, -1);
   else if (key === ',') { if (!v.includes(',')) v = (v || '0') + ','; }
   else if (!(decimal && v.includes(',') && v.split(',')[1].length >= 1) && v.replace(',', '').length < (decimal ? 3 : 7)) v = (v === '0' ? '' : v) + key;
-  return { ...flow, err: '', [asked]: v, ...(asked === 'price' ? { suggested: false } : {}) };
+  return { ...flow, err: '', [asked]: v, suggested: flow.suggested.filter((k) => k !== asked) };
 }
 
 /** The people to pick from: buyers for a sale, farmers for the rest. */
 export const peopleFor = ({ data }: App, kind: FlowKind): (Farmer | Buyer)[] => (kind === 'sell' ? data.buyers : data.farmers);
 /** Someone types in the name box: a name we know picks that person. */
-export function typeName(app: App, flow: Flow, whoName: string): Partial<Flow> {
-  const name = whoName.trim().toLowerCase();
-  return { whoName, who: peopleFor(app, flow.kind).find((p) => p.name.toLowerCase() === name)?.id ?? null };
-}
+export const typeName = (app: App, flow: Flow, whoName: string): Partial<Flow> => ({ whoName, who: sameName(peopleFor(app, flow.kind), whoName)?.id ?? null, fresh: false });
+/** A name was typed, but nobody said yet who it is: someone we know, or a new person. */
+export const whoOpen = (flow: Flow) => !!flow.whoName.trim() && !flow.who && !flow.fresh;
 /** A tap on a waiting truck picks it, and goes on when its farmer is known too; another tap lets it go. */
 export function pickTruck({ V, data }: App, flow: Flow, id: Id): Partial<Flow> {
   if (flow.gate === id) return { gate: null };
   const farmer = V.gate.find((v) => v.id === id)?.farmer_id;
-  return farmer ? { gate: id, who: farmer, whoName: data.farmers.find((x) => x.id === farmer)?.name || '', step: 2 } : { gate: id };
+  return farmer ? { gate: id, who: farmer, fresh: false, whoName: data.farmers.find((x) => x.id === farmer)?.name || '', ...onward(flow) } : { gate: id };
 }
 /** The farmer's or buyer's name for the last step and the "saved" line. */
 export const whoIs = (app: App, flow: Flow) => (flow.who ? peopleFor(app, flow.kind).find((p) => p.id === flow.who)?.name || '' : flow.whoName.trim());

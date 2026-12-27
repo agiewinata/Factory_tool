@@ -37,7 +37,7 @@ export default async function login() {
     const z = await open();
     await signUp(z, 'stranger');
     await submit(z, 'org', { org: 'Bukan punya saya', mill: 'X' });
-    await see(z, '#org-err', /belum bisa membuat perusahaan/);
+    await see(z, 'form[data-form=org] .err', /belum bisa membuat perusahaan/);
     await z.context().close();
     await anyoneMayStart(true);
   });
@@ -53,7 +53,7 @@ export default async function login() {
     await submit(q, 'auth', { password: NEW_PASSWORD });
     await see(q, '#auth-ok', /sudah diganti/);
     await signIn(q, 'owner', PASSWORD);
-    await see(q, '#auth-err', /\S/);
+    await see(q, 'form[data-form=auth] .err', /\S/);
     await signIn(q, 'owner', NEW_PASSWORD);
     await q.waitForSelector('#p-home h1');
     await q.context().close();

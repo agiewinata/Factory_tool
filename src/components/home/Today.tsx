@@ -21,7 +21,7 @@ export function ProfitLead() {
   if (!rice) return paddy ? <Lead id="h-profit" label={t('profitToday')} value={t('noMillYet')} note={flow} /> : null;
   // No profit to show while a mill still misses a price.
   const profit = snaps.some((s) => s.profitToday == null) ? null : sum(snaps, (s) => s.profitToday ?? 0);
-  return <Lead id="h-profit" label={t('profitToday')} value={profit == null ? t('noData') : f.jt(profit)} tone={toneOf(profit)} note={flow} />;
+  return <Lead id="h-profit" label={t('profitToday')} value={profit == null ? t('noData') : f.jt(profit)} tone={toneOf(profit)} note={<>{t('profitWhy')(f.kg(rice))}<br />{flow}</>} />;
 }
 
 /** Money that is not paid yet: to farmers, and from buyers. */

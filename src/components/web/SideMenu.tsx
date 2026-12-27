@@ -21,6 +21,7 @@ export default function SideMenu({ name }: { name?: PageName }) {
         <div className="bar"><span className="brand"><Icon name="mill" />Giling</span><LangSwitch /></div>
         {addKinds().length > 0 && <button className="btn y wide" data-add onClick={toggleAdd}><Icon name="plus" />{t('add')}</button>}
       </div>
+      {/* It scrolls when the window is low; a shadow at its edge then says that there is more. */}
       <nav className="all" aria-label="Menu">
         {list(FIRST)}
         {GROUPS.map(({ label, pages }) => {
@@ -29,9 +30,8 @@ export default function SideMenu({ name }: { name?: PageName }) {
         })}
         <h2 className="gl">{t('mills')}</h2>
         <MillLinks on={name === 'mill'} />
-        <h2 className="gl">{V.company}</h2>
-        {list(['settings'])}
       </nav>
+      <nav className="foot" aria-label={V.company}><p className="lab">{V.company}</p>{list(['settings'])}</nav>
     </>
   );
 }

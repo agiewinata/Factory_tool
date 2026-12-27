@@ -1,17 +1,20 @@
 // Warning signs: records that may be cheating or mistakes.
 import type { Id, Mill, OrgData } from '../types';
 import { live, memo, n, type Dated, type Hideable, type Rows } from './basics.ts';
+import { isDelete } from './changes.ts';
 import { millStock } from './mill.ts';
 import { cashRows } from './money.ts';
 import { dayKey } from './time.ts';
 
 export interface Signal {
   id: string; kind: string; level: 'bad' | 'warn'; mill: Id | null; at: string; by?: Id | null;
-  /** The record it is about. */
+  /** The record it is about, or all of them. */
   record?: { table: 'paddy_purchases' | 'milling_runs'; id: Id };
+  records?: { table: NightTable; id: Id }[];
   [detail: string]: any;
 }
 
+type NightTable = 'paddy_purchases' | 'sales' | 'expenses' | 'advances';
 const CASH_SLACK = 10000; // differences under Rp10.000 (small change) are not raised
 const hourJkt = (ts: string): number => new Date(Date.parse(ts) + 7 * 3600000).getUTCHours();
 
@@ -73,24 +76,24 @@ function signalsNow(data: OrgData, mills: Mill[], now: number): Signal[] {
   }
   // 6. money records made at night (22:00 to 05:00), one alert per person per night
   const nights = new Map<string, Signal>();
-  for (const [table, rows] of [['buys', data.buys], ['sales', data.sales], ['expenses', data.expenses], ['advances', data.advances]] as [string, Rows<Dated & Hideable & { mill_id: Id | null; created_by?: Id | null; _pending?: boolean }>][]) {
+  for (const [table, rows] of [['paddy_purchases', data.buys], ['sales', data.sales], ['expenses', data.expenses], ['advances', data.advances]] as [NightTable, Rows<Dated & Hideable & { id: Id; mill_id: Id | null; created_by?: Id | null; _pending?: boolean }>][]) {
     for (const r of live(rows)) {
       if (r._pending || !recent(r) || (r.mill_id && !ids.includes(r.mill_id))) continue;
       const h = hourJkt(r.created_at);
       if (h >= 5 && h < 22) continue;
       const night = dayKey(Date.parse(r.created_at) - (h < 5 ? 864e5 : 0));
       const k = `${r.created_by}|${night}`;
-      const v: Signal = nights.get(k) || { id: `night:${k}`, kind: 'night', level: 'warn', mill: r.mill_id || null, at: r.created_at, by: r.created_by, count: 0, tables: new Set() };
-      v.count++; v.tables.add(table);
+      const v: Signal = nights.get(k) || { id: `night:${k}`, kind: 'night', level: 'warn', mill: r.mill_id || null, at: r.created_at, by: r.created_by, count: 0, records: [] };
+      v.count++; v.records!.push({ table, id: r.id });
       if (r.created_at > v.at) v.at = r.created_at;
       nights.set(k, v);
     }
   }
-  for (const v of nights.values()) out.push({ ...v, tables: [...v.tables] });
+  out.push(...nights.values());
   // 7. one person hiding many records in a week (owners only: from the change history)
   const hides = new Map<Id | null, Signal>();
   for (const a of data.activity || []) {
-    if (!(a.changed || []).includes('deleted_at') || Date.parse(a.at) < week) continue;
+    if (Date.parse(a.at) < week || !isDelete(data, a)) continue;
     const v: Signal = hides.get(a.user_id) || { id: `hides:${a.user_id}:${dayKey(now)}`, kind: 'manyHides', level: 'warn', mill: a.fields?.mill_id || null, at: a.at, by: a.user_id, count: 0 };
     v.count++;
     if (a.at > v.at) v.at = a.at;

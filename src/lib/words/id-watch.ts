@@ -7,11 +7,11 @@ const days = (k: number) => (k < 0 ? `terlambat ${-k} hari` : k === 0 ? 'hari in
 
 const al = {
   loss: (a: any, f: Fmt): [string, string] => [`${a.millName} rugi ${f.rp(a.perKg)} tiap kg beras`, `Gabah dibeli ${f.rp(a.paddy)}, padahal batas ruginya ${f.rp(a.breakEven)}.`],
-  service: (a: any): [string, string] => [`${a.machine} di ${a.millName}`, `Terakhir diservis ${a.since} hari lalu, biasanya tiap ${a.every} hari.`],
-  serviceSoon: (a: any): [string, string] => [`${a.machine} di ${a.millName}`, `Terakhir diservis ${a.since} hari lalu, biasanya tiap ${a.every} hari.`],
+  service: (a: any): [string, string] => [`${a.machine}: servis ${days(a.every - a.since)}`, `${a.millName}. Terakhir diservis ${a.since} hari lalu, biasanya tiap ${a.every} hari.`],
+  serviceSoon: (a: any): [string, string] => [`${a.machine}: servis ${days(a.every - a.since)}`, `${a.millName}. Terakhir diservis ${a.since} hari lalu, biasanya tiap ${a.every} hari.`],
   truckWait: (a: any): [string, string] => [`Truk ${a.plate} di ${a.millName}`, `Sudah menunggu ${a.minutes >= 60 ? `${Math.floor(a.minutes / 60)} jam ${a.minutes % 60 ? `${a.minutes % 60} menit` : ''}` : `${a.minutes} menit`}.`],
   negStock: (a: any): [string, string] => [`Stok di ${a.millName} kurang dari nol`, 'Mungkin stok awal belum diisi, atau ada pembelian yang belum dicatat.'],
-  orderDue: (a: any, f: Fmt): [string, string] => [`Pesanan ${a.buyerName}: ${days(a.days)}`, `Masih ${f.kg(a.leftKg)} ${a.itemName.toLowerCase()} yang belum dikirim.`],
+  orderDue: (a: any, f: Fmt): [string, string] => [`Pesanan ${a.buyerName || a.itemName.toLowerCase()}: ${days(a.days)}`, `Masih ${f.kg(a.leftKg)} ${a.itemName.toLowerCase()} yang belum dikirim.`],
   permit: (a: any): [string, string] => [a.days < 0 ? `${a.name} sudah habis` : `${a.name} habis ${days(a.days)}`, `${a.millName ? a.millName + '. ' : ''}Urus perpanjangannya.`],
   yearly: (a: any): [string, string] => [`SPT Tahunan: ${days(a.days)}`, 'Lapor lewat Coretax di pajak.go.id, atau minta tolong konsultan pajak.'],
   tax: (a: any, f: Fmt): [string, string] => [`Pajak ${f.jt(a.total)}: ${days(a.days)}`, 'Bayar paling lambat tanggal 15.'],
@@ -50,7 +50,8 @@ export const watch = {
   } satisfies Record<Kind, string>,
 
   // approvals and the owner's rules
-  okWaitOwner: 'menunggu pemilik', okYes: 'Setujui', okPayYes: 'Boleh dibayar', okNo: 'Tolak', okNoQ: (x: string) => `Tolak ${x}?`, okNoS: 'Catatannya ikut dihapus.', okDone: 'Disetujui.', okRefused: 'Ditolak dan dihapus.', okBy: (w: string) => `oleh ${w}`,
+  okWaitOwner: 'Menunggu izin pemilik', okYes: 'Setujui', okPayYes: 'Boleh dibayar', okNo: 'Tolak', okPayNo: 'Jangan dibayar', okSaidYes: 'Disetujui', okSaidNo: 'Ditolak', okNoPayDone: 'Dicatat. Tidak dibayar sampai Anda mengizinkan.',
+  okWaitYou: 'Menunggu izin Anda', okWaitHim: 'Menunggu izin pemilik', okNoQ: (x: string) => `Tolak ${x}?`, okNoS: 'Catatannya ikut dihapus.', okDone: 'Disetujui.', okRefused: 'Ditolak dan dihapus.', okBy: (w: string) => `oleh ${w}`,
   okAdv: 'Kasbon', okExp: 'Pengeluaran', okPay: 'Bayar petani', okNone: 'Tidak ada yang menunggu.', seeRecord: 'Lihat catatan',
   priceOff: (x: string, off: number) => (off === 0 ? `${x}/kg, sama dengan biasanya` : `${x}/kg, ${Math.abs(off)}% ${off > 0 ? 'di atas' : 'di bawah'} biasanya`),
   okLimitT: 'Batas uang keluar', okLimitL: 'Perlu izin Anda di atas (Rp)', okLimitHint: 'Kasbon, pengeluaran, dan pembayaran ke petani di atas angka ini menunggu izin Anda. Kosongkan kalau tidak perlu.',
@@ -58,14 +59,16 @@ export const watch = {
   photoRule: 'Wajib foto timbangan', photoOn: 'Pembelian tanpa foto ditolak', photoOff: 'Tidak wajib',
 
   // the cash box
-  cashLast: 'Hitungan terakhir', cashNone: 'Belum pernah dihitung.', cashAll: 'Semua hitungan', cashCountL: 'Uang tunai di kas sekarang (Rp)', cashHint: 'Hitung semua uang tunai di kas, lalu ketik jumlahnya. Setelah disimpan, aplikasi menunjukkan apakah cocok.',
+  cashNow: 'Seharusnya ada sekarang', cashLastWas: (x: string, when: string) => `Terakhir dihitung ${x}, ${when}.`, cashLast: 'Hitungan terakhir', cashNone: 'Belum pernah dihitung.', cashAll: 'Semua hitungan', cashCountL: 'Uang tunai di kas sekarang (Rp)', cashHint: 'Hitung semua uang tunai di kas, lalu ketik jumlahnya. Setelah disimpan, aplikasi menunjukkan apakah cocok.',
   cashHow: 'Yang seharusnya ada: hitungan sebelumnya, ditambah uang tunai yang masuk, dikurangi yang keluar. Transfer tidak ikut dihitung.', cashSavedS: 'Hitungan disimpan.', cashFirst: 'hitungan pertama', cashExact: 'pas', cashNear: (x: string) => `selisih ${x}`, cashShortL: (x: string) => `kurang ${x}`, cashOverL: (x: string) => `lebih ${x}`,
   cashShouldL: 'Seharusnya ada', cashCountedL: 'Dihitung', cashDiffL: 'Hasilnya',
   cashParts: { opening: 'Hitungan sebelumnya', sales: 'Dibayar pembeli', repaid: 'Kasbon dibayar', paddy: 'Dibayar ke petani', expenses: 'Pengeluaran', advances: 'Kasbon diberikan' } satisfies Record<CashPart, string>,
 
   // who changed what
-  someone: 'seseorang', logWhoL: 'Siapa', logAll: 'Semua orang', logNone: 'Belum ada perubahan dalam 30 hari.', logHint: 'Catatan baru tidak ada di sini. Siapa yang mencatat bisa dilihat dengan membuka catatannya.', logUnpaid: 'membatalkan lunas',
-  logVerb: { deleted_at: 'menghapus', DELETE: 'menghapus', paid: 'melunasi', approved_at: 'menyetujui', pay_ok_at: 'mengizinkan bayar', closed_at: 'menyelesaikan', done_at: 'mengeluarkan', last_service_on: 'menyervis', other: 'mengubah' },
+  someone: 'seseorang', logWhoL: 'Siapa', logAll: 'Semua orang', logNone: 'Tidak ada perubahan di waktu ini.', logHint: 'Catatan baru tidak ada di sini. Siapa yang mencatat bisa dilihat dengan membuka catatannya.', logFixed: 'memperbaiki', logFrom: (name: string, a: string, b: string) => `${name.toLowerCase()} ${a} menjadi ${b}`,
+  logVerb: { deleted_at: 'menghapus', DELETE: 'menghapus', part: 'mencatat pembayaran', paid: 'melunasi', approved_at: 'menyetujui', pay_ok_at: 'mengizinkan bayar', pay_no_why: 'melarang bayar', closed_at: 'menyelesaikan', done_at: 'mengeluarkan', last_service_on: 'menyervis', other: 'mengubah' },
+  /** The same change taken back. */
+  logBack: { deleted_at: 'mengembalikan', paid: 'membatalkan lunas', approved_at: 'membatalkan persetujuan', pay_ok_at: 'membatalkan izin bayar', pay_no_why: 'mencabut larangan bayar' },
   logThing: { paddy_purchases: 'pembelian gabah', milling_runs: 'hasil giling', sales: 'penjualan', stock_adjustments: 'hitungan stok', gate_visits: 'truk', expenses: 'pengeluaran', advances: 'kasbon', orders: 'pesanan', cash_counts: 'hitungan kas', permits: 'izin', payments: 'pembayaran', tax_settings: 'data pajak', machines: 'mesin', mills: 'pabrik', farmers: 'petani', buyers: 'pembeli', memberships: 'anggota tim', organizations: 'perusahaan' },
   logField: { name: 'nama', role: 'tugas', phone: 'nomor HP', village: 'desa', need_photo: 'wajib foto', approve_over_rp: 'batas uang keluar', milling_cost_per_kg: 'biaya giling', byproduct_per_kg: 'hasil samping', hpp_per_kg: 'HPP', het_per_kg: 'HET', capacity_t_day: 'kapasitas', service_every_days: 'jadwal servis' },
 };

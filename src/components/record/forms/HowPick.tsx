@@ -6,9 +6,9 @@ import { useApp } from '@/lib/store';
 import type { How } from '@/lib/types';
 import { Tabs } from '../../ui/Layout';
 
-export default function HowPick({ label }: { label: string }) {
+export default function HowPick({ label, start = 'cash' }: { label: string; start?: How }) {
   const { t } = useApp();
-  const [how, setHow] = useState<How>('cash');
+  const [how, setHow] = useState<How>(start);
   return (
     <div className="fld">
       <span>{label}</span>

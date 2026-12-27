@@ -24,6 +24,14 @@ export function periodDays(period: PeriodKey, now = Date.now()): { from: string;
   return { from: addDays(today, -(k - 1)), to: today };
 }
 
+/** The first and last day of a month like '2026-06'. */
+export const monthDays = (month: string) => { const from = `${month}-01`; return { from, to: addDays(`${addDays(from, 31).slice(0, 7)}-01`, -1) }; };
+/** This month and the ones before it, newest first: '2026-12', '2026-11' and on. */
+export const monthsBack = (day: string, count: number) => {
+  const [y, m] = day.split('-').map(Number);
+  return Array.from({ length: count }, (_, i) => new Date(Date.UTC(y, m - 1 - i, 1)).toISOString().slice(0, 7));
+};
+
 /** Records of one kind in a period, newest first, with names filled in. kind: 'buys', 'runs' or 'sales'. */
 export function historyRows(data: OrgData, kind: HistoryKind, millIds: Id[], from: string, to: string): HistoryRow[] {
   const farmers = new Map(live(data.farmers).map((f) => [f.id, f.name]));

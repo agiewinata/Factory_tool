@@ -22,7 +22,7 @@ export default function CheckBuy({ flow, s, change }: StepProps) {
         <Line label={t('moistL')} edit={edit.to('moisture')}>{flow.moisture}%</Line>
         <Line label={t('priceL')} edit={edit.to('price')}>{f.rp(price)}</Line>
         <Line label={t('total')} sum>{f.rp(total)}</Line>
-        {left > 0 && <><Line label={t('advTake')}>−{f.rp(take)}</Line><Line label={t('toPay')} sum>{f.rp(total - take)}</Line></>}
+        {take > 0 && <><Line label={t('advTake')}>−{f.rp(take)}</Line><Line label={t('toPay')} sum>{f.rp(total - take)}</Line></>}
       </Review>
       <Extra name="deduction" label={t('deduction')} flow={flow} change={change} />
       {left > 0 && (

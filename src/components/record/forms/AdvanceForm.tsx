@@ -14,7 +14,7 @@ export function AdvanceForm({ id }: FormProps) {
   const { V, data, t } = useApp();
   return (
     <SaveForm name="advance" onSave={giveAdvance}>
-      <NameField name="farmer" label={t('farmer')} people={data.farmers} value={data.farmers.find((x) => x.id === id)?.name} />
+      <NameField name="farmer" label={t('farmer')} people={data.farmers} start={id} />
       <MoneyField name="amount_rp" label={t('amountRp')} required hint={t('advHint')} />
       <HowPick label={t('advHowQ')} />
       <DateField name="given_on" label={t('dateL')} required max={today()} value={today()} />

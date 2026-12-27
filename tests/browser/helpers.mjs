@@ -152,10 +152,24 @@ export async function openPerson(p, list, name) {
   await p.locator('[data-person]', { hasText: name }).first().click();
   await see(p, 'h1', name);
 }
+/** Types a name and picks that person. Someone who is not in the list yet is made new on purpose. Gives back whether they were known. */
+export async function pickWho(where, name) {
+  await where.locator('[data-who-input]').fill(name);
+  const known = where.locator('[data-fw]', { hasText: name }), there = await known.count() > 0;
+  await (there ? known.first() : where.locator('[data-fwnew]')).click();
+  return there;
+}
+/** Pays what stands in the sheet, in cash or by transfer. */
+export async function payNow(p, how) {
+  await sheet(p).locator(`[data-how=${how}]`).click();
+  await sheet(p).locator('[data-paynow]').click();
+}
 /** Fills a form on a page and sends it. */
 export async function submit(p, name, values) {
   const form = p.locator(`form[data-form=${name}]`).first();
   for (const [field, value] of Object.entries(values)) {
+    const who = form.locator(`[data-namefield=${field}]`);
+    if (await who.count()) { await pickWho(who, value); continue; }
     const box = form.locator(`[name=${field}]`);
     if (await box.evaluate((e) => e.tagName === 'SELECT')) await box.selectOption(value); else await box.fill(value);
   }
@@ -175,11 +189,9 @@ export async function downloadExcel(p, button, saveAs) {
 /** The words inside a WhatsApp link. */
 export const waText = async (link) => decodeURIComponent((await link.getAttribute('href')).split('text=')[1]);
 /** Buys paddy up to the last step, where the price and the total are shown. */
-export async function buyUntilCheck(p, { farmer, known = false, kg, moisture, price }) {
+export async function buyUntilCheck(p, { farmer, kg, moisture, price }) {
   await add(p, 'buy');
-  await sheet(p).locator('[data-who-input]').pressSequentially(farmer);
-  if (known) await sheet(p).locator('[data-fw]').first().click(); // a tap on a name goes on by itself
-  else await next(p);
+  if (!await pickWho(sheet(p), farmer)) await next(p); // a tap on a known name goes on by itself
   await keys(p, kg);
   await next(p);
   await keys(p, moisture);

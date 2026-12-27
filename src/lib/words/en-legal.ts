@@ -26,7 +26,7 @@ export const legal: typeof id = {
   regimeL: 'How income tax is paid', regimes: { final05: 'Final tax, 0.5% of sales', normal: 'Normal rates (with bookkeeping)' },
   regL: 'Date registered for tax', priorL: (y: number) => `${y} sales before using the app (Rp)`, priorHint: 'So the Rp500 million and Rp4.8 billion limits are counted right.',
   permitAdd: 'Add a permit', permitNone: 'No permits recorded yet.', permitSuggest: 'Usually needed, not recorded yet', permitRenew: 'Renew',
-  permitName: 'Permit name', permitNo: 'Permit number (optional)', permitFrom: 'Issued on (optional)', permitUntil: 'Valid until (leave empty if it does not end)', permitKind: 'Kind of permit', allBiz: 'The whole business',
+  permitName: 'Permit name', permitNo: 'Permit number', permitFrom: 'Issued on', permitUntil: 'Valid until', permitUntilS: 'Leave it empty only if the permit never ends.', permitUntilNew: 'Valid until (the new date)', permitNeedsEnd: 'Fill in first until when the new permit is valid.', permitFirst: 'Ends first', permitKind: 'Kind of permit', allBiz: 'The whole business',
   permitSaved: 'Permit saved.', permitRenewed: 'Permit renewed. The old one is hidden.', permitDates: 'The end date cannot be before the issue date.',
   permitGone: (k: number) => `Ended ${-k} ${-k === 1 ? 'day' : 'days'} ago`, permitSoon: (k: number) => (k === 0 ? 'Ends today' : `Ends in ${k} ${k === 1 ? 'day' : 'days'}`), permitOk: (d: string) => `Valid until ${d}`, permitForever: 'Does not end',
   permitAdvice: 'This list is a general guide for rice mills. What is really needed can differ by region and size: check oss.go.id or the local DPMPTSP office.',

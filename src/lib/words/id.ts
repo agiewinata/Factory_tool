@@ -20,7 +20,7 @@ export const id = {
     orders: ['Pesanan', 'Pesanan pembeli yang harus dikirim'],
     permits: ['Izin usaha', 'Izin dan tanggal habisnya'], tax: ['Pajak', 'Pajak bulan ini dan cara hitungnya'],
     settings: ['Pengaturan', 'Bahasa, ukuran huruf, tim, dan pabrik'],
-    mills: ['Pabrik', 'Nama, kapasitas, biaya giling, harga, dan lokasi'], rules: ['Aturan pemilik', 'Batas uang keluar dan wajib foto timbangan'],
+    mills: ['Data pabrik', 'Nama, kapasitas, biaya giling, harga, dan lokasi'], rules: ['Aturan pemilik', 'Batas uang keluar dan wajib foto timbangan'],
     team: ['Tim', 'Siapa yang boleh memakai aplikasi ini'], backup: ['Cadangan data', 'Unduh semua catatan dalam satu file Excel'],
     people: ['Data pribadi', 'Hapus nomor HP dan desa jika orangnya meminta'], 'two-step': ['Login 2 langkah', 'Kode dari HP Anda, selain kata sandi'],
   } satisfies Record<PageName, [string, string]>,
@@ -35,11 +35,11 @@ export const id = {
 
   // today
   run: 'sudah giling', alert: 'perlu dicek', pause: 'belum giling',
-  profitToday: 'Untung hari ini', riceToday: 'Beras hari ini', paddyToday: 'Gabah masuk hari ini', noMillYet: 'Belum ada giling', noData: 'Belum cukup data',
+  profitToday: 'Perkiraan untung hari ini', profitWhy: (kg: string) => `Dari ${kg} beras yang digiling hari ini, dengan harga rata-rata 30 hari.`, riceToday: 'Beras hari ini', paddyToday: 'Gabah masuk hari ini', noMillYet: 'Belum ada giling', noData: 'Belum cukup data',
   todayFlow: (paddy: string, rice: string) => `Gabah masuk ${paddy}, beras keluar ${rice}`,
   owedT: 'Belum dibayar', toFarmers: 'Ke petani', fromBuyers: 'Dari pembeli', nRec: (k: number) => `${k} nota`,
   todayRecords: 'Catatan hari ini', allRecords: 'Semua catatan', tlNone: 'Belum ada catatan hari ini.',
-  gateT: 'Truk antre', gateN: (k: number) => `${k} truk antre`, gateNone: 'Tidak ada truk yang menunggu.', weighBtn: 'Timbang', truckLeft: 'Truk sudah pergi',
+  gateT: 'Truk antre', gateN: (k: number) => `${k} truk antre`, gateNone: 'Tidak ada truk yang menunggu.', weighBtn: 'Timbang', truckLeft: 'Truk sudah pergi', truckLeftQ: (plate: string) => `${plate} sudah pergi?`, truckLeftYes: 'Ya, sudah pergi', truckGone: 'Truk keluar dari antrean.',
   weather: 'Cuaca jemur', wxNoLoc: 'Isi lokasi pabrik supaya cuaca untuk menjemur gabah muncul di sini.', wxSetLoc: 'Isi lokasi', wxErr: 'Cuaca tidak bisa dimuat sekarang.',
   wxDryUntil: (h: string) => `Jemur sampai jam ${h}.00`, wxWetNow: 'Hujan mungkin turun, pakai pengering', wxAllDry: 'Kering 12 jam ke depan',
   wxMore: 'lihat kemungkinan hujan tiap jam', wxSource: 'Kemungkinan hujan tiap jam, dari Open-Meteo.',
@@ -57,7 +57,8 @@ export const id = {
   unknownKg: (kg: string) => `${kg} beras belum ikut dihitung, karena harga beli atau harga jualnya belum ada.`,
   perMill: 'Tiap pabrik', costKg: (x: string) => `modal ${x}/kg`, monthBefore: 'Bulan sebelumnya', monthAfter: 'Bulan berikutnya', calHint: 'Untung tiap hari, dalam juta rupiah. Merah berarti rugi.',
   costReal: (x: string) => `Biaya giling ${x} per kg beras, dari pengeluaran yang dicatat 30 hari terakhir.`,
-  costTyped: (x: string, days: number) => `Biaya giling ${x} per kg beras, dari Pengaturan. Kalau pengeluaran sudah dicatat 28 hari, biaya yang sebenarnya dipakai (sekarang ${days} hari).`,
+  costUsed: (x: string) => `Biaya giling yang dipakai di waktu ini rata-rata ${x} per kg beras.`,
+  costTyped: (x: string) => `Biaya giling ${x} per kg beras, dari Pengaturan.`, costSoon: (days: number) => `Kalau pengeluaran sudah dicatat 28 hari, biaya yang sebenarnya dipakai (sekarang ${days} hari).`,
 
   // one mill
   capOf: (t: string) => `kapasitas ${t} ton beras per hari`, ofCap: (t: string) => `dari ${t} ton`,
@@ -70,18 +71,19 @@ export const id = {
   serviced: 'Sudah diservis', servicedOk: 'Dicatat: diservis hari ini.',
 
   // what to pay for paddy
-  maxPrice: 'Harga gabah paling mahal', maxPriceS: 'per kg. Di atas ini Anda rugi.', withPrice: (x: string) => `Kalau beli ${x}/kg`, profitPerKg: 'untung per kg beras', lossPerKg: 'rugi per kg beras',
+  maxPrice: 'Harga gabah paling mahal', maxPriceS: 'per kg. Di atas ini Anda rugi.', maxPriceEg: 'Dengan angka di bawah, paling mahal', maxPriceEgS: 'per kg. Ini contoh, belum angka pabrik Anda.', withPrice: (x: string) => `Kalau beli ${x}/kg`, profitPerKg: 'untung per kg beras', lossPerKg: 'rugi per kg beras',
   monthFull: 'Sebulan giling penuh', changeNumbers: 'Coba angka lain',
   advice: {
     buy: (x: string) => `Aman membeli, selama harganya di bawah ${x}.`, even: (x: string) => `Pas-pasan. Usahakan membeli di bawah ${x}.`, wait: (x: string) => `Lebih baik tunggu harga turun ke ${x}, atau naikkan harga jual.`,
   },
-  calcExample: 'Pabrik ini belum punya cukup catatan, jadi angka di bawah hanya contoh. Geser dulu ke angka Anda sendiri.',
+  calcExample: 'Pabrik ini belum punya cukup catatan, jadi semua angka di sini hanya contoh. Ganti dulu dengan angka Anda sendiri.',
   sliderT: { paddy: 'Harga gabah per kg', yield: 'Rendemen', sell: 'Harga jual beras per kg', proc: 'Biaya giling per kg beras', byp: 'Hasil samping per kg beras' },
   sliderS: (hpp: string, het: string) => ({ paddy: `Harga pemerintah (HPP) ${hpp}`, yield: 'Kg beras dari 100 kg gabah', sell: `Batas harga eceran (HET) ${het}`, proc: 'Listrik, solar, upah, karung', byp: 'Dari dedak, sekam, dan menir' }),
   price30: 'Harga gabah 30 hari', priceLast: (x: string, d: string) => `Terakhir ${x} per kg, ${d}.`, price30Note: (hpp: string) => `Rata-rata yang Anda bayar tiap hari. HPP adalah harga pemerintah, ${hpp}.`, impas: 'batas rugi',
 
   // stock
   countStock: 'Hitung stok', stockHow: 'Stok naik saat gabah dibeli dan beras digiling, dan turun saat dijual. Hitung isi gudang sesekali supaya tetap cocok.',
+  paddyDay: 'Kurang dari satu hari giling penuh.', paddyLasts: (days: string) => `Cukup untuk sekitar ${days} hari giling penuh.`, riceValue: (x: string) => `Nilainya sekitar ${x} dengan harga jual sekarang.`,
   stockCounts: 'Hitungan sebelumnya', stockCountsNone: 'Belum pernah dihitung ulang.', stockCountS: 'Timbang atau hitung isi gudang, lalu ketik yang benar-benar ada.', stockThere: 'Yang ada sekarang (kg)',
   stockKnown: (kg: string) => `Menurut catatan ${kg}`, stockMinus: 'Menurut catatan kurang dari nol, jadi hitungan ini penting', stockDiff: (kg: string) => `Selisih dengan catatan ${kg}`, stockSame: 'Cocok dengan catatan. Tidak ada yang diubah.', stockSaved: 'Stok disamakan dengan hitungan Anda.',
 
@@ -89,17 +91,18 @@ export const id = {
   exp30L: '30 hari terakhir', perRice: (x: string) => `${x} per kg beras`, expList: 'Yang dicatat', expNone: 'Belum ada pengeluaran.', expKind: 'Untuk apa', amountRp: 'Jumlah (Rp)', amountL: 'Jumlah',
   expKinds: { diesel: 'Solar', electricity: 'Listrik', wages: 'Upah', repair: 'Perbaikan', transport: 'Angkut', other: 'Lainnya' } satisfies Record<ExpenseKind, string>,
   advTotal: 'Sisa kasbon semua petani', advN: (k: number) => `${k} petani`, advLast: (d: string) => `terakhir pinjam ${d}`, advNone: 'Tidak ada petani yang masih punya kasbon.', advHist: 'Dipinjam dan dibayar',
-  advHow: 'Kasbon dipotong dari pembelian gabah berikutnya. Jumlah potongannya bisa diubah saat menimbang.', advKept: (x: string) => `Ditambah ${x} yang dipotong dari pembelian gabah 90 hari terakhir.`,
+  advHow: 'Kasbon dipotong dari pembelian gabah berikutnya. Jumlah potongannya bisa diubah saat menimbang.', advKept: 'Dipotong dari gabah',
   advRepaid: 'bayar kasbon', advGiven: 'kasbon', advRepaidL: 'Dibayar kembali', advGivenL: 'Dipinjam', advLeftL: 'Sisa kasbon', advTake: 'Potong kasbon', toPay: 'Untuk petani', kasbonOf: (x: string) => `kasbon ${x}`,
   toDeliver: 'Belum dikirim', ordersN: (k: number, late: number) => `${k} pesanan${late ? `, ${late} terlambat` : ''}`, ordNone: 'Tidak ada pesanan yang harus dikirim.', ordDone: 'Sudah selesai', ordIsDone: 'selesai', noDue: 'tanpa tanggal',
-  dueL: (d: string, k: number) => (k < 0 ? `terlambat ${-k} hari` : k === 0 ? 'hari ini' : k === 1 ? 'besok' : `${d}, ${k} hari lagi`),
+  dueL: (d: string, k: number) => `${d}, ${k < 0 ? `terlambat ${-k} hari` : k === 0 ? 'hari ini' : k === 1 ? 'besok' : `${k} hari lagi`}`,
   stillOpen: 'Belum dibayar', allPaid: 'Semua sudah lunas.', oldest: (k: number) => (k === 0 ? 'hari ini' : `paling lama ${k} hari`),
   paidL: 'Lunas', paidTransfer: 'Lunas, transfer', unpaidL: 'Belum dibayar', leftOf: (x: string) => `Sisa ${x}`, byTransfer: 'transfer', hows: { cash: 'Tunai', transfer: 'Transfer' },
   toFarmerL: 'Belum dibayar ke petani ini', fromBuyerL: 'Belum dibayar pembeli ini', nothingOpen: 'Tidak ada', hisYield: 'Rendemen gabahnya', usualHere: (x: string) => `biasanya di pabrik ini ${x}`, yieldOf: (x: string) => `rendemen ${x}`,
   hisPaddy: 'Gabah yang dibeli', hisBuys: 'Yang dibeli', farmersNone: 'Belum ada petani. Petani tercatat sendiri saat Anda membeli gabahnya.', buyersNone: 'Belum ada pembeli. Pembeli tercatat sendiri saat Anda mencatat penjualan.',
-  personGone: 'Orang ini tidak ditemukan.', phoneAdd: 'Tambah nomor HP', phoneEdit: 'Ubah nomor HP', repayBtn: 'Terima bayar kasbon',
+  noPage: 'Halaman tidak ada', noPageS: 'Alamatnya mungkin salah ketik, atau halamannya sudah dipindah.', personGone: 'Orang ini tidak ditemukan.', phoneAdd: 'Tambah nomor HP', phoneEdit: 'Ubah nomor HP', repayBtn: 'Terima bayar kasbon',
 
   // history
+  monthL: 'Bulan yang lebih lama', monthNone: 'Pilih bulan',
   histKinds: { buys: 'Pembelian', runs: 'Giling', sales: 'Penjualan' }, findRecord: 'Cari nama atau angka', findNone: (x: string) => `Tidak ada yang cocok dengan “${x}”.`, hNone: 'Tidak ada catatan di waktu ini.', recordsL: 'Jumlah catatan', download: 'Unduh Excel',
   xBuys: ['Tanggal', 'Jam', 'Pabrik', 'Petani', 'Berat kotor (kg)', 'Potongan (kg)', 'Berat bersih (kg)', 'Kadar air (%)', 'Harga (Rp/kg)', 'Total (Rp)', 'Status', 'Cara bayar', 'Sudah dibayar (Rp)', 'No'],
   xRuns: ['Tanggal', 'Jam', 'Pabrik', 'Petani', 'Gabah (kg)', 'Beras (kg)', 'Rendemen (%)', 'Menir (kg)', 'Dedak (kg)', 'Sekam (kg)', 'Beras kepala (%)', 'No'],

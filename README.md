@@ -10,9 +10,9 @@ Under 1000 pixels wide it shows the phone design. Wider than that it shows the c
 - **Stock and profit:** stock is added up from the records. You also see profit per kg, break-even, charts, the best farmers, machine service and drying weather.
 - **Money:** who still has to be paid, paying in cash or by transfer, all at once or in parts, expenses, farmer advances (kasbon) that come off the next purchase by themselves, and orders from buyers.
 - **Receipts and reports:** a receipt or the day's report by WhatsApp, a receipt on a small Bluetooth printer, and Excel files.
-- **Keeping it honest:** photos of the scale, the owner's yes above a limit, a daily cash count, warning signs, and a list of who changed what.
+- **Keeping it honest:** photos of the scale, the owner's yes or no above a limit, a daily cash count, warning signs, and a list of who changed what.
 - **Permits and tax:** a warning before a permit ends, and help with the 0.5% income tax.
-- **Mistakes:** every record opens with a tap and can be put right or deleted. A number that looks odd is asked about before it is saved.
+- **Mistakes:** every record opens with a tap and can be put right or deleted. For five minutes a delete, a payment or the owner's yes can be taken back. A number that looks odd is asked about before it is saved.
 - **Teams:** more than one mill, and six roles: owner, manager, gate clerk, operator, accountant, view only.
 - **No signal:** new records wait on the phone and are sent later. Every page opens with no signal once the app has been opened before.
 
@@ -29,21 +29,21 @@ Each page is its own file: `src/app/expenses/page.tsx` is the page `/expenses`.
 | Peringatan (alerts) | `/alerts` | What needs a look, most urgent first, each with the button for what to do |
 | Lainnya (more) | `/menu` | The phone's way to all other pages |
 | Pabrik (mill) | `/mill?id=...` | One mill: today, money per kg, stock, machines, quality |
-| Catatan (records) | `/history` | Find any purchase, milling result or sale of up to 90 days, with an Excel download |
+| Catatan (records) | `/history` | Find any purchase, milling result or sale of up to three years back, with an Excel download |
 | Stok gudang (stock) | `/stock` | What is in the warehouse, and counting it again |
 | Siapa mengubah (changes) | `/changes` | Who deleted, paid or changed what |
 | Bayar & tagih (payments) | `/payments` | Who still has to be paid, and who still has to pay |
 | Pengeluaran (expenses) | `/expenses` | Diesel, electricity, wages, repairs, transport |
 | Uang kas (cash) | `/cash` | Count the cash and compare it with the records |
 | Kasbon petani (advances) | `/advances` | Money lent to farmers |
-| Hitung harga beli (highest price) | `/margin` | The most you can pay for paddy without a loss |
+| Hitung harga beli (buying price) | `/margin` | The most you can pay for paddy without a loss |
 | Persetujuan (approvals) | `/approvals` | What waits for the owner's yes |
 | Petani, Pembeli (farmers, buyers) | `/farmers`, `/buyers` | Everyone, and with a tap one person: money, advances, records, phone number |
 | Pesanan (orders) | `/orders` | What buyers ordered, and what is left to deliver |
 | Izin usaha (permits) | `/permits` | Permits and when they end |
 | Pajak (tax) | `/tax` | This month's tax and how it is worked out |
 | Pengaturan (settings) | `/settings` | Company, language, size of the letters, help, signing out |
-| Pabrik (mills) | `/settings/mills` | Size, costs, prices and place of each mill |
+| Data pabrik (mill details) | `/settings/mills` | Size, costs, prices and place of each mill |
 | Aturan pemilik (rules) | `/settings/rules` | The limit for the owner's yes, and the scale photo |
 | Tim (team) | `/settings/team` | Who may use the app, and their role |
 | Cadangan data (backup) | `/settings/backup` | Every record in one Excel file |
@@ -61,6 +61,7 @@ The pages ask our own API. The API asks the database as the person who is signed
 | `/api/auth/...` | Sign up, confirm the email, sign in and out, new password, 2-step login |
 | `GET /api/me` | Who is signed in, their companies and their roles |
 | `GET /api/sync?org=` | Everything a company needs on screen. After the first time, only what changed |
+| `GET /api/history?org=&list=&month=` | One month of longer ago |
 | `GET /api/backup?org=` | Every record, deleted ones too. Only for the owner |
 | `POST`, `PATCH /api/company` | Start a company, change its name, or set the limit for the owner's yes |
 | `POST`, `PATCH` on `/api/gate`, `purchases`, `milling`, `sales`, `stock` | Add a daily record, mark it paid or done, or delete it |

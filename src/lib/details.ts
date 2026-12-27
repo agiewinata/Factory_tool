@@ -1,8 +1,8 @@
 // Everything about one record, line by line, for when it is opened (components/record/OpenRecord.tsx) and what may be done with it.
 import * as M from './model';
 import { cashState, orderState, payState, type AnyRecord, type Tone } from './lines';
-import type { App, OpenTable } from './store';
-import type { Advance, CashCount, CashPart, Expense, MillingRun, Purchase, Sale, StockAdjustment } from './types';
+import type { App, OpenTable, SheetContent } from './store';
+import type { Advance, CashCount, CashPart, Expense, Id, MillingRun, Purchase, Sale, StockAdjustment } from './types';
 
 /** `sum`: a total, in bigger letters. */
 export interface Detail { label: string; value: string; tone?: Tone; sum?: boolean }
@@ -30,6 +30,7 @@ const DETAILS: { [K in OpenTable]: (app: App, r: any) => Maybe[] } = {
       kept > 0 && { label: t('advTake'), value: '−' + f.rp(kept) },
       kept > 0 && { label: t('toPay'), value: f.rp(M.dueOf(r)), sum: true },
       state(app, r),
+      !r.paid && r.pay_no_why && { label: t('payNoWhy'), value: r.pay_no_why, tone: 'neg' },
     ];
   },
   milling_runs: (app, r: MillingRun) => {
@@ -63,9 +64,9 @@ const DETAILS: { [K in OpenTable]: (app: App, r: any) => Maybe[] } = {
     { label: r.kind === 'repay' ? app.t('advRepaidL') : app.t('advGivenL'), value: app.f.rp(Number(r.amount_rp)), sum: true }, how(app, r), waits(app, r), noted(app, r),
   ],
   orders: (app, r: M.OrderRow) => {
-    const { data, t, f } = app, due = orderState(app, r);
+    const { data, t, f } = app, due = orderState(app, r), buyer = data.buyers.find((b) => b.id === r.buyer_id);
     return [
-      { label: t('buyer'), value: data.buyers.find((b) => b.id === r.buyer_id)?.name || '–' },
+      !!buyer && { label: t('buyer'), value: buyer.name },
       { label: t('itemL'), value: t('items')[r.item] },
       { label: t('orderedL'), value: f.kilos(Number(r.kg)) },
       { label: t('deliveredL'), value: f.kilos(r.deliveredKg) },
@@ -76,9 +77,9 @@ const DETAILS: { [K in OpenTable]: (app: App, r: any) => Maybe[] } = {
     ];
   },
   cash_counts: (app, r: CashCount) => {
-    const { t, f } = app, [text, tone] = cashState(app, r), parts = Object.entries(t('cashParts')) as [CashPart, string][];
+    const { t, f } = app, [text, tone] = cashState(app, r);
     return [
-      ...(r.parts ? parts.map(([k, label]) => ({ label, value: SIGN[k] + f.rp(Number(r.parts?.[k] || 0)) })) : []),
+      ...(r.parts ? cashPartRows(app, r.parts) : []),
       r.expected_rp != null && { label: t('cashShouldL'), value: f.rp(Number(r.expected_rp)), sum: true },
       { label: t('cashCountedL'), value: f.rp(Number(r.counted_rp)), sum: true },
       { label: t('cashDiffL'), value: text, tone },
@@ -92,6 +93,7 @@ const DETAILS: { [K in OpenTable]: (app: App, r: any) => Maybe[] } = {
 };
 /** What was added to and taken from the cash box since the count before. */
 const SIGN: Record<CashPart, string> = { opening: '', sales: '+', repaid: '+', paddy: '−', expenses: '−', advances: '−' };
+export const cashPartRows = ({ t, f }: App, parts: Partial<Record<CashPart, number>>) => (Object.keys(SIGN) as CashPart[]).map((key) => ({ key, label: t('cashParts')[key], value: SIGN[key] + f.rp(Number(parts[key] || 0)) }));
 
 /** The lines of a record, ending with where, when and by whom it was written down. */
 export function detailsOf(app: App, table: OpenTable, r: AnyRecord & { created_by?: string | null }): Detail[] {
@@ -107,17 +109,20 @@ export function detailsOf(app: App, table: OpenTable, r: AnyRecord & { created_b
 const HIDE: Record<OpenTable, M.Can> = {
   paddy_purchases: 'hide', milling_runs: 'hide', sales: 'hide', expenses: 'hide', advances: 'advancesAdd', orders: 'ordersAdd', cash_counts: 'settings', stock_adjustments: 'adjust',
 };
-const FIXABLE = { paddy_purchases: 'buy', milling_runs: 'mill', sales: 'sell' } as const;
+/** What opens to write a record down again: the steps it was recorded with, or its form. */
+const FIX: Partial<Record<OpenTable, (id: Id) => SheetContent>> = {
+  paddy_purchases: (id) => ({ kind: 'flow', flow: 'buy', fix: { table: 'paddy_purchases', id } }), milling_runs: (id) => ({ kind: 'flow', flow: 'mill', fix: { table: 'milling_runs', id } }),
+  sales: (id) => ({ kind: 'flow', flow: 'sell', fix: { table: 'sales', id } }), expenses: (id) => ({ kind: 'form', form: 'expense', id }),
+};
 /** What this person may do with a record. Nothing while it still waits on this phone, or once part of it is paid. */
-export function mayDo({ V, data }: App, table: OpenTable, r: AnyRecord & { paid?: boolean }) {
-  const mill = r.mill_id ?? null, there = !r._pending;
-  const settled = !!r.paid || M.partsOf(data).has(r.id), change = there && !settled;
+export function mayDo({ V, data, t }: App, table: OpenTable, r: AnyRecord & { paid?: boolean }) {
+  const mill = r.mill_id ?? null, there = !r._pending && !r._old;
+  const parts = M.partsOf(data).has(r.id), change = there && !r.paid && !parts;
   const boss = mill ? V.canAt(mill, HIDE[table]) : V.canSee(HIDE[table]);
   return {
     hide: change && boss,
-    /** The step-by-step form to write it down again with, when it has one. */
-    fix: change && boss && table in FIXABLE ? FIXABLE[table as keyof typeof FIXABLE] : null,
-    /** Someone who may not change it is told who can. */
-    ask: there && !boss && table in FIXABLE,
+    fix: change && boss ? FIX[table]?.(r.id) ?? null : null,
+    /** Why it cannot be changed now, and what to do about it. */
+    why: !there || change && boss || !FIX[table] ? '' : !boss ? t('wrongAsk') : t(r.paid ? 'paidLocked' : 'partLocked'),
   };
 }

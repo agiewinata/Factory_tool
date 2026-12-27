@@ -32,7 +32,7 @@ export const account = {
   placeL: 'Lokasi, untuk cuaca jemur', placeKnown: 'Sudah diisi.', placeNone: 'Belum diisi.', placeHere: 'Pakai lokasi HP ini', placeTyped: 'Ketik sendiri', placeNo: 'Lokasi HP tidak bisa dibaca. Izinkan lokasi di browser, atau ketik sendiri.', lat: 'Lintang (latitude)', lon: 'Bujur (longitude)',
   role: 'Tugas', invite: 'Tambah orang', you: 'Anda', nameL: 'Nama', nameHint: 'Supaya terlihat siapa yang mencatat.', inviteHint: 'Dipakai orang ini untuk masuk.', inviteWa: 'Kirim undangan WhatsApp',
   inviteText: (x: { name: string; company: string; email: string; link: string }) => `Halo${x.name ? ' ' + x.name : ''}, Anda diajak memakai Giling untuk ${x.company}.\n\n1. Buka ${x.link}\n2. Tekan "Buat akun", pakai email ${x.email}\n3. Klik tautan di email Anda, lalu masuk.`,
-  remove: 'Keluarkan', removeBtn: 'Keluarkan dari tim', removeQ: (x: string) => `Keluarkan ${x} dari tim?`, removeS: 'Orang ini tidak bisa lagi membuka perusahaan ini. Catatannya tetap ada.', removed: 'Dikeluarkan dari tim.',
+  millWhat: 'Hari ini, stok, mesin, dan mutu beras', remove: 'Keluarkan', removeBtn: 'Keluarkan dari tim', removeQ: (x: string) => `Keluarkan ${x} dari tim?`, removeS: 'Orang ini tidak bisa lagi membuka perusahaan ini. Catatannya tetap ada.', removed: 'Dikeluarkan dari tim.',
   roles: { owner: 'Pemilik', manager: 'Manajer', clerk: 'Petugas gerbang', operator: 'Operator giling', accountant: 'Akuntan', viewer: 'Hanya melihat' } satisfies Record<Role, string>,
   roleCan: {
     owner: 'Melihat dan mengubah semuanya.', manager: 'Mencatat, membayar, dan memperbaiki catatan. Tidak bisa mengatur tim.', clerk: 'Mencatat truk dan pembelian gabah. Tidak melihat untung.',

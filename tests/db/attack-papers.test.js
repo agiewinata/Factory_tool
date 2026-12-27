@@ -129,7 +129,8 @@ test('permits: only owner and manager add or hide them, never edited, never anot
   // hiding: viewer, accountant and rival cannot; manager can; a hidden one stays hidden; never deleted
   for (const c of [viewer, accountant, clerk, rival]) denied(await c.from('permits').update({ deleted_at: now() }).eq('id', b.id).select(), 'permit hidden by someone who may not');
   ok(await manager.from('permits').update({ deleted_at: now() }).eq('id', b.id).select().single());
-  refused(await owner.from('permits').update({ deleted_at: null }).eq('id', b.id).select(), 'hidden permit brought back');
+  const long = ok(await admin.from('permits').insert({ org_id: org, kind: 'other', name: 'Lama sekali', deleted_at: new Date(Date.now() - 6 * 60000).toISOString() }).select().single());
+  refused(await owner.from('permits').update({ deleted_at: null }).eq('id', long.id).select(), 'hidden permit brought back');
   denied(await owner.from('permits').delete().eq('id', a.id).select(), 'permit deleted for good');
   assert.equal(ok(await admin.from('permits').select('id').eq('id', a.id)).length, 1);
 });

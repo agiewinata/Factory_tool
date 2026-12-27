@@ -2,7 +2,7 @@
 // What it shows when it is opened is in details.ts. A new kind of record is one more function here and there.
 import * as M from './model';
 import type { App, OpenTable } from './store';
-import type { Advance, CashCount, Expense, GateVisit, Id, MillingRun, OrgData, Payment, Purchase, Sale, StockAdjustment } from './types';
+import type { Advance, CashCount, Expense, GateVisit, Id, MillingRun, OrgData, Purchase, Sale, StockAdjustment } from './types';
 
 export type Tone = '' | 'pos' | 'neg' | 'wrn';
 /** Green for a profit, red for a loss, black for nothing. */
@@ -10,7 +10,7 @@ export const toneOf = (profit: number | null | undefined): Tone => (!profit ? ''
 /** A piece of the second line, with a colour when it says something is good, wrong or needs a look. */
 export type Part = string | false | null | undefined | { text: string; tone: Tone };
 export interface Line { title: string; amount?: string; tone?: Tone; parts: Part[] }
-export type AnyRecord = { id: Id; mill_id?: Id | null; created_at: string; _pending?: boolean };
+export type AnyRecord = { id: Id; mill_id?: Id | null; created_at: string; _pending?: boolean; _old?: boolean };
 export type LineTable = OpenTable | 'gate_visits';
 
 const LISTS: Record<OpenTable, (keyof OrgData)[]> = {
@@ -26,9 +26,13 @@ export function findRecord(data: OrgData, table: OpenTable, id: Id): AnyRecord |
 
 /** Paid, paid in part or not paid yet. '' for people who do not see payments. */
 export function payState({ V, data, t, f }: App, r: Purchase | Sale): Part {
-  if (r.paid) return { text: r.paid_how === 'transfer' ? t('paidTransfer') : t('paidL'), tone: 'pos' };
+  if (r.paid) return { text: M.paymentsOf(data, r).every((p) => p.how === 'transfer') ? t('paidTransfer') : t('paidL'), tone: 'pos' };
+  if ('farmer_id' in r) {
+    if (r.pay_no_why) return { text: t('payNo'), tone: 'neg' };
+    if (!V.owner && M.needsPayOk(r, V.limit)) return { text: t('okWaitOwner'), tone: 'wrn' };
+  } else if (!V.money) return '';
   const got = M.partsOf(data).get(r.id)?.total ?? 0;
-  return V.money && (got ? { text: t('leftOf')(f.rp(M.dueOf(r) - got)), tone: 'wrn' } : { text: t('unpaidL'), tone: 'wrn' });
+  return { text: got ? t('leftOf')(f.rp(M.dueOf(r) - got)) : t('unpaidL'), tone: 'wrn' };
 }
 const buyerName = ({ data }: App, id: Id) => data.buyers?.find((b) => b.id === id)?.name || '–';
 const itemName = ({ t }: App, item: Sale['item']) => t('items')[item || 'rice'].toLowerCase();
@@ -56,7 +60,11 @@ const LINES: { [K in LineTable]: (app: App, r: any) => Line } = {
     title: app.V.farmerName(r.farmer_id), amount: (r.kind === 'repay' ? '−' : '') + app.f.rp(Number(r.amount_rp)), tone: r.kind === 'repay' ? 'pos' : '',
     parts: [r.kind === 'repay' ? app.t('advRepaid') : app.t('advGiven'), byTransfer(app, r.how), r.note, M.waiting(r) && { text: app.t('okWaitOwner'), tone: 'wrn' }],
   }),
-  orders: (app, r: M.OrderRow) => ({ title: buyerName(app, r.buyer_id), amount: `${app.f.fmt(r.leftKg)} kg`, parts: [itemName(app, r.item), orderState(app, r)] }),
+  // Someone who may not see the buyers reads what has to go.
+  orders: (app, r: M.OrderRow) => {
+    const buyer = app.data.buyers?.find((b) => b.id === r.buyer_id)?.name;
+    return { title: buyer ?? app.t('items')[r.item], amount: `${app.f.fmt(r.done ? r.kg : r.leftKg)} kg`, parts: [orderState(app, r), buyer && itemName(app, r.item)] };
+  },
   cash_counts: (app, r: CashCount & { diff?: number | null }) => {
     const [text, tone] = cashState(app, r);
     return { title: app.f.rp(Number(r.counted_rp)), amount: text, tone, parts: [app.V.who(r.created_by), r.note] };
@@ -89,5 +97,5 @@ export function shortName(app: App, table: LineTable, r: AnyRecord): string {
   const { title, amount } = lineOf(app, table, r);
   return amount && table !== 'cash_counts' ? `${title}, ${amount}` : title;
 }
-/** One payment in words: "Rp2.000.000, 24 Des 14.05, transfer". */
-export const partLine = ({ t, f }: App, p: Payment) => `${f.when(p.created_at)}, ${p.how === 'transfer' ? t('hows').transfer : t('hows').cash}`.toLowerCase();
+/** When and how something was paid: "24 Des 14.05, transfer". */
+export const paidLine = ({ t, f }: App, p: M.Paid) => `${f.when(p.at)}, ${t('hows')[p.how].toLowerCase()}`;

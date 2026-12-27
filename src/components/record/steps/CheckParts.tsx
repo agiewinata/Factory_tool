@@ -2,7 +2,7 @@
 
 // The pieces the last step is made of: lines with a way to change them, small boxes, and "already paid?".
 import type { ReactNode } from 'react';
-import { stepOf, type ExtraKey, type NumberKey, type StepProps } from '@/lib/flow';
+import { stepOf, type ExtraKey, type Flow, type NumberKey, type StepProps } from '@/lib/flow';
 import { mayPayNow } from '@/lib/flow-check';
 import type { Tone } from '@/lib/lines';
 import { useApp } from '@/lib/store';
@@ -21,9 +21,11 @@ export function Line({ label, tone = '', sum, edit, children }: LineProps) {
     </div>
   );
 }
+/** Opens one step to change only that; after it comes the check again. */
+export const changeOnly = (step: number): Partial<Flow> => ({ step, hop: true });
 /** Goes to the step of a number ('kg', 'price'), or to who it is. */
 export const editors = ({ flow, change }: Pick<StepProps, 'flow' | 'change'>) => ({
-  who: () => change({ step: 1 }), to: (key: NumberKey) => () => change({ step: stepOf(flow.kind, key) }),
+  who: () => change(changeOnly(1)), to: (key: NumberKey) => () => change(changeOnly(stepOf(flow.kind, key))),
 });
 
 /** A number box that may stay empty. A comma becomes a point. */

@@ -12,7 +12,7 @@ export default async function onAComputer() {
     await see(w, '#wm', /Perlu dicek/);
     await settle(w);
     const words = await text(w, '#wm');
-    for (const part of [/Untung hari ini/, /2 truk antre/, /Belum dibayar/, /Catatan hari ini/]) assert.match(words, part);
+    for (const part of [/untung hari ini/, /2 truk antre/, /Belum dibayar/, /Catatan hari ini/]) assert.match(words, part);
     await shot(w, '40-web-home');
   });
   await step('computer: the profit of this month, day by day and mill by mill', async () => {

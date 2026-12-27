@@ -26,7 +26,7 @@ export const legal = {
   regimeL: 'Cara bayar PPh', regimes: { final05: 'PPh final 0,5% dari penjualan', normal: 'Tarif umum (dengan pembukuan)' } satisfies Record<Regime, string>,
   regL: 'Tanggal terdaftar sebagai wajib pajak', priorL: (y: number) => `Penjualan ${y} sebelum memakai aplikasi (Rp)`, priorHint: 'Supaya batas Rp500 juta dan Rp4,8 miliar dihitung benar.',
   permitAdd: 'Tambah izin', permitNone: 'Belum ada izin yang dicatat.', permitSuggest: 'Biasanya perlu, belum dicatat', permitRenew: 'Perpanjang',
-  permitName: 'Nama izin', permitNo: 'Nomor izin (boleh kosong)', permitFrom: 'Tanggal terbit (boleh kosong)', permitUntil: 'Berlaku sampai (kosongkan kalau tidak habis)', permitKind: 'Jenis izin', allBiz: 'Seluruh usaha',
+  permitName: 'Nama izin', permitNo: 'Nomor izin', permitFrom: 'Tanggal terbit', permitUntil: 'Berlaku sampai', permitUntilS: 'Kosongkan hanya kalau izinnya tidak ada habisnya.', permitUntilNew: 'Berlaku sampai (tanggal yang baru)', permitNeedsEnd: 'Isi dulu sampai kapan izin yang baru berlaku.', permitFirst: 'Yang habis paling dulu', permitKind: 'Jenis izin', allBiz: 'Seluruh usaha',
   permitSaved: 'Izin disimpan.', permitRenewed: 'Izin diperpanjang. Yang lama disembunyikan.', permitDates: 'Tanggal habis tidak boleh sebelum tanggal terbit.',
   permitGone: (k: number) => `Sudah habis ${-k} hari lalu`, permitSoon: (k: number) => (k === 0 ? 'Habis hari ini' : `Habis dalam ${k} hari`), permitOk: (d: string) => `Berlaku sampai ${d}`, permitForever: 'Tidak ada tanggal habis',
   permitAdvice: 'Daftar ini panduan umum untuk penggilingan padi. Izin yang benar-benar perlu bisa beda per daerah dan ukuran usaha: cek di oss.go.id atau DPMPTSP setempat.',

@@ -14,7 +14,7 @@ export default function BuyerPage() {
     <PersonPage side="sell" actions={(id) => V.canSee('ordersAdd') && <button className="btn" onClick={() => openForm('order', id)}><Icon name="orders" />{t('addKinds').order[0]}</button>}>
       {(id) => {
         const open = V.orders.filter((o) => o.buyer_id === id && !o.done);
-        return open.length > 0 && <Section title={t('pages').orders[0]}><RecordList table="orders" rows={open} /></Section>;
+        return open.length > 0 && <Section title={t('pages').orders[0]}><RecordList table="orders" rows={open} own /></Section>;
       }}
     </PersonPage>
   );

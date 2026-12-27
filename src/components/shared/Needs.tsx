@@ -3,10 +3,9 @@
 // What needs a look. Equal things stand together, and each has the button for what to do about it.
 import { deliverOrder, markChecked, openForm, openRecord, openSheet, pickCalcMill, weighTruck } from '@/lib/actions';
 import type { Words } from '@/lib/i18n';
-import type { Alert, Need } from '@/lib/model';
+import { STAYS, type Alert, type Need } from '@/lib/model';
 import { goTo } from '@/lib/nav';
-import type { PageName } from '@/lib/pages';
-import { mayOpen } from '@/lib/pages';
+import { mayOpen, PAGES, type PageName } from '@/lib/pages';
 import { markServiced } from '@/lib/saves';
 import { useApp, type App } from '@/lib/store';
 import { Rows, Section } from '../ui/Layout';
@@ -32,16 +31,16 @@ const ACTIONS: Record<Kind, { may: (app: App, a: Alert) => boolean; run: (a: Ale
   yearly: page('tax'), tax: page('tax'), okWait: page('approvals'),
   cashShort: { may: () => true, run: (a) => openRecord('cash_counts', a.id.split(':')[1]) },
   recountShort: { may: () => true, run: (a) => openRecord('stock_adjustments', a.id.split(':')[1]) },
-  yieldDrop: record, priceHigh: record, twice: record, night: page('history'), manyHides: page('changes'),
+  yieldDrop: record, priceHigh: record, twice: record, night: { may: () => true, run: (a, { t }) => (a.records.length > 1 ? openSheet({ kind: 'records', title: t('needT').night, rows: a.records }) : openRecord(a.records[0].table, a.records[0].id)) }, manyHides: page('changes'),
 };
 
 /** Everything of one kind: its heading when there are several, and a row for each. */
 export function NeedGroup({ need }: { need: Need }) {
-  const { t } = useApp(), many = need.items.length > 1;
+  const { t } = useApp(), many = need.items.length > 1, stays = STAYS.has(need.kind);
   return (
     <Section
       title={many ? t('needN')[need.kind as Kind](need.items.length) : t('needT')[need.kind as Kind]}
-      action={many && <button className="link" data-doneall onClick={() => markChecked(need.items.map((a) => a.id))}>{t('checkedAll')}</button>}
+      action={many && !stays && <button className="link" data-doneall onClick={() => markChecked(need.items.map((a) => a.id))}>{t('checkedAll')}</button>}
     >
       <Rows>{need.items.map((a) => <NeedRow key={a.id} a={a} />)}</Rows>
     </Section>
@@ -53,7 +52,7 @@ function NeedRow({ a }: { a: Alert }) {
   return (
     <Row title={title} parts={[more]} icon="warning" iconTone={a.level} data={{ 'data-need': a.kind }}>
       {may(app, a) && <button className="btn" data-do={a.kind} onClick={() => run(a, app)}>{t('doIt')[a.kind as Kind]}</button>}
-      <button className="link" data-done={a.id} onClick={() => markChecked([a.id])}>{t('checkedBtn')}</button>
+      {!STAYS.has(a.kind) && <button className="link" data-done={a.id} onClick={() => markChecked([a.id])}>{t('checkedBtn')}</button>}
     </Row>
   );
 }
@@ -61,10 +60,10 @@ function NeedRow({ a }: { a: Alert }) {
 const MOST = 3;
 /** The most urgent things on the first page, one line each; a tap opens the page with all of them. */
 export function NeedsShort() {
-  const app = useApp(), { V, t } = app;
+  const app = useApp(), { V, t } = app, all = PAGES.alerts.waiting!(V);
   if (!V.needs.length) return null;
   return (
-    <Section title={t('needsT')} action={V.needs.length > MOST && <button className="link" onClick={() => goTo('alerts')}>{t('seeAll')(V.needs.length)}</button>}>
+    <Section title={t('needsT')} action={V.needs.length > MOST && <button className="link" onClick={() => goTo('alerts')}>{t('seeAll')(all)}</button>}>
       <Rows>
         {V.needs.slice(0, MOST).map(({ kind, level, items }) => (
           <Row key={kind} icon="warning" iconTone={level} to="alerts" title={items.length > 1 ? t('needN')[kind as Kind](items.length) : wordsOf(app, items[0])[0]} />

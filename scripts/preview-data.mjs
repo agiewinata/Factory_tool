@@ -42,6 +42,16 @@ for (const list of [data.buys, data.owedBuys, data.runs, data.sales, data.owedSa
 for (const row of [...data.expenses, ...data.advances]) row.created_at = row.approved_at = `${row.spent_on ?? row.given_on}T08:20:00+00:00`;
 for (const change of data.activity) if (!DECIDES.has(change.table_name)) Object.assign(change, { user_id: clerk.user_id, email: clerk.email });
 
+// The cash box was counted twice yesterday, with one purchase and one sale in between. Everything else that is paid was paid when it was recorded.
+const yesterday = (time) => new Date(Date.parse(`${dayKey(evening - DAY)}T${time}:00+07:00`)).toISOString();
+for (const row of [...data.buys, ...data.sales]) {
+  if (Date.parse(row.created_at) >= began) row.created_at = yesterday('10:15');
+  if (row.paid) row.paid_at = row.created_at;
+}
+const [opened, closed] = data.cash.sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
+opened.created_at = closed.since = yesterday('07:10');
+closed.created_at = yesterday('17:25');
+
 // What was filled in while making the sample happened at half past seven in the morning, whenever this ran.
 const at = new Date(evening).toISOString(), morning = Date.parse(`${dayKey(at)}T07:30:00+07:00`);
 const toMorning = (key, value) => (/(_at|^at|^since)$/.test(key) && Date.parse(value) >= began ? new Date(morning + Date.parse(value) - began).toISOString() : value);

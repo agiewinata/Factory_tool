@@ -25,7 +25,7 @@ export default function MillPage() {
       <MillToday s={s} />
       <MoneyPerKg s={s} />
       {V.canAt(s.id, 'money') && <PageLink to="margin" className="link" data-cmset={s.id} onClick={() => pickCalcMill(s.id)}>{t('pages').margin[0]}</PageLink>}
-      {V.canAt(s.id, 'stock') && <Section title={t('stock')} action={<SeeAll to="stock">{t('countStock')}</SeeAll>}><StockList s={s} /></Section>}
+      {V.canAt(s.id, 'stock') && <Section title={t('stock')} action={<SeeAll to="stock">{V.canAt(s.id, 'adjust') ? t('countStock') : t('pages').stock[0]}</SeeAll>}><StockList s={s} /></Section>}
       <MachinesOf s={s} />
       <Quality s={s} />
       {buys && <Section title={t('buysToday')}>{s.buysToday.length ? <Rows>{s.buysToday.map((r) => <RecordRow key={r.id} table="paddy_purchases" r={r} today />)}</Rows> : <Empty>{t('buysNone')}</Empty>}</Section>}

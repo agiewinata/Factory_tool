@@ -19,8 +19,12 @@ interface Base {
   created_by?: Id | null;
   updated_at?: string;
   deleted_at?: string | null;
+  /** The wrong record that this one was written down again for. */
+  replaces?: Id | null;
   /** Made on this phone and not sent yet. */
   _pending?: boolean;
+  /** From a month of longer ago (lib/months.ts): only to look at. */
+  _old?: boolean;
 }
 
 export interface Org { id: Id; name: string; approve_over_rp?: number | null }
@@ -41,6 +45,8 @@ export interface Purchase extends Base {
   mill_id: Id; farmer_id: Id; gate_visit_id?: Id | null; gross_kg: number; moisture_pct: number; deduction_kg: number;
   net_kg: number; price_per_kg: number; total_rp: number; paid: boolean; paid_at?: string | null; paid_how?: How | null; advance_rp?: number;
   photo?: string | null; pay_ok_at?: string | null; pay_ok_by?: Id | null;
+  /** Why the owner does not want this to be paid. */
+  pay_no_why?: string | null;
   /** The photo itself, while the purchase still waits on this phone. */
   _photo?: string;
 }
@@ -77,6 +83,8 @@ export interface Person { user_id: Id; email: string; name?: string | null }
 export interface Activity {
   id: number; table_name: string; row_id: Id; action: string; at: string; user_id: Id | null; email: string | null;
   fields?: Record<string, any> | null; changed?: string[] | null;
+  /** For a record that was deleted to write it down again: the right one. */
+  fix?: Record<string, any> | null;
 }
 
 /** Everything one company has on screen: what the phone saves so the app opens with no signal. */

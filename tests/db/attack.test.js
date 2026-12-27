@@ -105,7 +105,7 @@ test('app_user has exactly the rights it needs, and not one more', async () => {
 
   const functions = ok(await admin.sql(`select n.nspname || '.' || p.proname as fn, has_function_privilege('app_user', p.oid, 'EXECUTE') as app, has_function_privilege('public', p.oid, 'EXECUTE') as everyone,
     p.prosecdef and not coalesce('search_path=""' = any (p.proconfig), false) as loose from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'auth') order by 1`));
-  const helpers = ['can_see_mill', 'create_org', 'from_app', 'has_mill_role', 'has_org_role', 'is_org_owner', 'my_email', 'my_mill_ids', 'my_org_ids', 'scale_mill'];
+  const helpers = ['can_see_mill', 'create_org', 'from_app', 'has_mill_role', 'has_org_role', 'is_org_owner', 'may_undo_hide', 'my_email', 'my_mill_ids', 'my_org_ids', 'scale_mill'];
   assert.deepEqual(functions.filter((f) => f.app).map((f) => f.fn), ['auth.uid', ...helpers.map((f) => `public.${f}`)]);
   assert.deepEqual(functions.filter((f) => f.everyone), [], 'a function open to everyone');
   assert.deepEqual(functions.filter((f) => f.loose), [], 'a function with the owner\'s rights that does not fix its search path');

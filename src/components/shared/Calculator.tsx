@@ -1,11 +1,12 @@
 'use client';
 
-// The sums of the buying price: the sliders, and the answer that comes out of them.
-import type { CSSProperties } from 'react';
+// The sums of the buying price: the numbers to slide or type, and the answer that comes out of them.
+import { useState, type CSSProperties } from 'react';
 import { slideCalc } from '@/lib/actions';
 import { breakEven, margin, verdict } from '@/lib/model';
 import { useApp, type App } from '@/lib/store';
 import type { CalcKey } from '@/lib/view';
+import { MoneyBox } from '../ui/Money';
 
 const TONES = { buy: 'pos', wait: 'neg', even: 'wrn' } as const;
 /** The answer for the numbers on the sliders. Use it only when S.calc is set. */
@@ -21,7 +22,7 @@ export function calcOut({ S, V }: App) {
   };
 }
 
-/** The five sliders. The first three decide most, so they come first. */
+/** The five numbers. The first three decide most, so they come first. */
 const SLIDERS = [
   { key: 'paddy', min: 5000, max: 10000, step: 25 }, { key: 'yield', min: 50, max: 70, step: 0.1 }, { key: 'sell', min: 9000, max: 16000, step: 50 },
   { key: 'proc', min: 0, max: 1500, step: 10 }, { key: 'byp', min: 0, max: 1500, step: 10 },
@@ -37,10 +38,21 @@ export function Sliders() {
     const filled = Math.max(0, Math.min(100, ((c[key] - min) / (max - min)) * 100));
     return (
       <div key={key} className="slider">
-        <label htmlFor={`calc-s-${key}`}>{t('sliderT')[key]}<b id={`calc-o-${key}`}>{key === 'yield' ? f.pct(c.yield, 1) : f.rp(c[key])}</b></label>
+        <div><label htmlFor={`calc-s-${key}`}>{t('sliderT')[key]}</label><Typed name={key} value={c[key]} /></div>
         <input type="range" id={`calc-s-${key}`} data-k={key} min={min} max={max} step={step} value={c[key]} onChange={(e) => slideCalc(key, +e.currentTarget.value)} style={{ '--p': `${filled}%` } as CSSProperties} />
         <p className="lab">{about[key]}</p>
       </div>
     );
   });
+}
+
+/** The same number to type. What is being typed stays as it is until the box is left, also when it is empty for a moment. */
+function Typed({ name, value }: { name: CalcKey; value: number }) {
+  const { t, f } = useApp();
+  const [own, setOwn] = useState<string | null>(null);
+  const type = (text: string) => { const v = parseFloat(text.replace(',', '.')); setOwn(text); if (v > 0) slideCalc(name, v); };
+  const box = { id: `calc-o-${name}`, 'aria-label': t('sliderT')[name], onBlur: () => setOwn(null) };
+  return name === 'yield'
+    ? <span className="typed"><input {...box} inputMode="decimal" autoComplete="off" value={own ?? f.fmt(value, 1)} onChange={(e) => type(e.target.value)} />%</span>
+    : <span className="typed">Rp<MoneyBox {...box} digits={own ?? String(Math.round(value))} onDigits={type} /></span>;
 }

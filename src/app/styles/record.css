@@ -57,7 +57,8 @@
 .ask>div{width:min(26rem,100%);display:grid;gap:10px;padding:22px 20px 20px;border-radius:14px;background:var(--bg)}
 .ask .btns{margin-top:10px}
 
-.toast{position:fixed;left:50%;bottom:calc(6.5rem + env(safe-area-inset-bottom,0px));z-index:70;display:flex;align-items:center;gap:14px;width:max-content;max-width:min(30rem,calc(100vw - 32px));padding:12px 18px;border-radius:var(--r);background:var(--ink);color:var(--bg);font-weight:500;transform:translate(-50%,8px);opacity:0;visibility:hidden;transition:opacity .16s,transform .16s var(--ease),visibility 0s .16s}
+/* At the top, where no buttons or amounts are. */
+.toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));z-index:70;display:flex;align-items:center;justify-content:space-between;gap:14px;width:min(30rem,calc(100vw - 24px));padding:12px 18px;border-radius:var(--r);background:var(--ink);color:var(--bg);font-weight:500;transform:translate(-50%,-8px);opacity:0;visibility:hidden;transition:opacity .16s,transform .16s var(--ease),visibility 0s .16s}
 .toast.on{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .16s,transform .16s var(--ease)}
 .toast button{font-weight:700;text-decoration:underline;text-underline-offset:4px;min-height:2.25rem}
 

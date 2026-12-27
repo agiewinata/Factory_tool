@@ -22,10 +22,10 @@ await runAll([async () => {
     await settle(p);
   });
   await context.setOffline(true);
-  await step('with no signal the app opens and shows the saved mill', async () => {
+  await step('with no signal the app opens and shows the saved company', async () => {
     await p.reload();
     await p.waitForSelector('#p-home h1');
-    assert.match(await text(p, '#p-home'), /Sawah/);
+    assert.match(await text(p, '#p-home'), /PB Offline/);
   });
   await step('with no signal the menus still open every page', async () => {
     for (const name of Object.keys(PAGES)) if (!ONE.includes(name)) await go(p, name);

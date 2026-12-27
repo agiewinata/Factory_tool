@@ -57,6 +57,8 @@ export function makeView(s: ViewInput, words: Words) {
   const found = [...sig.map((g): M.Alert => ({ ...g, ...sigNames(g), sig: true })), ...usual];
   const all = [...okWait, ...found.filter((a) => a.level === 'bad'), ...found.filter((a) => a.level !== 'bad')];
 
+  const isDone = (a: M.Alert) => s.dismissed.has(a.id) && !M.STAYS.has(a.kind);
+
   const permits = canSee('permitsSee') ? M.permitRows(d, millIds, now) : [];
 
   return {
@@ -77,9 +79,9 @@ export function makeView(s: ViewInput, words: Words) {
     permits,
     ok,
     /** What needs a look, equal things together, the most urgent first. */
-    needs: M.groupNeeds(all.filter((a) => !s.dismissed.has(a.id))),
+    needs: M.groupNeeds(all.filter((a) => !isDone(a))),
     /** The same that someone already marked as checked. */
-    checked: all.filter((a) => s.dismissed.has(a.id)),
+    checked: all.filter(isDone),
     cash: canSee('cashCount') ? M.cashRows(d, millIds) : [],
   };
 }

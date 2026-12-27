@@ -1,10 +1,16 @@
--- File 11: cash or bank transfer, and payments in parts.
+-- File 11: cash or bank transfer, payments in parts, and the owner's no.
 -- Only cash goes in or out of the cash box, so every payment says how it was paid. Payments from before this file count as cash.
 
 alter table public.paddy_purchases add column paid_how text constraint buy_paid_how check (paid_how in ('cash', 'transfer'));
 alter table public.sales add column paid_how text constraint sale_paid_how check (paid_how in ('cash', 'transfer'));
 alter table public.expenses add column how text not null default 'cash' constraint exp_how check (how in ('cash', 'transfer'));
 alter table public.advances add column how text not null default 'cash' constraint adv_how check (how in ('cash', 'transfer'));
+
+-- The owner may also say no to paying a purchase, with the reason, until they say yes after all.
+alter table public.paddy_purchases
+  add column pay_no_why text constraint buy_no_why check (length(trim(pay_no_why)) between 1 and 200),
+  add column pay_no_at timestamptz,
+  add column pay_no_by uuid;
 
 -- Part of a purchase or a sale, paid before the rest. The last part is not written here: then the record itself is marked paid.
 create table public.payments (
@@ -66,9 +72,9 @@ begin
   end if;
   new.created_at := now(); -- the server's time: the cash box goes by it
   if new.purchase_id is not null then
-    select mill_id, paid, deleted_at, pay_ok_at, total_rp - advance_rp as due into r from public.paddy_purchases where id = new.purchase_id for update;
+    select mill_id, paid, deleted_at, pay_ok_at, pay_no_why, total_rp - advance_rp as due into r from public.paddy_purchases where id = new.purchase_id for update;
   else
-    select mill_id, paid, deleted_at, null::timestamptz as pay_ok_at, total_rp as due into r from public.sales where id = new.sale_id for update;
+    select mill_id, paid, deleted_at, null::timestamptz as pay_ok_at, null::text as pay_no_why, total_rp as due into r from public.sales where id = new.sale_id for update;
   end if;
   if r.mill_id is null or r.mill_id <> new.mill_id or r.deleted_at is not null then
     raise exception 'Nota tidak ditemukan di pabrik ini.' using errcode = 'P0001';
@@ -77,8 +83,8 @@ begin
     raise exception 'Nota ini sudah lunas.' using errcode = 'P0001';
   end if;
   select m.org_id, o.approve_over_rp into v_org, v_limit from public.mills m join public.organizations o on o.id = m.org_id where m.id = new.mill_id;
-  if new.purchase_id is not null and current_setting('role', true) = 'app_user' and v_limit is not null and r.due > v_limit
-     and r.pay_ok_at is null and not public.is_org_owner(v_org) then
+  if new.purchase_id is not null and current_setting('role', true) = 'app_user' and not public.is_org_owner(v_org)
+     and r.pay_ok_at is null and (r.pay_no_why is not null or (v_limit is not null and r.due > v_limit)) then
     raise exception 'Pembayaran di atas batas perlu persetujuan pemilik.' using errcode = '42501', hint = 'needs_ok';
   end if;
   if new.amount_rp >= r.due - public.paid_in_parts(coalesce(new.purchase_id, new.sale_id)) then
@@ -108,23 +114,95 @@ begin
   return new;
 end $$;
 
--- The same as in file 5, with one more column that belongs to paying.
-create or replace function public.only_hide_or_pay() returns trigger
-language plpgsql set search_path = '' as $$
-declare
-  skip text[] := array['deleted_at', 'paid', 'paid_how', 'updated_at', 'net_kg', 'total_rp', 'paid_at', 'pay_ok_at', 'pay_ok_by', 'approved_at', 'approved_by'];
-  o jsonb := to_jsonb(old) - skip;
-  n jsonb := to_jsonb(new) - skip;
+-- ---------------------------------------------------------------- the owner's yes and no
+
+-- Is there a newer count of this mill's cash box than this moment?
+create function public.counted_since(p_mill uuid, p_moment timestamptz) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.cash_counts where mill_id = p_mill and created_at > p_moment and deleted_at is null)
+$$;
+
+-- The time of the owner's yes. It is given once, and can be taken back in the first five minutes, for a slip of the finger:
+-- as long as nothing was paid with it (`closed`) and the cash was not counted since.
+create function public.stamp_yes(boss boolean, was timestamptz, wants timestamptz, closed boolean, p_mill uuid) returns timestamptz
+language plpgsql stable security definer set search_path = '' as $$
 begin
-  -- a mill removed for good (outside the app) clears advances.mill_id by itself
-  if tg_table_name = 'advances' and current_user <> 'app_user' and new.mill_id is null then
-    o := o - 'mill_id'; n := n - 'mill_id';
+  if wants is not distinct from was then return was; end if;
+  if not boss then
+    raise exception 'Hanya pemilik yang bisa menyetujui.' using errcode = '42501';
   end if;
-  if o is distinct from n then
-    raise exception 'Catatan tidak bisa diubah. Hapus lalu catat ulang.' using errcode = 'P0001';
+  if closed or (was is not null and (wants is not null or was < now() - interval '5 minutes' or public.counted_since(p_mill, was))) then
+    raise exception 'Persetujuan ini tidak bisa diubah lagi.' using errcode = 'P0001';
   end if;
-  if old.deleted_at is not null and new.deleted_at is distinct from old.deleted_at then
-    raise exception 'Catatan sudah dihapus.' using errcode = 'P0001';
+  return case when wants is not null then now() end;
+end $$;
+
+-- The same as in file 7, now with the owner's no to a payment, and a yes that can be taken back for a few minutes.
+create or replace function public.money_stamp() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  app boolean := current_setting('role', true) = 'app_user';
+  v_org uuid;
+  v_limit bigint;
+  boss boolean;
+  over boolean;
+  n jsonb := to_jsonb(new);
+begin
+  if tg_table_name = 'advances' then v_org := new.org_id;
+  else select m.org_id into v_org from public.mills m where m.id = (n ->> 'mill_id')::uuid; end if;
+  select approve_over_rp into v_limit from public.organizations where id = v_org;
+  boss := not app or public.is_org_owner(v_org);
+
+  -- when it was paid, set by the server only
+  if tg_table_name in ('paddy_purchases', 'sales') then
+    if not new.paid then new.paid_at := null;
+    elsif tg_op = 'UPDATE' and old.paid then new.paid_at := old.paid_at;
+    else new.paid_at := now();
+    end if;
+  end if;
+
+  if tg_table_name = 'paddy_purchases' then
+    over := v_limit is not null and round((new.gross_kg - new.deduction_kg) * new.price_per_kg)::bigint - coalesce(new.advance_rp, 0) > v_limit;
+    if tg_op = 'INSERT' then
+      new.pay_ok_at := null; new.pay_ok_by := null;
+      new.pay_no_why := null; new.pay_no_at := null; new.pay_no_by := null;
+    else
+      new.pay_ok_at := public.stamp_yes(boss, old.pay_ok_at, new.pay_ok_at, old.deleted_at is not null or old.paid, new.mill_id);
+      new.pay_ok_by := case when new.pay_ok_at is not distinct from old.pay_ok_at then old.pay_ok_by when new.pay_ok_at is not null then auth.uid() end;
+      if new.pay_no_why is distinct from old.pay_no_why and (not boss or old.paid or old.deleted_at is not null) then
+        raise exception 'Hanya pemilik yang bisa menolak pembayaran.' using errcode = '42501';
+      end if;
+      if new.pay_ok_at is not null then new.pay_no_why := null; end if; -- a yes takes the no away
+      if new.pay_no_why is null then new.pay_no_at := null; new.pay_no_by := null;
+      elsif new.pay_no_why is distinct from old.pay_no_why then new.pay_no_at := now(); new.pay_no_by := auth.uid();
+      else new.pay_no_at := old.pay_no_at; new.pay_no_by := old.pay_no_by;
+      end if;
+    end if;
+    if new.paid and (tg_op = 'INSERT' or not old.paid) and not boss and new.pay_ok_at is null and (over or new.pay_no_why is not null) then
+      raise exception 'Pembayaran di atas batas perlu persetujuan pemilik.' using errcode = '42501', hint = 'needs_ok';
+    end if;
+  elsif tg_table_name in ('advances', 'expenses') then
+    if tg_op = 'UPDATE' then
+      new.approved_at := public.stamp_yes(boss, old.approved_at, new.approved_at, old.deleted_at is not null or n ->> 'kind' = 'repay', new.mill_id);
+      new.approved_by := case when new.approved_at is not distinct from old.approved_at then old.approved_by when new.approved_at is not null then auth.uid() end;
+    elsif v_limit is not null and new.amount_rp > v_limit and not boss and n ->> 'kind' <> 'repay' then
+      new.approved_at := null; new.approved_by := null; -- waits for the owner
+    else
+      new.approved_at := now(); new.approved_by := auth.uid();
+    end if;
+  end if;
+  return new;
+end $$;
+
+-- The same as in file 7, also when the owner takes back their yes: an advance that was already partly paid back stays.
+create or replace function public.check_unadvance() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if old.kind = 'give' and old.approved_at is not null and old.deleted_at is null and (new.deleted_at is not null or new.approved_at is null) then
+    perform pg_advisory_xact_lock(hashtext('advance:' || old.farmer_id));
+    if public.advance_left(old.farmer_id) - old.amount_rp < 0 then
+      raise exception 'Kasbon ini sudah dibayar sebagian. Catat pengembaliannya saja.' using errcode = 'P0001';
+    end if;
   end if;
   return new;
 end $$;

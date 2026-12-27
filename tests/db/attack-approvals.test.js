@@ -35,7 +35,7 @@ test('approvals: above the owner\'s limit, advances and expenses wait, and only 
     assert.ok(Date.parse(yes.approved_at) > Date.now() - 60000, 'the approval time was faked');
     assert.equal(yes.approved_by, owner.id);
     assert.equal(Number(ok(await owner.from('advance_balance').select().eq('farmer_id', f.id).single()).left_rp), 2000000);
-    refused(await owner.from('advances').update({ approved_at: null }).eq('id', big.id).select(), 'approval taken back quietly');
+    refused(await owner.from('advances').update({ approved_at: now() }).eq('id', big.id).select(), 'approved twice, with a newer time');
     const small = ok(await manager.from('advances').insert({ org_id: org, farmer_id: f.id, amount_rp: 1000000 }).select().single());
     assert.ok(small.approved_at, 'an advance at the limit had to wait');
     const own = ok(await owner.from('advances').insert({ org_id: org, farmer_id: f.id, amount_rp: 5000000 }).select().single());
@@ -64,7 +64,7 @@ test('approvals: paying a farmer above the limit needs the owner\'s yes first', 
     ok(await owner.from('paddy_purchases').update({ pay_ok_at: now() }).eq('id', p.id).select().single());
     const paid = ok(await manager.from('paddy_purchases').update({ paid: true }).eq('id', p.id).select().single());
     assert.ok(paid.paid && paid.pay_ok_by && paid.paid_at);
-    refused(await owner.from('paddy_purchases').update({ pay_ok_at: null }).eq('id', p.id).select(), 'approval taken back');
+    refused(await owner.from('paddy_purchases').update({ pay_ok_at: null }).eq('id', p.id).select(), 'approval taken back after it was paid');
     const small = ok(await paddy(clerk, { farmer_id: f.id }).select().single());
     ok(await manager.from('paddy_purchases').update({ paid: true }).eq('id', small.id).select().single());
   } finally { await setLimit(null); }

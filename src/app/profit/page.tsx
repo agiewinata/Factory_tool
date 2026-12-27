@@ -3,7 +3,6 @@
 // Profit: what the rice of a period was worth, what it cost, and what is left, with a calendar of the days.
 import { useMemo } from 'react';
 import ProfitMonth from '@/components/shared/ProfitMonth';
-import { CostNote } from '@/components/shared/MillParts';
 import { Empty, Facts, Hint, Lead, Rows, Section, Tabs } from '@/components/ui/Layout';
 import Page from '@/components/ui/Page';
 import { Row } from '@/components/ui/Row';
@@ -37,7 +36,7 @@ export default function ProfitPage() {
       )}
       {all.unknownKg > 0 && <Empty>{t('unknownKg')(f.kg(all.unknownKg))}</Empty>}
       <Hint>{t('profitHow')}</Hint>
-      {V.snaps.length === 1 && <CostNote s={V.snaps[0]} />}
+      {all.riceKg > 0 && <Hint>{t('costUsed')(f.rp(all.millRp / all.riceKg))}{V.snaps.length === 1 && !V.snaps[0].terms.procReal && ` ${t('costSoon')(V.snaps[0].terms.costDays)}`}</Hint>}
       {per.length > 1 && (
         <Section title={t('perMill')}>
           <Rows>
@@ -48,7 +47,8 @@ export default function ProfitPage() {
           </Rows>
         </Section>
       )}
-      <ProfitMonth />
+      {/* The calendar starts with the month of the period, so both are about the same days. */}
+      <ProfitMonth key={period === 'lastMonth' ? 1 : 0} start={period === 'lastMonth' ? 1 : 0} />
     </Page>
   );
 }

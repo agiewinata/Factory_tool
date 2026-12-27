@@ -59,6 +59,7 @@ export function PersonPage({ side, facts, actions, children }: { side: Side; fac
   const open = list?.rows.filter((r) => (r.farmer_id ?? r.buyer_id) === p.id) ?? [], total = open.reduce((sum, r) => sum + r.payable, 0);
   // Only the receipts that this person may pay now: no signal yet, or above the limit, waits.
   const payable = open.filter((r) => !r._pending && V.canAt(r.mill_id, side === 'buy' ? 'payFarmer' : 'payBuyer') && (side === 'sell' || V.owner || !M.needsPayOk(r, V.limit)));
+  const waiting = side === 'buy' && !V.owner && V.canSee('payFarmer') ? open.filter((r) => M.needsPayOk(r, V.limit)).length : 0;
   const records = side === 'buy' ? data.buys.filter((r) => r.farmer_id === p.id) : data.sales.filter((r) => r.buyer_id === p.id);
   const there = [...records, ...open.filter((o) => !records.some((r) => r.id === o.id))].filter((r) => !r.deleted_at).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
   return (
@@ -67,15 +68,16 @@ export function PersonPage({ side, facts, actions, children }: { side: Side; fac
         V.money && { label: t(side === 'buy' ? 'toFarmerL' : 'fromBuyerL'), value: total ? f.rp(total) : t('nothingOpen'), note: open.length ? t('nRec')(open.length) : undefined, sum: true },
         ...(facts?.(p.id) ?? []),
       ]} />
+      {waiting > 0 && <p className="hint wrn" data-waiting>{t('payLeftOut')(waiting)}</p>}
       <div className="sec btns">
-        {payable.length > 0 && <button className="btn k" data-payall onClick={() => openSheet({ kind: 'pay', side, ids: payable.map((r) => r.id) })}><Icon name="payments" />{t(side === 'buy' ? 'payFarmer' : 'getPaid')}</button>}
+        {payable.length > 0 && <button className="btn k" data-payall onClick={() => openSheet({ kind: 'pay', side, ids: payable.map((r) => r.id), left: waiting })}><Icon name="payments" />{t(side === 'buy' ? 'payFarmer' : 'getPaid')}</button>}
         {actions?.(p.id)}
         {p.phone && <a className="btn" href={waLink(p.phone, '')} target="_blank" rel="noopener"><Icon name="wa" />WhatsApp</a>}
         {V.canSee('adjust') && <button className="btn" data-editperson onClick={() => openForm(PAGES[side].form, p.id)}><Icon name="edit" />{p.phone ? t('phoneEdit') : t('phoneAdd')}</button>}
       </div>
       {children?.(p.id)}
       <Section title={t(side === 'buy' ? 'hisPaddy' : 'hisBuys')}>
-        {there.length ? <RecordList table={side === 'buy' ? 'paddy_purchases' : 'sales'} rows={there} /> : <Empty>{t('hNone')}</Empty>}
+        {there.length ? <RecordList table={side === 'buy' ? 'paddy_purchases' : 'sales'} rows={there} own /> : <Empty>{t('hNone')}</Empty>}
       </Section>
     </Page>
   );

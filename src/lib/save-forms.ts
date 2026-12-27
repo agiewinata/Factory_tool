@@ -18,9 +18,9 @@ export const today = () => M.dayKey(Date.now());
 const org = () => getApp().S.orgId!;
 
 /** After queue(): the record is safe on this phone, so the form closes at once. Sending goes on by itself. */
-function savedHere(message: string = t('setSaved')): 'done' {
+function savedHere(message?: string): 'done' {
   closeSheet();
-  toast(message);
+  toast(message || t('setSaved'));
   showPending();
   sendOutbox();
   return 'done';
@@ -33,26 +33,26 @@ function amountOf(v: Values): number {
 /** Until the server answers: an amount above the limit, from someone other than the owner, waits for the owner. */
 const waits = (amount: number) => { const { V } = getApp(); return !!V.limit && !V.owner && amount > V.limit; };
 const waitsFor = (amount: number) => (waits(amount) ? { approved_at: null } : {});
-/** The farmer or buyer with this name; a new name is written down first. */
-function personNamed(table: 'farmers' | 'buyers', typed: string): Id {
-  const name = typed.trim();
-  if (!name) throw refuse(t('nameNeeded'));
-  const known = getApp().data[table].find((p) => p.name.toLowerCase() === name.toLowerCase());
-  return known ? known.id : queue(org(), table, { org_id: org(), name });
+/** The farmer or buyer that was picked (NameField); a new person is written down first. */
+function person(table: 'farmers' | 'buyers', known: string, fresh: string): Id {
+  if (!known && !fresh.trim()) throw refuse(t('pickName'));
+  return known || queue(org(), table, { org_id: org(), name: fresh.trim() });
 }
 
 // ------------------------------------------------------------ expenses, advances (kasbon), orders, cash and stock
 
-export async function addExpense(v: Values) {
+/** `wrong`: the expense that was typed wrongly. It is deleted first, which needs signal, and this one takes its place. */
+export async function addExpense(v: Values, wrong?: Id) {
   const amount = amountOf(v);
   if (v.spent_on > today()) throw refuse(t('noFuture'));
-  queue(org(), 'expenses', { mill_id: v.mill_id, kind: v.kind, amount_rp: amount, spent_on: v.spent_on, how: v.how, note: text(v.note) }, waitsFor(amount));
-  return savedHere(waits(amount) ? t('okSent') : undefined);
+  if (wrong) await records.change('expenses', wrong, { deleted_at: new Date().toISOString() });
+  queue(org(), 'expenses', { mill_id: v.mill_id, kind: v.kind, amount_rp: amount, spent_on: v.spent_on, how: v.how, note: text(v.note), ...(wrong ? { replaces: wrong } : {}) }, waitsFor(amount));
+  return savedHere(waits(amount) ? t('okSent') : wrong && t('fixed'));
 }
 export async function giveAdvance(v: Values) {
   const amount = amountOf(v);
   if (v.given_on > today()) throw refuse(t('noFuture'));
-  queue(org(), 'advances', { org_id: org(), farmer_id: personNamed('farmers', v.farmer), mill_id: v.mill_id || null, kind: 'give', amount_rp: amount, given_on: v.given_on, how: v.how, note: text(v.note) }, waitsFor(amount));
+  queue(org(), 'advances', { org_id: org(), farmer_id: person('farmers', v.farmer_id, v.farmer_new), mill_id: v.mill_id || null, kind: 'give', amount_rp: amount, given_on: v.given_on, how: v.how, note: text(v.note) }, waitsFor(amount));
   return savedHere(waits(amount) ? t('okSent') : undefined);
 }
 export async function repayAdvance(farmerId: Id, v: Values) {
@@ -63,7 +63,7 @@ export async function repayAdvance(farmerId: Id, v: Values) {
 }
 export async function addOrder(v: Values) {
   if (!(num(v.kg)! > 0)) throw refuse(t('mustPos'));
-  queue(org(), 'orders', { mill_id: v.mill_id, buyer_id: personNamed('buyers', v.buyer), item: v.item, kg: num(v.kg), price_per_kg: num(v.price_per_kg) || null, due_on: v.due_on || null, note: text(v.note) });
+  queue(org(), 'orders', { mill_id: v.mill_id, buyer_id: person('buyers', v.buyer_id, v.buyer_new), item: v.item, kg: num(v.kg), price_per_kg: num(v.price_per_kg) || null, due_on: v.due_on || null, note: text(v.note) });
   return savedHere();
 }
 export async function countCash(v: Values) {
@@ -85,12 +85,24 @@ export async function countStock(v: Values) {
 export async function savePermit(v: Values, renew: Id | null): Promise<'done'> {
   const name = v.name.trim(), from = v.issued_on || null, until = v.expires_on || null;
   if (!name) throw refuse(t('nameNeeded'));
+  if (renew && !until) throw refuse(t('permitNeedsEnd'));
   if (from && until && until < from) throw refuse(t('permitDates'));
   queue(org(), 'permits', { org_id: org(), mill_id: v.mill_id || null, kind: v.kind, name, number: text(v.number), issued_on: from, expires_on: until, note: text(v.note) });
   closeSheet();
   await sendOutbox();
   const problem = renew ? await records.change('permits', renew, { deleted_at: new Date().toISOString() }).then(() => null, (e) => e) : null;
   toast(problem ? errMsg(problem) : renew ? t('permitRenewed') : t('permitSaved'));
+  await refresh({ force: true });
+  return 'done';
+}
+
+/** The owner does not want a purchase to be paid, and says why. The clerk and the manager read it. */
+export async function refusePay(id: Id, v: Values): Promise<'done'> {
+  const why = v.why.trim();
+  if (!why) throw refuse(t('needed'));
+  await records.change('paddy_purchases', id, { pay_no_why: why });
+  closeSheet();
+  toast(t('okNoPayDone'));
   await refresh({ force: true });
   return 'done';
 }

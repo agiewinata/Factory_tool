@@ -62,7 +62,7 @@ export default async function pages() {
   });
   await step('an address that does not exist says so, with the menu still there', async () => {
     await w.goto(`${APP}/tidak-ada`);
-    await w.getByText('Halaman ini tidak ada').waitFor();
+    await w.getByText('Halaman tidak ada').waitFor();
     await go(w, 'home');
   });
   await step('a page someone may not open sends them to the first page', async () => {

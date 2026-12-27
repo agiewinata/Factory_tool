@@ -29,7 +29,7 @@ function make(lang: Lang) {
     const size = SPOKEN.find((x) => v >= x.unit);
     if (!size) return '';
     const parts = v / size.unit, d = [0, 1, 2, 3].find((k) => Math.abs(parts - Number(parts.toFixed(k))) < 1e-9);
-    return d === undefined ? '' : `${fmt(parts, d)} ${size[lang]}`;
+    return d === undefined || (d > 0 && size.unit === 1e3) ? '' : `${fmt(parts, d)} ${size[lang]}`; // nobody says "13,25 ribu"
   };
   /** A number typed as digits, with the dots in it: 1250000 is 1.250.000 */
   const dots = (digits: string) => (digits ? fmt(Number(digits)) : '');

@@ -9,7 +9,7 @@ import type { Id, PermitKind } from '@/lib/types';
 import { DateField, Field, Labelled, Pick, SaveForm } from '../../ui/Form';
 import SheetHead from '../SheetHead';
 
-const DATES = { min: '1950-01-01', max: '2100-01-01', optional: true };
+const DATES = { min: '1950-01-01', max: '2100-01-01' };
 
 export default function PermitForm({ permit, renew }: { permit: PermitKind; renew: Id | null }) {
   const { V, t } = useApp();
@@ -34,14 +34,16 @@ export default function PermitForm({ permit, renew }: { permit: PermitKind; rene
       <SheetHead title={old ? t('permitRenew') : t('permitAdd')} />
       <div className="sbody">
         <SaveForm name="permit" data={{ 'data-renew': old?.id || '' }} onSave={(v) => savePermit(v, old?.id || null)}>
+          {/* The new end date is what renewing is about, so it comes first and cannot be forgotten. */}
+          {old && <DateField label={t('permitUntilNew')} name="expires_on" {...DATES} min={V.day} required />}
           <Pick label={t('permitKind')} name="kind" data-pkind options={M.PERMIT_KINDS.map((k) => [k, words(k)[0]] as const)} value={old?.kind || permit} hint={words(kind)[1]} onChange={(e) => pickKind(e.target.value as PermitKind)} />
           <Labelled label={t('permitName')} name="name">
             {({ onInput, ...more }) => <input name="name" type="text" value={name} onChange={(e) => { onInput(); setName(e.target.value); }} required maxLength={80} autoComplete="off" {...more} />}
           </Labelled>
           {places.length > 1 ? <Pick label={t('millL')} name="mill_id" options={places} value={old?.mill_id || ''} /> : <input type="hidden" name="mill_id" value={places[0]?.[0] || ''} />}
           <Field label={t('permitNo')} name="number" value={old?.number} maxLength={60} optional autoComplete="off" />
-          <DateField label={t('permitFrom')} name="issued_on" value={old && V.day} {...DATES} />
-          <DateField label={t('permitUntil')} name="expires_on" {...DATES} />
+          <DateField label={t('permitFrom')} name="issued_on" value={old && V.day} {...DATES} optional />
+          {!old && <DateField label={t('permitUntil')} name="expires_on" {...DATES} optional hint={t('permitUntilS')} />}
           <Field label={t('note')} name="note" maxLength={200} optional autoComplete="off" />
         </SaveForm>
       </div>

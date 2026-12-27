@@ -6,6 +6,7 @@ import { receiptText, waLink } from './receipt';
 import { escposBytes, reportText } from './report';
 import { printBytes } from './printer';
 import { errMsg, toast } from './actions';
+import { monthRows } from './months';
 import { getApp, getBase, type App } from './store';
 import type { Purchase, Sale } from './types';
 
@@ -16,7 +17,7 @@ export type ReceiptRecord = Partial<Purchase> & Partial<Sale> & { id: string; mi
 function receipt({ S, V, data, t, f }: App, kind: ReceiptKind, r: ReceiptRecord) {
   const who = kind === 'buy' ? data.farmers.find((x) => x.id === r.farmer_id) : data.buyers.find((x) => x.id === r.buyer_id);
   const text = receiptText(kind, r, {
-    company: V.company, mill: V.snapOf(r.mill_id)?.name || '', who: who?.name || '', item: t('items')[r.item || 'rice'], lang: S.lang, got: M.partsOf(data).get(r.id)?.total,
+    company: V.company, mill: V.snapOf(r.mill_id)?.name || '', who: who?.name || '', item: t('items')[r.item || 'rice'], lang: S.lang, payments: M.paymentsOf(data, r),
     advanceLeft: kind === 'buy' && Number(r.advance_rp) > 0 ? (V.advLeft.get(r.farmer_id!)?.left ?? null) : null,
     f: { rp: f.rp, kgs: f.kilos, pct: f.pct, date: f.dateOf, clock: M.clock },
   });
@@ -66,8 +67,10 @@ export function historyOf({ S, V, data }: App) {
   const kinds = ([['buys', V.canSee('buy') || V.money], ['runs', V.canSee('stock')], ['sales', V.money]] as const).filter(([, ok]) => ok).map(([k]) => k);
   const kind = kinds.includes(S.hist.kind) ? S.hist.kind : kinds[0] || 'buys';
   const mill = S.hist.mill !== 'all' && V.snapOf(S.hist.mill) ? S.hist.mill : 'all';
-  const { from, to } = M.periodDays(S.hist.period, V.now);
-  const rows = M.searchRows(M.historyRows(data, kind, mill === 'all' ? V.millIds : [mill], from, to), S.hist.find);
+  // A month of longer ago comes from the server; the rest is on the phone.
+  const { month } = S.hist, old = month ? monthRows(kind, month) : null;
+  const { from, to } = month ? M.monthDays(month) : M.periodDays(S.hist.period, V.now);
+  const rows = month && !Array.isArray(old) ? [] : M.searchRows(M.historyRows(month ? { ...data, [kind]: old } : data, kind, mill === 'all' ? V.millIds : [mill], from, to), S.hist.find);
   return { kinds, kind, mill, from, to, rows, total: M.historyTotals(rows, kind) };
 }
 /** Downloads what the history screen shows as an Excel file. */
@@ -78,7 +81,7 @@ export function downloadHistory() {
   const rows = h.rows.map((r): Cell[] => {
     const first: Cell[] = [r.day, M.clock(r.created_at), r.mill, r.who];
     const no = String(r.id).replace(/-/g, '').slice(0, 8).toUpperCase(), paid = r.paid ? t('paidL') : t('unpaidL');
-    const got = r.paid ? r.total! - Number(r.advance_rp || 0) : M.partsOf(app.data).get(r.id)?.total ?? 0, how = r.paid ? t('hows')[r.paid_how ?? 'cash'] : '';
+    const payments = M.paymentsOf(app.data, r), got = payments.reduce((sum, p) => sum + p.amount, 0), how = [...new Set(payments.map((p) => t('hows')[p.how]))].join(' + ');
     if (h.kind === 'buys') return [...first, one(r.gross_kg), one(r.deduction_kg), one(r.net_kg), one(r.moisture_pct), Number(r.price_per_kg), r.total, paid, how, got, no];
     if (h.kind === 'runs') return [...first, one(r.paddy_kg), one(r.rice_kg), one(r.yield), one(r.broken_kg), one(r.bran_kg), one(r.husk_kg), one(r.head_rice_pct), no];
     return [...first, t('items')[r.item || 'rice'], one(r.kg), Number(r.price_per_kg), r.total, paid, how, got, no];

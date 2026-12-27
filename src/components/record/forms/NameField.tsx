@@ -1,16 +1,18 @@
 'use client';
 
-// A name to type, with the names we know as suggestions. A new name is written down by itself.
-import type { Buyer, Farmer } from '@/lib/types';
-import { Field } from '../../ui/Form';
+// The farmer or buyer in a form: someone we know, or a new person. The form sends the id, or the name with `_new`.
+import { useState } from 'react';
+import type { Buyer, Farmer, Id } from '@/lib/types';
+import NamePicker, { type Who } from '../NamePicker';
 
-const MOST_NAMES = 500; // more names than this make the box slow
-
-export default function NameField({ name, label, people, value }: { name: string; label: string; people: (Farmer | Buyer)[]; value?: string }) {
+export default function NameField({ name, label, people, start }: { name: string; label: string; people: (Farmer | Buyer)[]; /** Already picked. */ start?: Id }) {
+  const [who, setWho] = useState<Who>(() => { const p = people.find((x) => x.id === start); return { id: p?.id ?? null, name: p?.name ?? '', fresh: false }; });
   return (
-    <>
-      <datalist id={`dl-${name}`}>{people.slice(0, MOST_NAMES).map((p) => <option key={p.id} value={p.name} />)}</datalist>
-      <Field name={name} label={label} value={value} required maxLength={80} list={`dl-${name}`} autoComplete="off" />
-    </>
+    <div className="fld" data-namefield={name}>
+      <span>{label}</span>
+      <NamePicker people={people} value={who} onChange={(next) => setWho(next)} />
+      <input type="hidden" name={`${name}_id`} value={who.id ?? ''} />
+      <input type="hidden" name={`${name}_new`} value={who.fresh ? who.name : ''} />
+    </div>
   );
 }

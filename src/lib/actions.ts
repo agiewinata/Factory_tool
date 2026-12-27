@@ -137,7 +137,7 @@ export function weighTruck(id: Id) {
 /** Records a delivery for an order: a sale to that buyer. */
 export function deliverOrder(o: M.OrderRow) {
   set({ mill: o.mill_id });
-  openSheet({ kind: 'flow', flow: 'sell', who: o.buyer_id, whoName: getApp().data.buyers.find((b) => b.id === o.buyer_id)?.name || '', item: o.item, order: o.id });
+  openSheet({ kind: 'flow', flow: 'sell', order: o.id });
 }
 
 // ------------------------------------------------------------ small choices on the pages
