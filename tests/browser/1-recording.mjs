@@ -143,7 +143,7 @@ export default async function recording() {
   await step('settings, each on its own page: opening stock, tax, team, mill location', async () => {
     await go(p, 'stock');
     await submit(p, 'adjust', { kg: '10000', note: 'Stok awal' });
-    await see(p, '#toast', /Tersimpan/);
+    await see(p, '#toast', /Disimpan/);
     await go(p, 'tax');
     await submit(p, 'tax', { regime: 'normal', pph25_monthly: '5000000' });
     await see(p, '#p-tax', /Rp5,0 jt/);

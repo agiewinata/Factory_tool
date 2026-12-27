@@ -104,7 +104,7 @@ export default async function oversight() {
     await p.locator('#p-approvals [data-photorule]').first().click();
     await p.waitForSelector('#p-approvals [data-photorule][aria-checked=false]');
     await submit(p, 'rules', { limit: '' });
-    await see(p, '#toast', /Tersimpan/);
+    await see(p, '#toast', /Disimpan/);
   });
   await step('add a mill from the home page: it starts with the first mill\'s machines and settings', async () => {
     const mills = () => sql('select * from public.mills where org_id = $1 order by created_at', [org]);

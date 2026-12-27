@@ -43,6 +43,7 @@ export async function open(width = 390, height = width < 1000 ? 844 : 900, { off
     const time = Array.from({ length: 48 }, (_, i) => new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate(), i)).toISOString().slice(0, 13) + ':00');
     route.fulfill({ json: { hourly: { time, precipitation_probability: time.map((_, i) => (i % 24 >= 15 ? 70 : 10)) } } });
   });
+  context.setDefaultTimeout(15000);
   const p = await context.newPage();
   p.on('pageerror', (e) => problems.push(`${width}px: ${e.message}`));
   p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_INTERNET_DISCONNECTED/.test(m.text())) problems.push(`${width}px console: ${m.text()}`); });
@@ -55,24 +56,29 @@ export const shot = (p, name) => p.screenshot({ path: `${SHOTS}/${name}.png` });
 export const settle = (p, ms = 1600) => p.waitForTimeout(ms);
 export const text = (p, selector) => p.locator(selector).first().innerText();
 /** Waits until this is written somewhere. */
-export const see = (p, selector, words) => p.locator(selector).filter({ hasText: words }).first().waitFor({ timeout: 15000 });
+export const see = (p, selector, words) => p.locator(selector).filter({ hasText: words }).first().waitFor();
 
 let passed = 0;
+const failed = [];
+/** One check. When it fails the next ones still run, so one run shows everything that is wrong. */
 export async function step(name, run) {
-  try { await run(); passed++; console.log('ok -', name); } catch (e) { console.log('NOT OK -', name); throw e; }
+  try { await run(); passed++; console.log('ok -', name); } catch (e) {
+    failed.push(name);
+    console.log('NOT OK -', name, '\n', e.stack);
+    for (const context of browser.contexts()) for (const p of context.pages()) console.log('  Open page:', p.url(), (await p.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 600));
+  }
 }
 /** Runs the tests one after the other, then says how it went. */
 export async function runAll(tests) {
   try {
     for (const test of tests) await test();
-    if (problems.length) throw new Error('the pages had errors');
-    console.log(`\n${passed} checks passed, no script errors.`);
-  } catch (e) {
-    console.error(e);
-    if (problems.length) console.error('Problems:', problems);
-    for (const context of browser.contexts()) for (const p of context.pages()) console.error('Open page:', p.url(), (await p.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 500));
-    process.exitCode = 1;
-  } finally { await browser.close(); await box.close(); await db.end(); }
+  } catch (e) { failed.push('the test itself'); console.error(e); }
+  await browser.close();
+  await box.close();
+  await db.end();
+  if (problems.length) console.error('Script errors, or things the safety rules blocked:', [...new Set(problems)]);
+  console.log(`\n${passed} checks passed, ${failed.length} failed${failed.map((name) => `\n  - ${name}`).join('')}`);
+  if (failed.length || problems.length) process.exitCode = 1;
 }
 
 // ------------------------------------------------------------ taps
