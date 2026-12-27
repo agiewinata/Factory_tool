@@ -1,15 +1,15 @@
 // Signing up, confirming, signing in, a new password and 2-step login, against the running app.
-// Needs: the app at APP_URL (or http://localhost:5272), and in .env its DATABASE_URL and SMTP_URL=smtp://127.0.0.1:5299 (this test reads the emails there).
+// Needs: the app at APP_URL (or http://localhost:5173), and in .env its DATABASE_URL and SMTP_URL=smtp://127.0.0.1:5299 (this test reads the emails there).
 // RATE_LIMITS=off must not be set: the last tests check the limits.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { APP, PASSWORD, Person, company, db, someone, sql, uuid } from './api-help.js';
+import { APP, PASSWORD, Person, company, someone, sql, uuid, finish } from './api-help.js';
 import { openMailbox } from './mailbox.js';
 import { totp } from '../totp.js';
 
 let box;
 before(async () => { box = await openMailbox(); });
-after(async () => { await box.close(); await db.end(); });
+after(async () => { await box.close(); await finish(); });
 
 const signUp = (who, password = PASSWORD, extra = {}) => who.post('/api/auth/sign-up/email', { name: '', email: who.email, password, ...extra });
 const newPerson = (name) => new Person(`${name}.${uuid().slice(0, 8)}@giling.test`);

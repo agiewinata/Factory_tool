@@ -24,7 +24,8 @@ const config: NextConfig = {
   allowedDevOrigins: wifi,
   devIndicators: false,
   poweredByHeader: false,
-  agentRules: false, // AGENTS.md is written by hand
+  agentRules: false, // AGENTS.md is written by hand,
+  experimental: { agentUpgrade: false }, // so Next.js adds nothing to it
   headers: async () => [
     { source: '/:path*', headers: Object.entries(SAFETY).map(([key, value]) => ({ key, value })) },
     { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] }, // so a new version reaches the phones at once

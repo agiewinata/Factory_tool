@@ -31,11 +31,7 @@ function OnPhone({ s }: { s: MillSnapshot }) {
       <div className="dstate"><MillState st={V.status(s)} /><span>{t('yield')} {f.pct(s.terms.yield)}</span></div>
       <div style={{ margin: '26px -4px 6px' }}><FlowDrawing s={s} /></div>
       <div className="figs" style={{ borderTop: '1px solid var(--line)', marginTop: 14 }}><MillFigures s={s} /></div>
-      <MoneyPerKg s={s} />
-      <Quality s={s} />
-      <Machines s={s} />
-      <StockOf s={s} />
-      <TodaysPurchases s={s} />
+      <Parts s={s} />
       <div style={{ height: 24 }} />
     </>
   );
@@ -61,10 +57,10 @@ function OnComputer({ s }: { s: MillSnapshot }) {
       </div>
       <div style={{ borderTop: '1px solid var(--ink)', padding: '28px 0 18px' }}><FlowDrawing s={s} /></div>
       <div className="wfig" style={{ borderTop: '1px solid var(--line)' }}><MillFigures s={s} /></div>
-      <div className="dg">
-        <div><MoneyPerKg s={s} /><StockOf s={s} /><TodaysPurchases s={s} /></div>
-        <div><Quality s={s} /><Machines s={s} /></div>
-      </div>
+      <div><Parts s={s} /></div>
     </>
   );
 }
+
+/** Below the drawing and the numbers, the same on both. Each part shows only to people whose role may see it. */
+const Parts = ({ s }: { s: MillSnapshot }) => <><MoneyPerKg s={s} /><Quality s={s} /><Machines s={s} /><StockOf s={s} /><TodaysPurchases s={s} /></>;

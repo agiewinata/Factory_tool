@@ -27,6 +27,9 @@ export const beforeAuth = createAuthMiddleware(async (ctx) => {
 export async function beforeSession({ userId }: { userId: string }) {
   const { rows } = await pool().query<{ banned: boolean }>('select banned from auth.users where id = $1', [userId]);
   if (rows[0]?.banned) throw new APIError('FORBIDDEN', { code: 'BANNED', message: 'This account is closed' });
+  // A good moment to clear away what is over: old counts of tries, and logins that ran out.
+  await pool().query('delete from auth.rate_limits where last_request < $1', [Date.now() - 24 * 3600_000]);
+  await pool().query('delete from auth.sessions where expires_at < now()');
 }
 
 /** Turning 2-step login on signs out every other phone and computer (this one gets a new login right after). */

@@ -1,40 +1,35 @@
-// Makes preview/preview-data.json: the sample mill as the app saves it on a phone, for the stand-alone
-// preview (npm run build:preview). Needs the local database and the app running (npm run db:start, npm run dev).
-// Run: CHROME_PATH=... node scripts/preview-data.mjs
-import { chromium } from 'playwright-core';
+// Makes preview/preview-data.json: the sample company of the demo (npm run demo). Run it again after a change in src/lib/demo.ts
+// or in the tables. Needs a database (npm run db:setup) and the app (npm run dev). Run: node scripts/preview-data.mjs
 import { writeFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
-import { createClient } from '@supabase/supabase-js';
+import './ts-hooks.js';
+import { Person, sql } from '../tests/api/api-help.js';
 
-const APP = process.env.APP_URL || 'http://localhost:5173/';
-const st = JSON.parse(execFileSync('npx', ['supabase', 'status', '-o', 'json'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString());
-const admin = createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSession: false } });
-await admin.from('app_settings').update({ anyone_can_create_company: true }).eq('id', true);
-const email = `preview-${Date.now()}@test.local`, PW = 'preview-password-123';
-const { data: made, error } = await admin.auth.admin.createUser({ email, password: PW, email_confirm: true });
-if (error) throw error;
-const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox'] });
-try {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'id-ID', timezoneId: 'Asia/Jakarta', serviceWorkers: 'block' });
-  await ctx.route('https://api.open-meteo.com/**', (r) => r.fulfill({ json: {} }));
-  const p = await ctx.newPage();
-  await p.goto(APP + '#web');
-  await p.fill('input[name=email]', email);
-  await p.fill('input[name=password]', PW);
-  await p.click('form[data-form=auth] button[type=submit]');
-  await p.click('[data-demo]');
-  await p.waitForSelector('#wm h1', { timeout: 120000 });
-  await p.waitForTimeout(3000);
-  const got = await p.evaluate(() => {
-    const org = JSON.parse(localStorage.getItem('giling:org'));
-    return { org, data: localStorage.getItem('giling:data:' + org), me: localStorage.getItem('giling:me') };
-  });
-  // The sample owner gets a made-up address, so no test address ends up in the preview.
-  const anon = (s) => s.split(email).join('pemilik@contoh.id');
-  const me = JSON.parse(anon(got.me));
-  me.userId = made.user.id;
-  const data = JSON.parse(anon(got.data));
-  const out = { version: new Date().toISOString(), at: new Date().toISOString(), orgId: got.org, userId: made.user.id, me, data };
-  writeFileSync('preview/preview-data.json', JSON.stringify(out));
-  console.log('preview/preview-data.json:', (JSON.stringify(out).length / 1024).toFixed(0), 'KB,', data.buys.length, 'purchases');
-} finally { await browser.close(); }
+const { answerWith } = await import('../src/lib/api.ts');
+const { makeDemo } = await import('../src/lib/demo.ts');
+const { loadOrg } = await import('../src/lib/load.ts');
+
+const owner = new Person(`preview-${Date.now()}@test.local`), password = 'preview-password-123';
+await owner.post('/api/auth/sign-up/email', { name: '', email: owner.email, password });
+await sql('update auth.users set email_verified = true where email = $1', [owner.email]);
+const [{ before }] = await sql('select anyone_can_create_company as before from public.app_settings');
+await sql('update public.app_settings set anyone_can_create_company = true');
+await owner.signIn(password);
+
+// The same code that makes the sample company in the app, asking the server from here instead of from a browser.
+answerWith(async (path, { method = 'GET', query = {}, body }) => {
+  const given = Object.entries(query).filter(([, value]) => value !== undefined);
+  const { status, data } = await owner.ask(method, `/api/${path}?${new URLSearchParams(given)}`, body);
+  if (status !== 200) throw new Error(`${method} ${path}: ${status} ${JSON.stringify(data)}`);
+  return data;
+});
+const org = await makeDemo('id');
+const data = await loadOrg(org);
+const { data: me } = await owner.get('/api/me');
+await sql('update public.app_settings set anyone_can_create_company = $1', [before]);
+
+// The sample owner gets a made-up address, so no test address ends up in the demo.
+const at = new Date().toISOString();
+const sample = JSON.stringify({ version: at, at, me, data }).replaceAll(owner.email, 'pemilik@contoh.id');
+writeFileSync(process.argv[2] ?? 'preview/preview-data.json', sample);
+console.log(`The sample: ${Math.round(sample.length / 1024)} KB, ${data.buys.length} purchases`);
+process.exit(0);

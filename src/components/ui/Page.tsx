@@ -14,12 +14,10 @@ interface Props {
   /** Other words than the page's own name and line. */
   title?: ReactNode;
   sub?: ReactNode;
-  /** On a computer: use the whole width. */
-  wide?: boolean;
   children: ReactNode;
 }
 
-export default function Page({ name, title, sub, wide = false, children }: Props) {
+export default function Page({ name, title, sub, children }: Props) {
   const { S, t } = useApp();
   const [words, line] = t('pages')[name];
   const head = { title: title ?? words, sub: sub ?? line };
@@ -38,7 +36,7 @@ export default function Page({ name, title, sub, wide = false, children }: Props
     <>
       <WebBar name={name} />
       <div className="wh"><div><h1>{head.title}</h1><p>{head.sub}</p></div></div>
-      {wide ? children : <div style={{ maxWidth: 860 }}>{children}</div>}
+      <div>{children}</div>
     </>
   );
 }

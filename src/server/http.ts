@@ -14,8 +14,10 @@ export function sameSite(request: Request) {
   if (request.method === 'GET') return;
   const origin = request.headers.get('origin');
   if (origin === null) return; // not a browser
-  const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host');
-  if (!URL.canParse(origin) || new URL(origin).host !== host) throw new Refusal(403, 'other_site', 'this came from another website');
+  const own = [process.env.APP_URL && new URL(process.env.APP_URL).host, request.headers.get('x-forwarded-host') ?? request.headers.get('host')];
+  if (URL.canParse(origin) && own.includes(new URL(origin).host)) return;
+  console.error(`Refused a request from ${origin}: this app is ${own.filter(Boolean).join(' or ')}. If that is your own address, put it in APP_URL.`);
+  throw new Refusal(403, 'other_site', 'this came from another website');
 }
 
 /** Reads what was sent, and stops as soon as it is too big or of another kind. */

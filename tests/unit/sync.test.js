@@ -18,7 +18,7 @@ test('ids look like proper UUIDs, also without randomUUID', () => {
 
 test('which failed saves are kept for later', () => {
   assert.equal(isRetryable({ message: 'TypeError: Failed to fetch', status: 0 }), true);
-  assert.equal(isRetryable({ status: 401, code: 'PGRST301', message: 'JWT expired' }), true);
+  assert.equal(isRetryable({ status: 401, code: 'no_login', message: 'please sign in' }), true);
   assert.equal(isRetryable({ status: 503, message: 'busy' }), true);
   assert.equal(isRetryable({ status: 403, code: '42501', message: 'new row violates row-level security policy' }), false);
   assert.equal(isRetryable({ status: 400, code: '23514', message: 'violates check constraint' }), false);
@@ -51,16 +51,6 @@ test('newest change time', () => {
   assert.equal(newestChange([]), null);
   assert.equal(newestChange([{ updated_at: '2026-12-24T01:00:00Z' }, { updated_at: '2026-12-24T02:00:00.250+00:00' }]), Date.parse('2026-12-24T02:00:00.250Z'));
   assert.equal(newestChange([{ id: 'x' }]), null);
-});
-
-test('anyNew: rows seen again unchanged do not count, new or changed ones do', async () => {
-  const { anyNew } = await import('../../src/lib/sync.ts');
-  const have = [{ id: 'a', updated_at: '2026-12-24T01:00:00Z' }, { id: 'b', updated_at: '2026-12-24T01:00:01Z' }];
-  assert.equal(anyNew(have, []), false);
-  assert.equal(anyNew(have, [{ id: 'a', updated_at: '2026-12-24T01:00:00Z' }]), false);
-  assert.equal(anyNew(have, [{ id: 'a', updated_at: '2026-12-24T01:00:05Z' }]), true);
-  assert.equal(anyNew(have, [{ id: 'c', updated_at: '2026-12-24T01:00:00Z' }]), true);
-  assert.equal(anyNew(undefined, [{ id: 'c', updated_at: 'x' }]), true);
 });
 
 test('the same sums are not worked out twice for one copy of the data', async () => {

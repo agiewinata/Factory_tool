@@ -1,6 +1,6 @@
 'use client';
 
-// Two big numbers next to each other, at the top of every tab of the oversight screen.
+// The two big numbers at the top of a page.
 import type { ReactNode } from 'react';
 
 export interface Figure { label: string; value: ReactNode; note: string; color?: '' | 'neg' | 'wrn' }

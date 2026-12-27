@@ -43,14 +43,14 @@ export default function Overview() {
         </div>
       </div>
       <TopNumbers calc={calc} />
-      <div className="wg"><MainColumn /><SideColumn /></div>
+      <Parts />
     </>
   );
 }
 
 const sum = (snaps: MillSnapshot[], of: (s: MillSnapshot) => number) => snaps.reduce((a, s) => a + of(s), 0);
 
-/** The big numbers in a row: rice, profit, paddy bought, and the price where buying stops paying. */
+/** The big numbers: rice, profit, paddy bought, and the price where buying stops paying. */
 function TopNumbers({ calc }: { calc: ReturnType<typeof calcOut> | null }) {
   const { S, V, t, f } = useApp();
   const { snaps } = V;
@@ -66,24 +66,23 @@ function TopNumbers({ calc }: { calc: ReturnType<typeof calcOut> | null }) {
   );
 }
 
-/** The wide column: the mills, the gate and the weather, the charts, and the stock. */
-function MainColumn() {
+/** Everything of today below each other, the most urgent first. */
+function Parts() {
   const { V, t } = useApp();
   const { snaps } = V;
   const inStock = (item: keyof StockByItem) => sum(snaps, (s) => s.stock[item]);
   return (
     <div>
-      <Heading top={0} extra={<span className="lab">{t('clickRow')}</span>}>{t('all')}</Heading>
+      <Heading extra={<PageLink to="alerts">{t('every')}</PageLink>}>{t('pages').alerts[0]}</Heading>
+      <div className="alist"><AlertList /></div>
+      <Heading extra={<span className="lab">{t('clickRow')}</span>}>{t('all')}</Heading>
       <MillTable />
-      <div className="e-2" style={{ marginTop: 40 }}>
-        {(V.canSee('buy') || V.money) && <div><Heading top={0}>{t('atGate')}</Heading><Gate /></div>}
-        <div><Heading top={0}>{t('weather')}</Heading><Weather /></div>
-      </div>
-      {V.money && <><Heading>{t('week')}</Heading><WeekChart pre="ww" /></>}
-      <div className="e-2">
-        {V.money && <div><Heading>{t('cal')}</Heading><ProfitCalendar /></div>}
-        <div><Heading>{t('price30')}</Heading><PriceChart /></div>
-      </div>
+      {(V.canSee('buy') || V.money) && <><Heading>{t('atGate')}</Heading><Gate /></>}
+      <Heading>{t('weather')}</Heading><Weather />
+      <Heading>{t('today')}</Heading><Timeline />
+      <OwedSummary />
+      {V.money && <><Heading>{t('week')}</Heading><WeekChart pre="ww" /><Heading>{t('cal')}</Heading><ProfitCalendar /></>}
+      <Heading>{t('price30')}</Heading><PriceChart />
       {snaps.length > 1 && V.money && <><Heading>{t('compare')}</Heading><Compare /></>}
       {V.canSee('stock') && (
         <>
@@ -91,20 +90,6 @@ function MainColumn() {
           <StockBars stock={{ paddy: inStock('paddy'), rice: inStock('rice'), broken: inStock('broken'), bran: inStock('bran'), husk: inStock('husk') }} />
         </>
       )}
-    </div>
-  );
-}
-
-/** The narrow column: alerts, what happened today, money owed, tax, and the best farmers. */
-function SideColumn() {
-  const { V, t } = useApp();
-  return (
-    <div>
-      <Heading top={0} extra={<PageLink to="alerts">{t('every')}</PageLink>}>{t('pages').alerts[0]}</Heading>
-      <div className="alist"><AlertList /></div>
-      <Heading>{t('today')}</Heading>
-      <Timeline />
-      <OwedSummary />
       {V.tax && V.money && <><Heading>{t('tax')}</Heading><TaxSummary /></>}
       {V.canSee('stock') && <><Heading>{t('farmers')}</Heading><BestFarmers /></>}
     </div>

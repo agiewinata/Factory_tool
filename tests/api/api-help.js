@@ -4,7 +4,7 @@ import { randomUUID as uuid } from 'node:crypto';
 
 export { uuid };
 try { process.loadEnvFile(new URL('../../.env', import.meta.url)); } catch { /* then the values come from outside */ }
-export const APP = (process.env.APP_URL || 'http://localhost:5272').replace(/\/$/, '');
+export const APP = (process.env.APP_URL || 'http://localhost:5173').replace(/\/$/, '');
 export const PASSWORD = 'kata sandi 123';
 export const db = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 3, allowExitOnIdle: true });
 export const sql = async (text, values) => (await db.query(text, values)).rows;
@@ -57,9 +57,20 @@ export async function someone(name) {
   return person;
 }
 
+/** Who may start a company is a setting in the database. The tests open it, and finish() puts it back as it was. */
+let before;
+async function letAnyoneStart() {
+  before ??= (await sql('select anyone_can_create_company as open from public.app_settings'))[0].open;
+  await sql('update public.app_settings set anyone_can_create_company = true');
+}
+export async function finish() {
+  if (before !== undefined) await sql('update public.app_settings set anyone_can_create_company = $1', [before]);
+  await db.end();
+}
+
 /** A company with an owner, one mill, a farmer and a buyer. */
 export async function company(name) {
-  await sql('update public.app_settings set anyone_can_create_company = true');
+  await letAnyoneStart();
   const owner = await someone(`owner-${name}`);
   const org = (await owner.post('/api/company', { name: `PB ${name}`, mill: 'Satu', capacity: 50 })).data.id;
   const mill = (await owner.sync(org)).data.mills[0].id;

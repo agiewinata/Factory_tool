@@ -17,8 +17,19 @@ jobs:
   all:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
     env:
       NEXT_TELEMETRY_DISABLED: 1
+      # A database only for this run. Like on Neon, the app's login owns it but is not a superuser.
+      DATABASE_URL: postgres://giling:test@127.0.0.1:5432/giling
+      SMTP_URL: smtp://127.0.0.1:5299
+      BETTER_AUTH_SECRET: only-for-the-tests-on-github-0123456789
     steps:
       - uses: actions/checkout@v4
 
@@ -39,37 +50,49 @@ jobs:
       - name: Sums, syncing, receipts, Excel
         run: npm test
 
-      - name: Start a local Supabase (database, logins, test inbox)
+      - name: Make the database (twice, because running it again must be safe)
         run: |
-          npm run db:start
-          npx supabase status -o json > /tmp/st.json
-          node -e "const s=require('/tmp/st.json');require('fs').writeFileSync('.env','NEXT_PUBLIC_SUPABASE_URL='+s.API_URL+'\nNEXT_PUBLIC_SUPABASE_ANON_KEY='+s.ANON_KEY+'\n')"
+          export PGPASSWORD=test
+          psql -h 127.0.0.1 -U postgres -c "create role giling login password 'test' createrole createdb bypassrls"
+          psql -h 127.0.0.1 -U postgres -c "create database giling owner giling"
+          npm run db:setup
+          npm run db:setup
 
       - name: Database rules and attacks
         run: npm run test:db
 
-      - name: Start the app (live and built)
+      - name: Start the app (as you work on it, built, and the demo)
         run: |
-          npm run build:preview
           npm run build
-          nohup node scripts/serve.mjs dist-preview 4174 > /tmp/demo.log 2>&1 &
-          nohup npm run dev > /tmp/dev.log 2>&1 &
-          nohup npm run preview > /tmp/preview.log 2>&1 &
-          for i in $(seq 60); do curl -sf http://localhost:5173/ >/dev/null && curl -sf http://localhost:4173/ >/dev/null && exit 0; sleep 1; done; cat /tmp/dev.log /tmp/preview.log; exit 1
+          node scripts/demo.mjs --build-only
+          RATE_LIMITS=off nohup npm run dev > /tmp/dev.log 2>&1 &
+          nohup npm start -- -p 4173 > /tmp/built.log 2>&1 &
+          nohup node scripts/demo.mjs --no-build > /tmp/demo.log 2>&1 &
+          for port in 5173 4173 4174; do
+            for i in $(seq 60); do curl -sf http://localhost:$port/ > /dev/null && continue 2; sleep 1; done
+            cat /tmp/*.log; exit 1
+          done
 
-      - name: Every screen in a real browser
-        run: npm run test:e2e
+      - name: Every API route, logins and attacks
+        run: APP_URL=http://localhost:4173 npm run test:api
 
-      - name: Opens with no signal, under its safety rules
-        run: APP_URL=http://localhost:4173/ npm run test:offline
+      - name: Every page in a real browser
+        run: npm run test:browser
 
-      - name: Planted scripts never run (live and built)
+      - name: No signal, under the safety rules
+        run: APP_URL=http://localhost:4173 npm run test:offline
+
+      - name: Planted scripts never run (while working on it, and built)
         run: |
-          APP_URL=http://localhost:5173/ npm run test:attack-ui
-          APP_URL=http://localhost:4173/ npm run test:attack-ui
+          APP_URL=http://localhost:5173 npm run test:attack-ui
+          APP_URL=http://localhost:4173 npm run test:attack-ui
 
       - name: The demo with the sample mill
-        run: npm run test:demo
+        run: APP_URL=http://localhost:4174 npm run test:demo
+
+      - name: What the app wrote
+        if: failure()
+        run: tail -n 60 /tmp/dev.log /tmp/built.log /tmp/demo.log
 
       - name: Keep the screenshots
         if: always()

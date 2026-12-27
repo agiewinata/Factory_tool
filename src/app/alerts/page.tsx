@@ -8,8 +8,8 @@ import { useApp } from '@/lib/store';
 export default function AlertsPage() {
   const { S } = useApp();
   return (
-    <Page name="alerts" wide>
-      {S.mode === 'phone' ? <AlertList /> : <div className="alist" style={{ maxWidth: 760, borderTop: '1px solid var(--ink)' }}><AlertList /></div>}
+    <Page name="alerts">
+      {S.mode === 'phone' ? <AlertList /> : <div className="alist" style={{ borderTop: '1px solid var(--ink)' }}><AlertList /></div>}
     </Page>
   );
 }

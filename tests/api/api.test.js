@@ -1,11 +1,11 @@
 // The app's own API, used the normal way, against the running app (see login.test.js for what it needs).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { changes, company, db, jpeg, samples, sql, staff, today, uuid } from './api-help.js';
+import { changes, company, jpeg, samples, sql, staff, today, uuid, finish } from './api-help.js';
 
 let c;
 before(async () => { c = await company('Maju'); });
-after(() => db.end());
+after(finish);
 
 /** The newest change times the browser would send. */
 const newest = (data) => Object.fromEntries(['buys', 'sales', 'runs', 'gate', 'expenses', 'advances', 'orders', 'cash', 'permits']

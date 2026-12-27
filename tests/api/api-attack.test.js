@@ -3,7 +3,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { request } from 'node:http';
-import { APP, Person, changes, company, db, jpeg, samples, sql, staff, today, uuid } from './api-help.js';
+import { APP, Person, changes, company, jpeg, samples, sql, staff, today, uuid, finish } from './api-help.js';
 
 let ours, theirs, rows, theirRows;
 const JOBS = {};
@@ -19,7 +19,7 @@ before(async () => {
   [rows, theirRows] = [await oneOfEach(ours), await oneOfEach(theirs)];
   for (const role of ['manager', 'clerk', 'operator', 'accountant', 'viewer']) JOBS[role] = await staff(ours, role);
 });
-after(() => db.end());
+after(finish);
 
 /** A request with the address exactly as written (fetch would tidy up "../" first). Gives the status. */
 const exactly = (who, method, path, body) => new Promise((done, fail) => {

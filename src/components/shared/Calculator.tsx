@@ -23,8 +23,8 @@ export function calcOut({ S, V, t, f, isId }: App) {
 
 interface Slider { key: CalcKey; name: string; min: number; max: number; step: number; show: (v: number) => string; hint: string }
 
-/** The five sliders. `pre` starts their ids: 'pc' on the phone, 'wc' on the web. */
-export function Sliders({ pre }: { pre: 'pc' | 'wc' }) {
+/** The five sliders. */
+export function Sliders() {
   const { S, V, t, f, isId } = useApp();
   const c = S.calc;
   if (!c) return null;
@@ -40,9 +40,9 @@ export function Sliders({ pre }: { pre: 'pc' | 'wc' }) {
     const filled = Math.max(0, Math.min(100, ((c[key] - min) / (max - min)) * 100));
     return (
       <div key={key} className="slider">
-        <label htmlFor={`${pre}-s-${key}`}>{name}<b id={`${pre}-o-${key}`}>{show(c[key])}</b></label>
+        <label htmlFor={`calc-s-${key}`}>{name}<b id={`calc-o-${key}`}>{show(c[key])}</b></label>
         <input
-          type="range" id={`${pre}-s-${key}`} data-k={key} min={min} max={max} step={step} value={c[key]}
+          type="range" id={`calc-s-${key}`} data-k={key} min={min} max={max} step={step} value={c[key]}
           onChange={(e) => slideCalc(key, +e.currentTarget.value)} style={{ '--p': `${filled}%` } as CSSProperties}
         />
         <div className="h">{hint}</div>

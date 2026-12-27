@@ -10,13 +10,7 @@ import { Field, Pick, SaveForm } from '@/components/ui/Form';
 import Page from '@/components/ui/Page';
 
 export default function TaxPage() {
-  const { S } = useApp();
-  const now = <><TaxSummary /><TaxHow /></>;
-  return (
-    <Page name="tax" wide>
-      {S.mode === 'phone' ? <>{now}<TaxForm /></> : <div className="wlegal"><div>{now}</div><div><TaxForm /></div></div>}
-    </Page>
-  );
+  return <Page name="tax"><TaxSummary /><TaxHow /><TaxForm /></Page>;
 }
 
 /** The tax sum, line by line, with what to watch out for. */

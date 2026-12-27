@@ -33,9 +33,8 @@ export async function sendMail(to: string, kind: MailKind, link: string): Promis
     console.log(`\n[email to ${to}] ${text.subject}\n${link}\n`);
     return;
   }
-  const { SMTP_URL, MAIL_FROM = 'Giling <no-reply@localhost>' } = process.env;
-  await createTransport(SMTP_URL).sendMail({
-    from: MAIL_FROM, to: { name: '', address: to }, subject: text.subject,
+  await createTransport(process.env.SMTP_URL).sendMail({
+    from: process.env.MAIL_FROM || 'Giling <no-reply@localhost>', to: { name: '', address: to }, subject: text.subject,
     text: `${text.id}\n${link}\n\n${text.idNot}\n\n---\n\n${text.en}\n${link}\n\n${text.enNot}\n`,
   });
 }

@@ -1,0 +1,43 @@
+// Indonesian words for permits and tax.
+import type { Entity, PermitKind, Regime } from '../types';
+
+export const legal = {
+  legalT: 'Izin & pajak',
+  final: 'PPh final 0,5%', finals: 'Dihitung dari penjualan yang dicatat',
+  howT: 'Cara hitungnya', howMonth: (m: string) => `Penjualan ${m}`, howBefore: 'Penjualan tahun ini sebelum bulan itu', howFree: 'Bebas pajak: Rp500 juta pertama tiap tahun', howFreeLeft: 'Sisa bebas pajak tahun ini', howBase: 'Yang kena 0,5%', howTax: 'Pajaknya (0,5%)', howNormal: 'Tarif umum: isi cicilan PPh 25 dari konsultan pajak Anda di bawah.',
+  taxWhy: {
+    regDate: 'Isi tanggal terdaftar sebagai wajib pajak, supaya bisa dicek sampai tahun berapa tarif 0,5% boleh dipakai.',
+    newBadan: 'CV, firma, atau PT yang terdaftar sejak 22 April 2026 tidak boleh memakai PPh final 0,5%. Pakai tarif umum dengan pembukuan.',
+    yearsUsed: (y: number | null) => `Batas waktu PPh final 0,5% sudah habis (sampai tahun pajak ${y}). Pakai tarif umum dengan pembukuan.`,
+    ptOne: 'PT perorangan boleh memakai tarif 0,5%, tapi ada batas tahunnya. Tanyakan ke kantor pajak sampai kapan.',
+  },
+  taxUntil: (y: number | null) => `Tarif 0,5% boleh dipakai sampai tahun pajak ${y}.`,
+  taxPerson: 'Orang pribadi boleh memakai tarif 0,5% tanpa batas tahun (PP 20/2026), selama penjualan setahun tidak lebih dari Rp4,8 miliar.',
+  taxOver: 'Penjualan tahun ini sudah lebih dari Rp4,8 miliar. Tahun ini tetap 0,5%, tapi mulai tahun depan harus pakai tarif umum dengan pembukuan. Tanyakan juga ke konsultan pajak soal pengukuhan PKP.',
+  taxOverLast: 'Penjualan tahun lalu lebih dari Rp4,8 miliar, jadi tahun ini mestinya sudah pakai tarif umum. Cek dengan konsultan pajak.',
+  taxOther: (x: string) => `Penjualan dedak dan sekam bulan itu ${x}. Ini bukan bahan pokok seperti beras, jadi tanyakan ke konsultan pajak apakah kena PPN.`,
+  taxNoReport: 'PPh final yang sudah dibayar tidak perlu dilaporkan lagi tiap bulan: bukti bayarnya dianggap sudah lapor. Kalau tanggal 15 hari libur, bayar di hari kerja berikutnya.',
+  taxYearly: (y: number, d: string, k: number) => `SPT Tahunan ${y} paling lambat ${d}${k >= 0 && k <= 60 ? `, ${k} hari lagi` : ''}.`,
+  taxAdvice: 'Ini hitungan bantu dari catatan di aplikasi, bukan nasihat pajak resmi. Cek dengan konsultan pajak atau kantor pajak sebelum membayar.',
+  taxSetT: 'Data pajak usaha', entityL: 'Bentuk usaha', entities: { person: 'Orang pribadi', pt_one: 'PT perorangan', koperasi: 'Koperasi', cv: 'CV', firma: 'Firma', pt: 'PT' } satisfies Record<Entity, string>,
+  regimeL: 'Cara bayar PPh', regimes: { final05: 'PPh final 0,5% dari penjualan', normal: 'Tarif umum (dengan pembukuan)' } satisfies Record<Regime, string>,
+  regL: 'Tanggal terdaftar sebagai wajib pajak', priorL: (y: number) => `Penjualan ${y} sebelum memakai aplikasi (Rp)`, priorHint: 'Supaya batas Rp500 juta dan Rp4,8 miliar dihitung benar.',
+  permitAdd: 'Tambah izin', permitNone: 'Belum ada izin yang dicatat.', permitSuggest: 'Biasanya perlu, belum dicatat', permitRenew: 'Perpanjang',
+  permitName: 'Nama izin', permitNo: 'Nomor izin (boleh kosong)', permitFrom: 'Tanggal terbit (boleh kosong)', permitUntil: 'Berlaku sampai (kosongkan kalau tidak habis)', permitKind: 'Jenis izin', allBiz: 'Seluruh usaha',
+  permitSaved: 'Izin disimpan.', permitRenewed: 'Izin diperpanjang. Yang lama disembunyikan.', permitDates: 'Tanggal habis tidak boleh sebelum tanggal terbit.',
+  permitGone: (k: number) => `Sudah habis ${-k} hari lalu`, permitSoon: (k: number) => (k === 0 ? 'Habis hari ini' : `Habis dalam ${k} hari`), permitOk: (d: string) => `Berlaku sampai ${d}`, permitForever: 'Tidak ada tanggal habis',
+  permitAdvice: 'Daftar ini panduan umum untuk penggilingan padi. Izin yang benar-benar perlu bisa beda per daerah dan ukuran usaha: cek di oss.go.id atau DPMPTSP setempat.',
+  permitKinds: {
+    nib: ['NIB (OSS)', 'Nomor Induk Berusaha dari oss.go.id. Berlaku selama usaha jalan; perbarui datanya kalau usaha berubah.'],
+    standard: ['Sertifikat Standar', 'Lewat OSS, untuk usaha menengah dan besar.'],
+    env: ['SPPL atau UKL-UPL', 'Dokumen lingkungan. Usaha kecil biasanya cukup SPPL lewat OSS.'],
+    building: ['PBG (dulu IMB) dan SLF', 'Persetujuan bangunan dan sertifikat laik fungsi dari pemda.'],
+    scale: ['Tera ulang timbangan', 'Timbangan untuk jual beli ditera ulang tiap tahun di UPT metrologi.'],
+    bpjs: ['BPJS Ketenagakerjaan dan Kesehatan', 'Wajib untuk karyawan.'],
+    k3: ['Pemeriksaan K3', 'Riksa uji mesin, genset, ketel pengering, dan instalasi listrik.'],
+    halal: ['Sertifikat halal', 'Untuk beras yang dikemas dan diberi merek.'],
+    food: ['Izin edar PSAT PD', 'Untuk beras kemasan bermerek, dari dinas pangan atau pertanian.'],
+    land: ['PBB tanah dan bangunan', 'Pajak bumi dan bangunan, dibayar tiap tahun.'],
+    other: ['Izin lain', ''],
+  } satisfies Record<PermitKind, [string, string]>,
+};

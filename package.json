@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev -p 5173",
     "build": "next build && node scripts/finish-build.mjs",
-    "start": "next start -p 4173",
+    "start": "next start",
     "demo": "node scripts/demo.mjs",
     "db:setup": "node scripts/db-setup.mjs",
     "types": "next typegen && tsc --noEmit",
