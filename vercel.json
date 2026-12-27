@@ -13,5 +13,5 @@
       ]
     }
   ],
-  "rewrites": [{ "source": "/((?!assets/|.*\\.).*)", "destination": "/index.html" }]
+  "rewrites": [{ "source": "/((?!_next/|.*\\.).*)", "destination": "/" }]
 }

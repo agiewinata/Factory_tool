@@ -1,7 +1,7 @@
 // Tests for the sums. Run with `npm test`. No database needed.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import * as M from '../src/model.js';
+import * as M from '../src/lib/model.ts';
 
 const close = (a, b, eps = 0.01) => assert.ok(Math.abs(a - b) < eps, `${a} is not close to ${b}`);
 // 23 Dec 2026, 14:00 in Jakarta (07:00 UTC)

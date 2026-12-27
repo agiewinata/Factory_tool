@@ -5,9 +5,9 @@ import { writeFileSync, mkdtempSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import * as M from '../src/model.js';
-import { makeXlsx, makeWorkbook } from '../src/xlsx.js';
-import { receiptText, waNumber, waLink } from '../src/receipt.js';
+import * as M from '../src/lib/model.ts';
+import { makeXlsx, makeWorkbook } from '../src/lib/xlsx.ts';
+import { receiptText, waNumber, waLink } from '../src/lib/receipt.ts';
 
 const NOW = Date.parse('2026-12-23T07:00:00Z');
 const at = (day, hhmm = '09:00') => new Date(`${day}T${hhmm}:00+07:00`).toISOString();

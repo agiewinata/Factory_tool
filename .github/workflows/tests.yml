@@ -17,6 +17,8 @@ jobs:
   all:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
     steps:
       - uses: actions/checkout@v4
 
@@ -31,6 +33,9 @@ jobs:
           pip install openpyxl
           npx playwright-core install --with-deps chromium
 
+      - name: Types
+        run: npm run types
+
       - name: Sums, syncing, receipts, Excel
         run: npm test
 
@@ -38,7 +43,7 @@ jobs:
         run: |
           npm run db:start
           npx supabase status -o json > /tmp/st.json
-          node -e "const s=require('/tmp/st.json');require('fs').writeFileSync('.env','VITE_SUPABASE_URL='+s.API_URL+'\nVITE_SUPABASE_ANON_KEY='+s.ANON_KEY+'\n')"
+          node -e "const s=require('/tmp/st.json');require('fs').writeFileSync('.env','NEXT_PUBLIC_SUPABASE_URL='+s.API_URL+'\nNEXT_PUBLIC_SUPABASE_ANON_KEY='+s.ANON_KEY+'\n')"
 
       - name: Database rules and attacks
         run: npm run test:db
@@ -46,8 +51,8 @@ jobs:
       - name: Start the app (live and built)
         run: |
           npm run build
-          nohup npx vite --port 5173 --strictPort > /tmp/dev.log 2>&1 &
-          nohup npx vite preview --port 4173 --strictPort > /tmp/preview.log 2>&1 &
+          nohup npm run dev > /tmp/dev.log 2>&1 &
+          nohup npm run preview > /tmp/preview.log 2>&1 &
           for i in $(seq 60); do curl -sf http://localhost:5173/ >/dev/null && curl -sf http://localhost:4173/ >/dev/null && exit 0; sleep 1; done; cat /tmp/dev.log /tmp/preview.log; exit 1
 
       - name: Every screen in a real browser

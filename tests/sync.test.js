@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { uuid, isRetryable, mergeRows, newestChange } from '../src/sync.js';
+import { uuid, isRetryable, mergeRows, newestChange } from '../src/lib/sync.ts';
 
 test('ids look like proper UUIDs, also without randomUUID', () => {
   const re = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -54,7 +54,7 @@ test('newest change time', () => {
 });
 
 test('anyNew: rows seen again unchanged do not count, new or changed ones do', async () => {
-  const { anyNew } = await import('../src/sync.js');
+  const { anyNew } = await import('../src/lib/sync.ts');
   const have = [{ id: 'a', updated_at: '2026-12-24T01:00:00Z' }, { id: 'b', updated_at: '2026-12-24T01:00:01Z' }];
   assert.equal(anyNew(have, []), false);
   assert.equal(anyNew(have, [{ id: 'a', updated_at: '2026-12-24T01:00:00Z' }]), false);
@@ -64,7 +64,7 @@ test('anyNew: rows seen again unchanged do not count, new or changed ones do', a
 });
 
 test('the same sums are not worked out twice for one copy of the data', async () => {
-  const M = await import('../src/model.js');
+  const M = await import('../src/lib/model.ts');
   const data = { orders: [{ id: 'o', mill_id: 'm', kg: 10, created_at: new Date().toISOString() }], orderStatus: [], sales: [], advances: [], advBal: [{ farmer_id: 'f', left_rp: 5 }], buys: [] };
   assert.equal(M.orderRows(data, ['m']), M.orderRows(data, ['m']));
   assert.notEqual(M.orderRows(data, ['m']), M.orderRows(data, ['x']));

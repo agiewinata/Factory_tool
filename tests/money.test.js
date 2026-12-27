@@ -1,9 +1,9 @@
 // Expenses, farmer advances (kasbon), buyer orders, the daily report and printer bytes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import * as M from '../src/model.js';
-import { reportText, escposBytes } from '../src/report.js';
-import { receiptText } from '../src/receipt.js';
+import * as M from '../src/lib/model.ts';
+import { reportText, escposBytes } from '../src/lib/report.ts';
+import { receiptText } from '../src/lib/receipt.ts';
 
 const NOW = Date.parse('2026-12-24T05:00:00Z'); // 12.00 in Jakarta
 const at = (day, h = 9) => new Date(Date.parse(day + 'T00:00:00Z') + (h - 7) * 3600000).toISOString();

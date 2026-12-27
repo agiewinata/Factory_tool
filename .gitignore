@@ -1,5 +1,7 @@
 node_modules
-dist
+.next
+.next-preview
+out
 dist-preview
 .env
 .env.*
@@ -8,4 +10,6 @@ supabase/.temp
 supabase/.branches
 *.log
 test-shots
-!.env.preview
+
+next-env.d.ts
+*.tsbuildinfo

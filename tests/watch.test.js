@@ -1,7 +1,7 @@
 // The sums behind the oversight screen: approvals, cash counts and warning signs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import * as M from '../src/model.js';
+import * as M from '../src/lib/model.ts';
 
 const now = Date.parse('2026-12-24T05:00:00Z'); // 12:00 in Jakarta
 const at = (daysAgo, hourJkt = 10) => new Date(Date.parse(`${M.addDays(M.dayKey(now), -daysAgo)}T${String(hourJkt).padStart(2, '0')}:00:00+07:00`)).toISOString();

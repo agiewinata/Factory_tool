@@ -640,7 +640,7 @@ try {
 
   await step('a refresh picks up new and removed expenses, advances and orders, and the totals follow', async () => {
     const r = await p.evaluate(async () => {
-      const db = await import('/src/db.js');
+      const db = window.gilingDb; // only there while `npm run dev` runs
       const orgId = Object.keys(localStorage).find((k) => k.startsWith('giling:data:')).slice('giling:data:'.length);
       const first = await db.loadOrg(orgId);
       const mill = first.mills[0].id, farmer = first.farmers[0].id, buyer = first.buyers[0].id;

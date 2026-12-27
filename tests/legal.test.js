@@ -1,7 +1,7 @@
 // Permits and the 0.5% final income tax worked out from the sales.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import * as M from '../src/model.js';
+import * as M from '../src/lib/model.ts';
 
 const NOW = Date.parse('2026-12-24T03:00:00Z'); // 10:00 in Jakarta
 const jt = (x) => x * 1e6;
