@@ -46,7 +46,8 @@ export async function open(width = 390, height = width < 1000 ? 844 : 900, { off
   context.setDefaultTimeout(15000);
   const p = await context.newPage();
   p.on('pageerror', (e) => problems.push(`${width}px: ${e.message}`));
-  p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_INTERNET_DISCONNECTED/.test(m.text())) problems.push(`${width}px console: ${m.text()}`); });
+  // Not problems: no signal when a test turns it off, and the live reload of `npm run dev`.
+  p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_INTERNET_DISCONNECTED|_next\/hmr/.test(m.text())) problems.push(`${width}px console: ${m.text()}`); });
   p.on('dialog', (d) => d.accept());
   await p.exposeFunction('__blocked', (what) => problems.push(`${width}px safety rules blocked: ${what}`));
   await p.addInitScript(() => document.addEventListener('securitypolicyviolation', (e) => window.__blocked(`${e.violatedDirective} ${e.blockedURI}`)));

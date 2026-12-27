@@ -79,7 +79,7 @@ const everyPage = (width) => () => step(`${width}px: no planted script ran on an
     await check(p, name);
     if (name === 'history') await each(p, '[data-hkind]', 'a tab of the history');
     await each(p, 'details summary', `${name}, opened further`);
-    const renew = p.locator('[data-renew]').first();
+    const renew = p.locator('button[data-renew]').first();
     if (await renew.count()) { await renew.click(); await settle(p, 400); await check(p, 'renewing a permit'); await close(p); }
   }
   for (const kind of ['truck', 'buy', 'mill', 'sell']) {
