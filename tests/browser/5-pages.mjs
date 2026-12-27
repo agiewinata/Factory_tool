@@ -34,6 +34,7 @@ export default async function pages() {
     await w.addStyleTag({ content: '.kpis{grid-template-columns:1fr 1fr!important}' });
     assert.match((await layoutProblems(w)).join(), /kpis/);
     await w.setViewportSize({ width: 390, height: 844 });
+    await w.waitForSelector('#p-home h1');
   });
   await step('every page has a name of its own', () => assert.equal(titles.size, Object.keys(PAGES).length, [...titles].join(', ')));
   await step('back and forward go through the pages, and a refresh stays on the page', async () => {

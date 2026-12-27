@@ -32,9 +32,9 @@ async function plant() {
   assert.equal((await owner.signIn(PASSWORD)).status, 200);
   org = (await post('company', { name: PLANTED[0].slice(0, 60), mill: PLANTED[1].slice(0, 60), capacity: 30 })).id;
   await post('mills', { org_id: org, name: PLANTED[2].slice(0, 70), capacity_t_day: 20 });
-  const { mills, machines } = await send('GET', `sync?org=${org}`);
+  const { mills } = await send('GET', `sync?org=${org}`);
   const mill = mills.find((m) => m.name.includes('svg')).id;
-  await send('PATCH', `machines?id=${machines.find((m) => m.mill_id === mill).id}`, { name: PLANTED[3].slice(0, 60) });
+  await post('machines', { mill_id: mill, name: PLANTED[3].slice(0, 60), service_every_days: 30 });
   await post('team', { org_id: org, email: `<img/src=x/onerror=window.__xss=1>-${Date.now()}@a.b`, role: 'viewer' });
   for (const [i, x] of PLANTED.entries()) {
     const farmer = (await post('farmers', { org_id: org, name: x.slice(0, 80), village: PLANTED[(i + 1) % 4].slice(0, 80), phone: '<b>0812</b>' })).id;

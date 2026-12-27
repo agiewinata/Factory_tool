@@ -10,11 +10,12 @@ export type Values = Record<string, string>;
 
 /**
  * A form that saves something. `onSave` gets what was typed and throws when it is not right (the reason shows at the bottom).
- * After saving it says "Saved", brings the numbers up to date and clears the form. When onSave returns 'done' it did all that itself.
+ * After saving it says "Saved", brings the numbers up to date and clears the form. When onSave returns 'queued' (a new record that
+ * waits on this phone) it already said so, and only the form is cleared. With 'done' it did everything itself.
  * `data` adds more data attributes, for the browser tests: data={{ 'data-id': mill.id }}.
  */
 export function SaveForm({ name, onSave, children, plain = false, className = 'set', style, data }: {
-  name: string; onSave: (v: Values) => Promise<void | 'done'>; children: ReactNode; plain?: boolean; className?: string; style?: React.CSSProperties;
+  name: string; onSave: (v: Values) => Promise<void | 'queued' | 'done'>; children: ReactNode; plain?: boolean; className?: string; style?: React.CSSProperties;
   data?: Record<`data-${string}`, string>;
 }) {
   const { t } = useApp();
@@ -29,9 +30,9 @@ export function SaveForm({ name, onSave, children, plain = false, className = 's
         busy.current = true;
         const form = e.currentTarget;
         try {
-          if (await onSave(Object.fromEntries(new FormData(form).entries()) as Values) === 'done') return;
-          toast(t('setSaved'));
-          await refresh({ force: true });
+          const how = await onSave(Object.fromEntries(new FormData(form).entries()) as Values);
+          if (how === 'done') return;
+          if (how !== 'queued') { toast(t('setSaved')); await refresh({ force: true }); }
           form.reset();
         } catch (err) { toast(errMsg(err)); } finally { busy.current = false; }
       }}
