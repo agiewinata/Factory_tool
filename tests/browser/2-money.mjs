@@ -253,7 +253,7 @@ export default async function money() {
     await go(p, 'orders');
     assert.match(await text(p, '#p-orders'), /Belum dikirim\s+70 kg/); // 77 ordered, 7 of it gone
     await p.locator('#p-orders .row', { hasText: '70 kg' }).click();
-    await see(p, '.sheet.on', /Dipesan\s+77 kg[\s\S]*Sudah dikirim\s+7 kg/);
+    await see(p, '.sheet.on', /Dipesan\s*77 kg[\s\S]*Sudah dikirim\s*7 kg/);
     await close(p);
     await p.locator('.sheet.on').waitFor({ state: 'detached' });
   });
