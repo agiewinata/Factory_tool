@@ -20,7 +20,7 @@ It also has:
 
 **Phase 1 is built:** one company, its mills, daily use. Phases 2 to 5 of the backend plan are not built yet: sensors, live dryer readings, prices from other regions, billing and trials.
 
-**Design (approved by the owner, do not change without asking):** black text on white. Colour is used only for profit (positive), loss (negative) and warnings. Mills are swipe cards on the phone home screen. The original prototype was `rice-mill-app/index.html` in the project's shared files. The CSS in `src/style.css` comes from it.
+**Design (approved by the owner, do not change without asking):** black text on white. Colour is used only for profit (positive), loss (negative) and warnings. Mills are swipe cards on the phone home screen. The original prototype was `rice-mill-app/index.html` in the project's shared files. The CSS in `src/app/giling.css` comes from it.
 
 **What the owner wants from you:**
 - Plain, simple language when you explain things. No jargon.
@@ -31,8 +31,9 @@ It also has:
 ## 2. How it is built
 
 - **Backend: Supabase only.** It provides Postgres, Auth (email and password), the automatic REST API (PostgREST) and row-level security. There is no server, no Edge Functions and no custom API of our own. All business rules that must hold are inside Postgres: policies, triggers and functions.
-- **Frontend:** plain JavaScript modules and Vite, made installable and offline-capable with `vite-plugin-pwa`. No framework. Screens are HTML strings set with `innerHTML`.
-- **Libraries:** `@supabase/supabase-js`, `@fontsource-variable/geist` (fonts bundled, no Google Fonts), `fflate` (to zip .xlsx files).
+- **Frontend:** Next.js 16 (App Router, Turbopack) with React 19 and TypeScript, moved from plain JavaScript and Vite on Dec 27, 2026 because the owner asked for React and a framework they know. `output: 'export'`: the build is plain files in `out/`, there is still no server of our own. The whole app is one page that runs in the browser only (`Start.tsx` loads `Giling.tsx` with `ssr: false`), because it reads what the phone saved.
+- **Look:** the approved design is plain CSS in `src/app/giling.css`, with the same class names as before. Tailwind 4 is there for new work, without its reset (preflight), and in a lower layer, so `giling.css` always wins.
+- **Libraries:** `@supabase/supabase-js`, `@fontsource-variable/geist` (fonts bundled, no Google Fonts), `fflate` (to zip .xlsx files), `next`, `react`, `react-dom`. TypeScript stays on 6 until Next.js supports 7.
 - **Planned but changed on purpose:**
   - Email login instead of phone OTP, because SMS needs a paid provider.
   - A small localStorage outbox instead of PowerSync.
@@ -42,29 +43,51 @@ It also has:
 ### File map
 
 ```
-index.html            page skeleton: #A (sign-in/setup), #P (phone views p-*), #W (web), #toast
-src/main.js           imports fonts/css, refuses to run inside a frame, registers the service worker, start()
-src/app.js            every screen, the add-record flows ("sheet"), event handling, render/refresh
-src/model.js          every sum, pure functions, no DOM. Roles table CAN lives here (UI only)
-src/db.js             Supabase client, loading (full + delta), the offline outbox, cache in localStorage
-src/sync.js           uuid(), isRetryable(), mergeRows(), newestChange()
-src/demo.js           "Coba dengan contoh data": builds a sample company (seeded random, mulberry32)
-src/i18n.js           every word on screen, id and en. Add new keys to BOTH languages
-src/receipt.js        WhatsApp receipt text and wa.me link (Indonesian numbers 08.. become 628..); shows advance kept back
-src/report.js         daily report text (reportText) and ESC/POS printer bytes (escposBytes, 32 letters a line, ASCII only)
-src/printer.js        Web Bluetooth: picks the printer once, finds a writable characteristic, sends 20-byte pieces
-src/preview.js        preview mode only: seeds the sample mill and a signed-in owner, and does the server's work in the browser
-preview/              preview-data.json, the sample mill as a phone saves it (made by scripts/preview-data.mjs)
-src/xlsx.js           minimal .xlsx writer, makeXlsx (one sheet) and makeWorkbook (several); inline strings, so no formula injection
-public/privasi.html   privacy notice (UU PDP), id + en; public/panduan.html one-page staff guide (id); both use public/pages.css
-.github/workflows/    tests.yml runs every test on GitHub on each push
-src/style.css         design from the prototype; src/fonts.css bundled Geist
-vite.config.js        PWA + "lockdown" plugin that injects the Content-Security-Policy at build
-public/_headers       safety headers for Netlify / Cloudflare Pages; vercel.json same for Vercel
-supabase/migrations/  the database, in order (see section 3)
-supabase/config.jsonc local Supabase settings (email confirmation on, 8-char passwords)
-tests/                see section 6
+src/app/layout.tsx, page.tsx    the one page; manifest.ts (name, icons for installing); not-found.tsx
+src/app/giling.css              the approved design; fonts.css bundled Geist; globals.css joins them with Tailwind
+src/components/Start.tsx        first thing that runs: refuses to run inside a frame, registers sw.js, loads the app
+src/components/Giling.tsx       the root: #A (sign-in, code, setup), #P (phone), #W (web), #toast, photo viewer, pop-up sheet
+src/components/phone/, web/     one file per screen of that size (PhoneApp and WebApp choose which shows)
+src/components/shared/          screens and parts both sizes use; settings/ holds the settings blocks
+src/components/record/          the add-record steps ("sheet"): FlowSheet runs them, one file per step
+src/components/auth/, ui/       sign-in screens; small building blocks (Icon, Row, Form, motion for the animations)
+src/lib/store.ts                all app state (S) in one object; useApp() in a component gives { S, V, t, ... }
+src/lib/view.ts                 makeView: everything the screens show, worked out once per change
+src/lib/actions.ts, saves.ts    what buttons and forms do (start, refresh, sign out, pay, approve, save...)
+src/lib/flow.ts                 the add-record steps: which step comes next, checks, and the record that is saved
+src/lib/model.ts                every sum, pure functions, no DOM. Roles table CAN lives here (UI only)
+src/lib/db.ts                   Supabase client, loading (full + delta), the offline outbox, cache in localStorage
+src/lib/sync.ts                 uuid(), isRetryable(), mergeRows(), newestChange()
+src/lib/demo.ts                 "Coba dengan contoh data": builds a sample company (seeded random, mulberry32)
+src/lib/i18n.ts                 every word on screen, id and en. Add new keys to BOTH languages
+src/lib/receipt.ts              WhatsApp receipt text and wa.me link (Indonesian numbers 08.. become 628..); shows advance kept back
+src/lib/report.ts               daily report text (reportText) and ESC/POS printer bytes (escposBytes, 32 letters a line, ASCII only)
+src/lib/printer.ts              Web Bluetooth: picks the printer once, finds a writable characteristic, sends 20-byte pieces
+src/lib/xlsx.ts                 minimal .xlsx writer, makeXlsx (one sheet) and makeWorkbook (several); inline strings, so no formula injection
+src/lib/files.ts, weather.ts, format.ts, offline.ts   downloads and photos; drying weather; numbers and dates; registering sw.js
+src/lib/preview.ts              preview mode only: seeds the sample mill and a signed-in owner, and does the server's work in the browser
+src/lib/types.ts                the shape of every record
+next.config.ts                  static export, the two Supabase values from .env, the preview settings
+scripts/finish-build.mjs        after `next build`: puts the Content-Security-Policy in every page and writes out/sw.js
+scripts/sw.template.js          the offline copy (service worker); finish-build.mjs fills in the list of files
+scripts/serve.mjs               `npm run preview`: serves out/ on :4173 with the headers from public/_headers
+scripts/build-preview.mjs       `npm run build:preview` (section 6b)
+preview/                        preview-data.json, the sample mill as a phone saves it (made by scripts/preview-data.mjs)
+public/privasi.html             privacy notice (UU PDP), id + en; panduan.html one-page staff guide (id); both use pages.css
+public/_headers                 safety headers for Netlify / Cloudflare Pages; vercel.json same for Vercel
+.github/workflows/tests.yml     runs every test on GitHub on each push
+supabase/migrations/            the database, in order (see section 3)
+supabase/config.jsonc           local Supabase settings (email confirmation on, 8-char passwords)
+tests/                          see section 6
 ```
+
+### How the screens work
+
+- **One store.** `S` in `store.ts` is changed only through the store's own functions, and every component reads it with `useApp()` (or `useBase()` before there is data). `V` is `makeView(S)`: mills with their sums, alerts, what this person may do. Don't work the same thing out again inside a component.
+- **Forms keep their own text.** Inputs in the settings, expenses, advances, orders and permit forms are uncontrolled (`defaultValue`, read with FormData by `SaveForm`), so a refresh in the background never wipes what someone is typing. `SaveForm` also ignores a second tap while the first is saving.
+- **The tests find things by `data-...` attributes and ids** (`data-tab`, `data-flow`, `data-save`, `form[data-form=...]`, `#p-home`, `#wm`). Keep them when you change a screen.
+- **No inline `<style>` or `style` strings:** the safety rules allow `style={{...}}` on an element, nothing else.
+- `window.gilingDb` exists only under `npm run dev`, for the browser test.
 
 ## 3. Database
 
@@ -124,7 +147,7 @@ Migrations, which **must run in this order**. The owner pastes them into the Sup
 - Stock is never typed in. It is the sum of the moves, plus stock_adjustments for opening stock and recounts.
 - Money is whole rupiah, weight is kg, and times are stored in UTC.
 
-### Who may do what (enforced in the database; `CAN` in model.js only hides buttons)
+### Who may do what (enforced in the database; `CAN` in model.ts only hides buttons)
 
 | | owner | manager | clerk | operator | accountant | viewer |
 |---|---|---|---|---|---|---|
@@ -190,12 +213,12 @@ Migrations, which **must run in this order**. The owner pastes them into the Sup
   - Locally these are set in `supabase/config.jsonc`. In the cloud, the owner sets them in the dashboard (README "Keeping it safe").
 - **2-step login (TOTP):**
   - The `20261224300000_two_step.sql` migration enforces it in the database (see section 3).
-  - In the app, `onSession` checks `mfa.getAuthenticatorAssuranceLevel()`. When the next level is aal2 and the current one isn't, `S.needCode` is set and `codeScreen()` shows before anything else, even the copy saved on the phone.
-  - The settings screen uses `mfaBlock()`, `loadMfa()` and `mfaStart()`, with the `data-mfa*` buttons. Codes are checked by `onCode()`, for the forms `mfaon` and `mfa`.
+  - In the app, `onSession` (actions.ts) checks `mfa.getAuthenticatorAssuranceLevel()`. When the next level is aal2 and the current one isn't, `S.needCode` is set and `CodeScreen` shows before anything else, even the copy saved on the phone.
+  - The settings block is `shared/settings/TwoStep.tsx`, with the `data-mfa*` buttons and the form `mfaon`; the sign-in code screen is `auth/CodeScreen.tsx`, form `mfa`.
   - Locally, TOTP is turned on in `config.jsonc` under auth.mfa.totp. The tests compute codes with `tests/totp.js`.
 - **Frontend:**
-  - Every value from the database that goes into HTML passes through `esc()` in app.js. `tests/attack-ui.mjs` plants script payloads in every name and opens every screen. Run it after any UI change.
-  - The built app has a CSP meta tag (script-src 'self'; connect-src self + Supabase + api.open-meteo.com; style-src-attr 'unsafe-inline' because the screens set inline widths and animation delays).
+  - React writes every value from the database as text, never as HTML. Never use `dangerouslySetInnerHTML`. `tests/attack-ui.mjs` plants script payloads in every name and opens every screen. Run it after any UI change.
+  - The built app has a CSP meta tag, added by `scripts/finish-build.mjs` (script-src 'self' plus the fingerprints of the page's own small start-up scripts; connect-src self + Supabase + api.open-meteo.com; style-src-attr 'unsafe-inline' because the screens set inline widths and animation delays).
   - It refuses to run inside a frame.
   - Sign-out deletes `giling:data:*` and `giling:me` before signing out, and also signs out locally when there is no signal.
   - `forgetOtherOrgs` deletes the saved copies of companies the person no longer belongs to.
@@ -210,11 +233,11 @@ Migrations, which **must run in this order**. The owner pastes them into the Sup
   - Each new record gets a device-made uuid (`sync.uuid`, which falls back when `crypto.randomUUID` is missing on plain-http LAN pages).
   - It is stored in localStorage, tagged with the user's email, and sent with `upsert(..., { onConflict: 'id', ignoreDuplicates: true })`, so sending it twice saves it once.
   - `isRetryable(e)`: status 401, 408, 429, 5xx, PGRST30x or no status means try again later. Any 5-character SQLSTATE code means the server said no, and the record leaves the outbox with a toast.
-  - The db.js wrappers attach the HTTP `status` to errors. Keep that, or every refusal shows as "needs signal".
+  - The db.ts wrappers attach the HTTP `status` to errors. Keep that, or every refusal shows as "needs signal".
 - **Expenses, advances and orders**: a full load takes expenses of the last 90 days, every advance, and open orders plus those of the last 90 days. After that, `small()` in loadOrg fetches only rows changed since the newest updated_at (minus 60 s), like the big tables. `advance_balance` is read on every load (a purchase at a mill this person cannot see changes it, and it is one row per farmer). `order_status` is read again only when orders or sales really changed: `sync.anyNew()` ignores rows that come back unchanged in the 60 s overlap. They go through the outbox like other records. `M.advanceLeft` and `M.orderRows` add what is still waiting on the phone.
-- **Oversight data:** loadOrg also takes `cash` (cash counts, delta by updated_at), `adj` (stock adjustments of 90 days, for the recount sign), `people` (org_people) and `activity` (owners only: changes, not inserts, of 30 days; after the first load only ids above the newest). Scale photos ride on the purchase's outbox item (`photo: { path, data }`, a data: URL under 350 KB from `shrinkPhoto`); `flush` uploads the photo first (an "already exists" answer counts as sent), marks `photoSent`, then sends the purchase. `db.photoUrl` downloads with the person's own login into a blob URL (note: db.js has a `const URL` for the Supabase address, so use `globalThis.URL`). `dataBlob` turns the data: URL back into a file without fetch, which the CSP would block.
+- **Oversight data:** loadOrg also takes `cash` (cash counts, delta by updated_at), `adj` (stock adjustments of 90 days, for the recount sign), `people` (org_people) and `activity` (owners only: changes, not inserts, of 30 days; after the first load only ids above the newest). Scale photos ride on the purchase's outbox item (`photo: { path, data }`, a data: URL under 350 KB from `shrinkPhoto`); `flush` uploads the photo first (an "already exists" answer counts as sent), marks `photoSent`, then sends the purchase. `db.photoUrl` downloads with the person's own login into a blob URL (note: db.ts has a `const URL` for the Supabase address, so use `globalThis.URL`). `dataBlob` turns the data: URL back into a file without fetch, which the CSP would block.
 - **Permits and tax:** loadOrg takes `permits` with `small()` (delta by updated_at) and `turnover` (monthly_turnover) again only when sales changed. `M.taxMonth(settings, now, turnover, pendingSales)` returns the month being paid (up to the 15th last month's), items `final` or `pph25`, plus `pph21`, `pph23`, `ppn`, a `plan` from `M.taxPlan` and `yearly` from `M.yearlyReturn`. The rule's numbers live in `M.TAX` (0.5%, Rp500 juta free for a person, Rp4.8 miliar cap, CV/firma/PT registered from 22 April 2026 cannot use it, years per kind from PP 55/2022). If the law changes, change `M.TAX` and the words in i18n (`taxWhy`, `taxPerson`). `M.permitRows` is memoised; alerts warn 30 days before a permit ends (bad within 7). Preview: `preview.js` rebuilds `turnover` from the sample's sales after moving the dates.
-- **Memo:** `M.advanceLeft`, `M.orderRows`, `M.expenseSummary`, `M.approvals`, `M.cashRows` and `M.signals` remember their result per data object (WeakMap `MEMO`), and `reportLink()` in app.js per data copy, language and minute. A new data object (every `withPending`) works them out again. Never mutate what they return.
+- **Memo:** `M.advanceLeft`, `M.orderRows`, `M.expenseSummary`, `M.approvals`, `M.cashRows` and `M.signals` remember their result per data object (WeakMap `MEMO`), and the view (`view.ts`, kept by `store.ts`) per data copy, person, language and minute. A new data object (every `withPending`) works them out again. Never mutate what they return.
 - **Real milling cost:** `millTerms` uses expenses ÷ rice kg over 30 days as `proc` when there are both (`procReal: true`), otherwise the mill's setting.
 - **Loading** (`db.loadOrg`):
   - A full load keeps the last 90 days (`KEEP_DAYS`), plus every unpaid purchase and sale of any age (`owedBuys`, `owedSales`).
@@ -223,24 +246,23 @@ Migrations, which **must run in this order**. The owner pastes them into the Sup
   - The data is cached in `giling:data:<orgId>`, so the app opens with no signal.
 - **Speed tricks:**
   - Jakarta is treated as a fixed UTC+7 in `dayKey`. Intl date formatting per row made the app take more than 2 minutes to open.
-  - Daily buckets and WeakMap caches per data object are used in model.js.
-  - `derive()` is memoised, and `refresh` skips redrawing when nothing changed (`S.shownSig`).
+  - Daily buckets and WeakMap caches per data object are used in model.ts.
+  - `makeView` runs once per change (store.ts keeps the last one), and `refresh` in actions.ts skips redrawing when nothing changed (`shownSig`).
   - The set-returning functions in the policies took a 10,800-row read from 19 s to 0.17 s.
-- **No redraw while typing:**
-  - `dirty` and `formBusy()` protect the settings forms.
-  - `sameScreen(key)` protects the sign-in and setup screens.
-  - Weather redraws only inside `[data-wx]`.
+- **Nothing typed is lost on a refresh:** forms are uncontrolled (section 2, "How the screens work"), so the screen can update around them.
+- **First download:** all code is about 325 KB zipped (it was about 141 KB before React and Next.js). After the first open it comes from the copy on the phone.
 
 ## 6. Running and testing
 
-Locally you need Node.js 22 or newer (supabase-js needs its built-in WebSocket) and Docker running. In this cloud container, Docker is started by hand with `setsid nohup dockerd > /tmp/dockerd.log 2>&1 < /dev/null &`, and image pulls need `SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io`.
+Locally you need Node.js 22.18 or newer (supabase-js needs its built-in WebSocket, and the quick tests load the .ts files directly) and Docker running. In this cloud container, Docker is started by hand with `setsid nohup dockerd > /tmp/dockerd.log 2>&1 < /dev/null &`, and image pulls need `SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io`.
 
 ```
 npm install
 npm run db:start          # local Supabase without studio/storage/realtime; Mailpit on :54324
 npx supabase status       # API URL, anon key, service key
-# .env: VITE_SUPABASE_URL=http://127.0.0.1:54321 and VITE_SUPABASE_ANON_KEY=<anon key>
-npm run dev               # :5173      |  npm run build && npm run preview  # :4173 (with CSP)
+# .env: NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 and NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon key> (the old VITE_ names still work)
+npm run dev               # :5173      |  npm run build && npm run preview  # out/ on :4173 (with CSP)
+npm run types             # TypeScript check
 ```
 
 Every test must pass before you push:
@@ -265,11 +287,11 @@ Every test must pass before you push:
 ## 6b. The stand-alone preview
 
 `npm run build:preview` builds `dist-preview/`: the app with no server, for showing on a phone (for example as a claude.ai artifact).
-- `.env.preview` sets `VITE_PREVIEW=1` and a server address that does not exist. Vite's mode `preview` makes paths relative and adds a `claude:search` meta tag.
-- `main.js` then imports `preview.js` first, which puts `preview/preview-data.json` (dates moved forward to today, by whole days) and a made-up session for `pemilik@contoh.id` into localStorage (or memory, if storage is blocked), then starts the app. The frame refusal and the offline worker are left out there only.
-- In db.js, `PREVIEW` makes myOrgs, loadOrg, flush, update, insert and remove work on the saved copy: `preview.apply` and `preview.change` do what the triggers and views would (net_kg, total_rp, the advance cap, approvals, paid times, expected cash, stock, advance and order totals). Downloads and printing do nothing inside a viewer's frame.
+- `scripts/build-preview.mjs` runs `next build` with `GILING_PREVIEW=1`. `next.config.ts` then uses a server address that does not exist, relative paths and `dist-preview/`. The script adds the Google Fonts link and a `claude:search` meta tag.
+- `Start.tsx` then runs `preview-start.ts` first, which puts `preview/preview-data.json` (dates moved forward to today, by whole days) and a made-up session for `pemilik@contoh.id` into localStorage (or memory, if storage is blocked), then starts the app. The frame refusal and the offline copy are left out there only.
+- In db.ts, `PREVIEW` makes myOrgs, loadOrg, flush, update, insert and remove work on the saved copy: `preview.apply` and `preview.change` do what the triggers and views would (net_kg, total_rp, the advance cap, approvals, paid times, expected cash, stock, advance and order totals). Downloads and printing do nothing inside a viewer's frame.
 - To refresh the sample: `npm run db:start`, `npm run dev`, then `CHROME_PATH=... node scripts/preview-data.mjs`.
-- The real build has none of this (check: `grep -c preview.invalid dist/assets/*.js` is 0).
+- The real build has none of this (check: `grep -rl preview.invalid out` prints nothing).
 
 ## 7. Bugs already found and fixed (don't bring them back)
 
@@ -327,11 +349,19 @@ Also fixed:
 - The "how it is worked out" lines overlapped on phones because the hidden colour square left an empty grid column.
 - Research note: KBLI 10611 is not rice in KBLI 2025; rice milling is 10631 ("Industri Penggilingan Padi dan Penyosohan Beras").
 
+**Dec 27, moved to React and Next.js:** the sums, database code and tests kept their logic; only the screens were rewritten. Old and new were clicked through side by side with the sample mill (about 550 screens on 27 paths, every role, both sizes) and drew the same thing. Differences left on purpose:
+- A purchase refused for a missing photo no longer adds a new farmer again on the next try.
+- In English, an order alert says "rice" straight after switching language (it kept "beras" until the next refresh).
+- The red line in the add-record sheet goes away when you start correcting.
+- Screens no longer jump or play their opening animation again on a background refresh, and the swipe cards stay where they are.
+- An unknown address shows a small "not found" page on hosts that support it.
+Good to know: Next.js writes small start-up scripts in the page, so the CSP needs their fingerprints (finish-build.mjs); the offline copy must keep the address `/sw.js`, so phones that have the old version update themselves; the app's address must stay the same, or phones lose records not sent yet.
+
 ## 8. Git
 
-- Repo: `agiewinata/Factory_tool`. Work and push on branch `claude/project-thread-czi9kz`, which is the repo's default branch. There is no `main`.
+- Repo: `agiewinata/Factory_tool`. The default branch is `claude/project-thread-czi9kz` (there is no `main`); it still holds the version from before React. The React and Next.js version is on `nextjs-screens`, until the owner says to merge it.
 - Do not open a pull request unless the owner asks.
-- The repo is public: never commit keys, `.env` or personal data. `npm audit` is at 0 thanks to `overrides` for glob and minimatch in package.json, which are build-time only.
+- The repo is public: never commit keys, `.env` or personal data. `npm audit` is at 0.
 - Commits so far:
   - 41e3b11 phase 1
   - 5c95ac1 speed and bug pass
@@ -353,7 +383,8 @@ Also fixed:
 - A real cloud Supabase project.
 - Real WhatsApp sending.
 - The real weather API.
-- Real https hosting headers.
+- Real https hosting headers, and `vercel.json` with Next.js (its rewrite was changed, not tried).
+- A real phone that has the old version installed, updating itself to the new one.
 
 **Ideas not done (ask before doing):**
 - Slimming supabase-js, about 98 KB gzip. Replacing it risks login bugs.
@@ -362,4 +393,4 @@ Also fixed:
 - Phases 2 to 5: sensors, dryer, regional prices, billing and trials.
 - Importing the mill's existing records from Excel or paper books. This needs a sample of how they keep them now.
 - Price by moisture (a price table that fills in the price at the gate). The owner skipped it for now.
-- Printing on a real Bluetooth printer is not tested. Only the bytes and a pretend printer are. Printers differ: if one doesn't work, check which service and characteristic it uses (printer.js `SERVICES`).
+- Printing on a real Bluetooth printer is not tested. Only the bytes and a pretend printer are. Printers differ: if one doesn't work, check which service and characteristic it uses (printer.ts `SERVICES`).

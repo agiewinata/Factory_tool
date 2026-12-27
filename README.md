@@ -37,31 +37,44 @@ Not in phase 1 yet: sensors, live dryer readings, prices from other regions, pay
 ## How it is built (the lazy way)
 
 - **Supabase** does almost all the backend work: logins, the Postgres database, the API (made automatically from the tables) and the access rules (row-level security). There is no server of our own to run.
-- **One small web app** (plain JavaScript and [Vite](https://vite.dev)) for both phone and computer. It can be added to the phone's home screen like a normal app.
-- The sums live in one file, `src/model.js`, with tests in `tests/model.test.js`.
+- **One small web app** for both phone and computer, made with [Next.js](https://nextjs.org) and React, in TypeScript. It can be added to the phone's home screen like a normal app. `npm run build` turns it into plain files, so any web host can serve it.
+- Every screen is its own React file in `src/components/`. The look (colours, sizes, cards) is in `src/app/giling.css`. Tailwind works too, for new things you add.
+- The sums live in one file, `src/lib/model.ts`, with tests in `tests/model.test.js`.
 - The database tables and rules are in `supabase/migrations/`.
 
 ```
-src/model.js      all the sums (profit, stock, tax dates, alerts...)
-src/app.js        the screens
-src/db.js         loading and saving, and the no-signal outbox
-src/demo.js       the sample company
-src/i18n.js       every word on screen, Indonesian and English
-supabase/         database tables, access rules and local settings
-tests/            sums, database rules, attacks, and a browser test of every screen
-AGENTS.md         notes for the next AI agent working on this app
+src/app/                 the page itself, the look (giling.css) and the app's name and icon
+src/components/
+  Giling.tsx             start here: decides between sign-in, phone and computer
+  phone/                 the phone screens: HomeScreen, MillScreen, MarginScreen, AlertsScreen, MoreScreen
+  web/                   the computer screens: Overview, MillPage, MarginPage, AlertsPage, SettingsPage, SideMenu
+  shared/                screens and parts both use: MoneyScreen, HistoryScreen, BooksScreen, WatchScreen, LegalScreen, charts, settings
+  record/                adding a record: trucks, purchases, milling, sales, a new mill, a permit
+  auth/                  sign in, sign up, the 6-digit code, starting a company
+  ui/                    small building blocks: buttons, rows, forms, icons
+src/lib/                 everything that is not a screen
+  model.ts               all the sums (profit, stock, tax dates, alerts...)
+  db.ts                  loading and saving with Supabase, and the no-signal outbox
+  store.ts, actions.ts   what the app remembers while it is open, and what the buttons do
+  i18n.ts                every word on screen, Indonesian and English
+  demo.ts                the sample company
+supabase/                database tables, access rules and local settings
+tests/                   sums, database rules, attacks, and a browser test of every screen
+AGENTS.md                notes for the next AI agent working on this app
 ```
+
+To change a screen: run `npm run dev`, open the file with that screen's name, save, and the page changes by itself.
 
 ## Run it on your laptop
 
-You need [Node.js](https://nodejs.org) 22 or newer.
+You need [Node.js](https://nodejs.org) 22.18 or newer (`node --version` shows yours).
 
 ### Option A: with a free Supabase project (easiest)
 
 1. Go to [supabase.com](https://supabase.com), sign up, and create a new project. Pick the **Southeast Asia (Singapore)** region. The free plan is enough.
 2. In the project, open **SQL Editor**, paste everything from `supabase/migrations/20261223000000_phase1.sql`, and press **Run**. Then do the same with `20261224000000_speed_and_checks.sql`, then `20261224200000_security.sql`, then `20261224300000_two_step.sql`, then `20261224400000_expenses_advances_orders.sql`, then `20261224500000_tune_new_features.sql`, then `20261224600000_watch.sql`, then `20261224700000_permits_tax.sql`. Keep this order. The seventh one also makes the private photo store (a Storage bucket called `scale`), which every Supabase project has, the free one too. (If you ran some of them earlier, just run the ones after.)
 3. Open **Project Settings > API**. Copy the **Project URL** and the **anon public** key.
-4. In this folder, copy `.env.example` to a new file called `.env` and paste the two values in.
+4. In this folder, copy `.env.example` to a new file called `.env` and paste the two values in. (If you already have a `.env` from before, keep it: the old names that start with `VITE_` still work.)
 5. In **Authentication > URL Configuration**, set **Site URL** to `http://localhost:5173`.
 6. In a terminal, in this folder:
 
@@ -84,11 +97,11 @@ npm run db:start        # starts a local Supabase and loads the tables
 npx supabase status     # shows the API URL and the anon key
 ```
 
-Put `VITE_SUPABASE_URL=http://127.0.0.1:54321` and the `ANON_KEY` from that output in `.env`, then `npm run dev`. Sign-up confirmation and "forgot password" emails land in a test inbox at http://127.0.0.1:54324.
+Put `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321` and `NEXT_PUBLIC_SUPABASE_ANON_KEY=` with the `ANON_KEY` from that output in `.env`, then `npm run dev`. Sign-up confirmation and "forgot password" emails land in a test inbox at http://127.0.0.1:54324.
 
 ### Use it on your phone
 
-Run `npm run dev`; it prints a **Network** address such as `http://192.168.1.5:5173`. Open that on a phone on the same Wi-Fi. To put the app online for the mill, build it with `npm run build` and upload the `dist` folder to any static host (Netlify, Vercel, Cloudflare Pages all have free plans), then add that address as the Site URL in Supabase.
+Run `npm run dev`; it prints a **Network** address such as `http://192.168.1.5:5173`. Open that on a phone on the same Wi-Fi. To put the app online for the mill, build it with `npm run build` and upload the `out` folder to any static host (Netlify, Vercel, Cloudflare Pages all have free plans), then add that address as the Site URL in Supabase.
 
 ### Adding staff
 

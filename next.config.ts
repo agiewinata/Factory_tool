@@ -10,7 +10,8 @@ const wifi = Object.values(networkInterfaces()).flat().filter((a) => a && a.fami
 const config: NextConfig = {
   // No server of our own: `npm run build` makes plain files in out/ that any web host can serve.
   output: 'export',
-  ...(preview ? { distDir: '.next-preview' } : {}),
+  // The stand-alone preview (npm run build:preview) opens from any folder, so its paths are relative.
+  ...(preview ? { distDir: 'dist-preview', assetPrefix: '.' } : {}),
   allowedDevOrigins: wifi,
   devIndicators: false,
   // The two values from .env. The old names (VITE_...) still work, so an existing .env needs no change.

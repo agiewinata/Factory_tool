@@ -1,6 +1,5 @@
 node_modules
 .next
-.next-preview
 out
 dist-preview
 .env
