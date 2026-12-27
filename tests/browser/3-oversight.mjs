@@ -73,7 +73,7 @@ export default async function oversight() {
     await shot(p, '32-phone-approvals');
     await row.locator('[data-see]').click();
     await sheet(p).locator('[data-photoid]').click();
-    await p.locator('.lb.on .lbimg img').waitFor();
+    await p.locator('.lb .lbimg img').waitFor();
     assert.ok(await p.locator('.lb .lbimg img').evaluate((img) => img.decode().then(() => img.naturalWidth > 0)), 'the picture itself shows');
     await shot(p, '33-phone-photo');
     await p.locator('[data-lbclose]').click();
