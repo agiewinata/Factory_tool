@@ -82,12 +82,12 @@ export default async function oversight() {
     await p.locator('.sheet.on').waitFor({ state: 'detached' });
     const saved = async () => (await sql('select pay_ok_at, pay_no_why from public.paddy_purchases where id = $1', [purchase.id]))[0];
     await row.locator('[data-okno]').click();
-    await submit(p, 'refuse', { pay_no_why: 'Timbang ulang' });
+    await submit(p, 'refuse', { why: 'Timbang ulang' });
     await row.locator('[data-said=no]').waitFor(); // the row stays in its place, with the way back on it
     assert.equal((await saved()).pay_no_why, 'Timbang ulang');
     await row.locator('[data-undecide]').click();
     await row.locator('[data-okno]').click();
-    await submit(p, 'refuse', { pay_no_why: 'Timbang ulang' });
+    await submit(p, 'refuse', { why: 'Timbang ulang' });
     await row.locator('[data-said=no]').waitFor();
     // The no also holds for the owner: "pay the farmer" leaves this one out and says so.
     await openPerson(p, 'farmers', 'Pak Foto');

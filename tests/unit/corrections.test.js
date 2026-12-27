@@ -6,6 +6,7 @@ import { receiptText } from '../../src/lib/receipt.ts';
 import '../../scripts/ts-hooks.js';
 
 const { lastPrice, withPrice } = await import('../../src/lib/flow.ts');
+const { changeLine } = await import('../../src/lib/changes.ts');
 
 const at = (day, hhmm = '09:00') => new Date(`${day}T${hhmm}:00+07:00`).toISOString();
 const buy = { id: 'b1', mill_id: 'm1', farmer_id: 'f1', gross_kg: 1000, net_kg: 1000, price_per_kg: 7000, total_rp: 7000000, advance_rp: 1000000, created_at: at('2026-12-20') };
@@ -72,6 +73,19 @@ test('a corrected record is not a deleted one, and neither is one that was broug
   assert.equal(M.isDelete(data, change('far', { fix: { gross_kg: 5 } })), false, 'the server says so for records that are not on this phone');
   assert.equal(M.isDelete(data, change('back', { fields: { deleted_at: null } })), false);
   assert.equal(M.isDelete(data, change('gone', { changed: ['paid'] })), false);
+});
+
+test('who changed what: a yes that takes a no away reads as a yes, and a no that takes a yes away as a no', () => {
+  const words = {
+    logThing: { paddy_purchases: 'pembelian gabah' }, hows: { cash: 'Tunai' },
+    logVerb: { pay_ok_at: 'mengizinkan bayar', pay_no_why: 'melarang bayar', other: 'mengubah' }, logBack: { pay_ok_at: 'membatalkan izin bayar', pay_no_why: 'mencabut larangan bayar' },
+  };
+  const app = { V: { who: () => 'Pak Hadi', farmerName: () => 'Pak Foto' }, data: {}, t: (key) => words[key], f: { kilos: (v) => `${v} kg`, rp: (v) => `Rp${v}` } };
+  const line = (changed, fields) => changeLine(app, { action: 'UPDATE', table_name: 'paddy_purchases', row_id: 'b1', user_id: 'u1', changed, fields: { farmer_id: 'f1', ...fields } }).text;
+  assert.equal(line(['pay_no_why', 'pay_ok_at'], { pay_ok_at: at('2026-12-20'), pay_no_why: null }), 'mengizinkan bayar pembelian gabah Pak Foto');
+  assert.equal(line(['pay_no_why', 'pay_ok_at'], { pay_ok_at: null, pay_no_why: 'Timbang ulang' }), 'melarang bayar pembelian gabah Pak Foto');
+  assert.equal(line(['pay_no_why'], { pay_ok_at: null, pay_no_why: null }), 'mencabut larangan bayar pembelian gabah Pak Foto');
+  assert.equal(line(['pay_ok_at'], { pay_ok_at: null, pay_no_why: null }), 'membatalkan izin bayar pembelian gabah Pak Foto');
 });
 
 test('months: first and last day, and the ones before this one', () => {
