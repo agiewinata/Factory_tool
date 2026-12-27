@@ -1,34 +1,32 @@
 'use client';
 
-// The "buy or wait" calculator: slide the numbers, and see whether buying paddy pays.
+// What to pay for paddy: the highest price that still leaves no loss, worked out from the numbers on the sliders.
 import { useEffect } from 'react';
 import { calcOut, Sliders } from '@/components/shared/Calculator';
-import { Empty, Tabs } from '@/components/ui/Layout';
+import PriceChart from '@/components/shared/PriceChart';
+import { Empty, Facts, Lead, Note, Section, Tabs } from '@/components/ui/Layout';
 import Page from '@/components/ui/Page';
 import { pickCalcMill } from '@/lib/actions';
 import { set, useApp } from '@/lib/store';
 
 export default function MarginPage() {
-  const app = useApp();
-  const { S, V, t, f } = app;
+  const app = useApp(), { S, V, t, f } = app;
   // While this page is open the sliders stay where they are, also when new records come in.
   useEffect(() => { set({ calcOpen: true }); return () => set({ calcOpen: false }); }, []);
-  if (!S.calc) return <Page name="margin" title={t('mTitle')}><Empty pad={40}>{t('noData')}</Empty></Page>;
-  const o = calcOut(app);
+  if (!S.calc) return <Page name="margin"><Empty>{t('noData')}</Empty></Page>;
+  const o = calcOut(app), perKg = f.rp(Math.abs(o.perKg));
   return (
-    <Page name="margin" title={t('mTitle')}>
-      {V.snaps.length > 1 && <Tabs attr="cm" items={V.snaps.map((s) => [s.id, s.name] as const)} value={S.calc.m} onPick={pickCalcMill} style={{ marginTop: 18 }} />}
-      <div className="answer">
-        {/* The key makes the word slide in again when it changes. */}
-        <div key={o.v} className={`verdict big reveal ${o.cls}`} id="calc-v">{o.v}</div>
-        <div className={`g ${o.cls}`} id="calc-g">{f.sg(o.g)} / kg</div>
-        <p className="lab" id="calc-p">{o.p}</p>
-      </div>
-      <Sliders />
-      <div className="duo" style={{ borderTop: 0 }}>
-        <div><span className="lab">{t('be')}</span><b id="calc-be">{f.rp(o.b)}</b></div>
-        <div><span className="lab">{t('month')}</span><b id="calc-mo" className={o.month >= 0 ? 'pos' : 'neg'}>{f.jt(o.month)}</b></div>
-      </div>
+    <Page name="margin">
+      {V.snaps.length > 1 && <Tabs attr="cm" items={V.snaps.map((s) => [s.id, s.name] as const)} value={S.calc.m} onPick={pickCalcMill} />}
+      <Lead id="calc-be" label={t('maxPrice')} value={f.rp(o.highest)} note={t('maxPriceS')} />
+      {!o.known && <Note tone="warn" icon="warning"><p>{t('calcExample')}</p></Note>}
+      <Facts rows={[
+        { label: t('withPrice')(f.rp(S.calc.paddy)), value: `${perKg} / kg`, id: 'calc-g', tone: o.tone, note: o.perKg < 0 ? t('lossPerKg') : t('profitPerKg') },
+        { label: t('monthFull'), value: f.jt(o.month), id: 'calc-mo', tone: o.month < 0 ? 'neg' : '' },
+      ]} />
+      {o.known && <p className={`sec ${o.tone}`} id="calc-v"><b>{t('advice')[o.answer](f.rp(o.highest))}</b></p>}
+      <Section title={t('changeNumbers')}><Sliders /></Section>
+      <Section title={t('price30')}><PriceChart /></Section>
     </Page>
   );
 }

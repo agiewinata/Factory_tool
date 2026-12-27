@@ -84,7 +84,6 @@ export async function confirmTwoStep({ code }: Values) {
 }
 export const cancelTwoStep = () => set({ twoStep: { on: false } });
 export async function stopTwoStep({ password }: Values) {
-  if (!confirm(t('mfaOffQ'))) return;
   await auth('two-factor/disable', { password });
   set({ twoStep: { on: false } });
   toast(t('mfaOffDone'));

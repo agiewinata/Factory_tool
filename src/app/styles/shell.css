@@ -1,0 +1,55 @@
+/* Around the pages: signing in, the phone with its menu at the bottom, the computer with its menu on the left. */
+#A{height:100%;overflow-y:auto}
+.auth{max-width:27rem;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 20px 60px;display:grid;gap:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.25rem}
+/* The name of a company stays on one line. */
+.bar .brand{font-size:1.0625rem;min-width:0}
+.brand span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .lang{flex:none}
+.auth .links{display:grid;justify-items:start}
+
+/* ---- the phone */
+#P{position:relative;height:100%;overflow:hidden}
+.pv{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:calc(8px + env(safe-area-inset-top,0px)) 20px 7.5rem}
+.pv.in-tab{animation:show .14s}
+.pv.in-push{animation:push .2s var(--ease)}
+.pv.in-pop{animation:pop .2s var(--ease)}
+@keyframes show{from{opacity:0}}
+@keyframes push{from{opacity:0;transform:translateX(28px)}}
+@keyframes pop{from{opacity:0;transform:translateX(-28px)}}
+.bar{display:flex;align-items:center;justify-content:space-between;min-height:2.75rem;color:var(--ink2)}
+.pnav{position:absolute;left:0;right:0;bottom:0;z-index:20;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--bg);border-top:1px solid var(--line);padding:4px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+.pnav :is(a,button){position:relative;display:grid;justify-items:center;align-content:center;gap:3px;min-height:3.5rem;font-size:.8125rem;font-weight:500;color:var(--ink2);text-decoration:none;border-radius:var(--r)}
+.pnav :is(a,button)[aria-current=page]{color:var(--ink);font-weight:700;box-shadow:inset 0 3px 0 -0px var(--ink);border-radius:0}
+.pnav .num{position:absolute;top:2px;left:calc(50% + 6px);min-width:1.25rem;height:1.25rem;font-size:.75rem;padding:0 4px}
+.pnav .add{color:var(--ink);font-weight:700}
+.pnav .add i{display:grid;place-items:center;width:3.25rem;height:2.125rem;border-radius:var(--r);background:var(--acc);color:#0f0f0e}
+.pnav .add:active i{background:var(--acc-press)}
+
+/* The cards of the mills that you swipe through, when there is more than one. */
+.car{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:14px -20px 0;padding:0 20px;scroll-padding-inline:20px;scrollbar-width:none;overscroll-behavior-x:contain}
+.car::-webkit-scrollbar{display:none}
+.mc{flex:0 0 86%;scroll-snap-align:start;display:grid;gap:4px;padding:16px;border-radius:12px;background:var(--soft);text-decoration:none;color:var(--ink)}
+.mc:active{background:var(--press)}
+.mc>b{font-size:1.25rem;font-weight:700}
+.mc>strong{font-size:1.75rem;font-weight:700;letter-spacing:-.01em}
+.cdots{display:flex;justify-content:center}
+.cdots button{width:2.75rem;height:2.75rem;display:grid;place-items:center}
+.cdots button::before{content:"";width:.625rem;height:.625rem;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--edge)}
+.cdots button[aria-pressed=true]::before{background:var(--ink);box-shadow:none}
+
+/* ---- the computer */
+#W{height:100%;display:grid;grid-template-columns:17rem minmax(0,1fr);overflow:hidden}
+.side{display:flex;flex-direction:column;background:var(--soft);border-right:1px solid var(--line);overflow:hidden}
+.side .fix{display:grid;gap:14px;padding:18px 14px 12px}
+.side .all{flex:1;overflow-y:auto;padding:0 14px 18px}
+.side .gl{font-size:.9375rem;font-weight:600;color:var(--ink2);padding:18px 10px 4px}
+.nv{display:flex;align-items:center;gap:10px;min-height:2.625rem;padding:0 10px;border-radius:var(--r);text-decoration:none;width:100%}
+.nv .ico{width:1.375rem;height:1.375rem}
+.nv:hover{background:var(--press)}
+.nv[aria-current=page]{background:var(--ink);color:var(--bg);font-weight:600}
+.nv .num{margin-left:auto}
+.wm{overflow-y:auto;padding:24px 40px 72px}
+/* On a computer everything stands in one column, each part below the one before it. */
+.wm>*{max-width:44rem;margin-left:auto;margin-right:auto}
+@media(max-width:760px){#W{grid-template-columns:1fr}.side{display:none}.wm{padding:16px 20px 60px}}

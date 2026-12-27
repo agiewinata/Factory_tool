@@ -1,30 +1,28 @@
 'use client';
 
-// "Record what?": the kinds of records this person may add.
+// "Record what?": everything this person may write down. The things of every hour come first.
+import { useState } from 'react';
+import { addForms, addKinds, openForm, openSheet } from '@/lib/actions';
 import { useApp } from '@/lib/store';
-import { addKinds, openSheet } from '@/lib/actions';
-import Icon from '../ui/Icon';
-import { SheetTitle } from './StepHead';
+import Choice from './Choice';
+import SheetHead from './SheetHead';
+
+const ICONS = { truck: 'truck', buy: 'buy', mill: 'milling', sell: 'sell', expense: 'expenses', advance: 'advances', order: 'orders', cash: 'cash', stock: 'stock' } as const;
 
 export default function Menu() {
   const { t } = useApp();
-  const allowed = addKinds();
-  const choices = ([
-    ['truck', 'truck', t('aTruck'), t('aTruckS')],
-    ['buy', 'scale', t('aBuy'), t('aBuyS')],
-    ['mill', 'gear', t('aMill'), t('aMillS')],
-    ['sell', 'sack', t('aSell'), t('aSellS')],
-  ] as const).filter(([kind]) => allowed.includes(kind));
+  const [more, setMore] = useState(false);
+  const forms = addForms();
   return (
     <>
-      <SheetTitle>{t('addT')}</SheetTitle>
-      {choices.map(([kind, icon, title, sub]) => (
-        <button key={kind} className="choice" data-flow={kind} onClick={() => openSheet({ kind: 'flow', flow: kind })}>
-          <span><Icon name={icon} /></span>
-          <span style={{ flex: 1 }}><b style={{ fontWeight: 500 }}>{title}</b><small>{sub}</small></span>
-          <Icon name="chev" className="ico chev" />
-        </button>
-      ))}
+      <SheetHead title={t('addT')} />
+      <div className="sbody">
+        <div className="choices">
+          {addKinds().map((k) => <Choice key={k} icon={ICONS[k]} title={t('addKinds')[k][0]} sub={t('addKinds')[k][1]} data={{ 'data-flow': k }} onPick={() => openSheet({ kind: 'flow', flow: k })} />)}
+          {more && forms.map((k) => <Choice key={k} icon={ICONS[k as keyof typeof ICONS]} title={t('addKinds')[k as keyof typeof ICONS][0]} data={{ 'data-form-open': k }} onPick={() => openForm(k)} />)}
+        </div>
+        {forms.length > 0 && !more && <button className="link" data-more onClick={() => setMore(true)}>{t('addMore')}</button>}
+      </div>
     </>
   );
 }

@@ -15,3 +15,5 @@ export * from './model/orders.ts';
 export * from './model/report.ts';
 export * from './model/approvals.ts';
 export * from './model/signals.ts';
+export * from './model/profit.ts';
+export * from './model/needs.ts';

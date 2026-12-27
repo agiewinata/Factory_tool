@@ -1,47 +1,61 @@
 'use client';
 
-// Small things that sit in a list row: "not sent yet", the delete cross, the state of a mill.
+// One row of a list: a name with its amount, a line below it, and buttons below that.
+// A row that opens something (onOpen or `to`) is one big button; a small arrow at the end says so.
+import { Fragment, type ReactNode } from 'react';
+import type { Part, Tone } from '@/lib/lines';
+import type { PageName } from '@/lib/pages';
 import { useApp } from '@/lib/store';
-import { hideRecord, sendNow } from '@/lib/saves';
-import { outbox } from '@/lib/outbox';
-import type { Table } from '@/lib/records';
-import type { MillStatus } from '@/lib/view';
-import Icon from './Icon';
+import Icon, { type IconName } from './Icon';
+import PageLink from './PageLink';
 
-/** " · not sent yet" after a record that still waits on this phone. */
-export function Waiting({ r }: { r: { _pending?: boolean } }) {
-  const { t } = useApp();
-  return r._pending ? <> <span className="pend">· {t('pending')}</span></> : null;
+export interface RowProps {
+  title: ReactNode;
+  amount?: ReactNode;
+  tone?: Tone;
+  /** The line below, piece by piece; empty pieces are left out. */
+  parts?: Part[];
+  icon?: IconName;
+  iconTone?: '' | 'bad' | 'warn';
+  onOpen?: () => void;
+  to?: PageName;
+  query?: string;
+  /** Buttons, below the text. */
+  children?: ReactNode;
+  /** For the browser tests: data={{ 'data-mill': id }}. */
+  data?: Record<`data-${string}`, string>;
 }
 
-/** The cross that deletes a record (it asks first). */
-export function HideButton({ table, id, className = 'gx', label }: { table: Table; id: string; className?: 'gx' | 'hide'; label?: string }) {
-  const { t } = useApp();
-  return <button className={className} data-hide={`${table}:${id}`} onClick={() => hideRecord(table, id)} aria-label={label || t('hideRow')}><Icon name="x" /></button>;
-}
-
-/** "Haurgeulis · " in front of a line, when there is more than one mill. */
-export function millPrefix(V: ReturnType<typeof useApp>['V'], id?: string | null) {
-  return V.snaps.length > 1 && id ? `${V.snapOf(id)?.name || ''} · ` : '';
-}
-
-export const statusClass = (st: MillStatus) => (st === 'run' ? 'pos live' : st === 'alert' ? 'neg live' : '');
-/** A dot and a word: running, needs a look or stopped. */
-export function MillState({ st }: { st: MillStatus }) {
-  const { t } = useApp();
-  return <span className={statusClass(st)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span className="dot" />{t(st)}</span>;
-}
-
-/** The grey bar that says there is no signal, or that records still wait to be sent. */
-export function PendingBar() {
-  const { S, t } = useApp();
-  const n = outbox().filter((x) => x.orgId === S.orgId).length;
-  if (!n && S.online) return null;
-  return (
-    <div className="pbar">
-      {!S.online && <span>{t('offline')}</span>}
-      {n > 0 && <span>{t('pendingN')(n)}</span>}
-      {n > 0 && S.online && <button className="swap" data-flush onClick={sendNow}>{t('sendNow')}</button>}
-    </div>
+export function Row({ title, amount, tone, parts = [], icon, iconTone = '', onOpen, to, query, children, data }: RowProps) {
+  const opens = !!onOpen || !!to;
+  const inside = (
+    <>
+      {icon && <Icon name={icon} className={iconTone} />}
+      <span className="rm">
+        <span className="rl"><span className="rt">{title}</span>{amount != null && <span className={`ra ${tone ?? ''}`}>{amount}</span>}</span>
+        <Parts parts={parts} />
+        {children && <span className="btns">{children}</span>}
+      </span>
+      {opens && <Icon name="chev" className="chev" />}
+    </>
   );
+  if (to) return <PageLink to={to} query={query} className="row" {...data}>{inside}</PageLink>;
+  return onOpen ? <button className="row" onClick={onOpen} {...data}>{inside}</button> : <div className={children ? 'row top0' : 'row'} {...data}>{inside}</div>;
+}
+
+/** "24 Des 14.05 · Haurgeulis · Belum dibayar" */
+export function Parts({ parts }: { parts: Part[] }) {
+  const shown = parts.filter((p): p is Exclude<Part, false | null | undefined | ''> => !!p);
+  if (!shown.length) return null;
+  return (
+    <span className="rs">
+      {shown.map((p, i) => <Fragment key={i}>{i > 0 && ' · '}{typeof p === 'string' ? p : <span className={p.tone}>{p.text}</span>}</Fragment>)}
+    </span>
+  );
+}
+
+/** The bar that says there is no signal, or that records still wait to be sent. */
+export function useWaiting(r: { _pending?: boolean }): Part {
+  const { t } = useApp();
+  return r._pending && { text: t('pending'), tone: 'wrn' };
 }

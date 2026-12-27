@@ -1,18 +1,19 @@
-/* Plain pages (privacy notice, staff guide): black on white, like the app. */
-:root{color-scheme:light dark;--bg:#fff;--ink:#000;--ink2:#5e5e5c;--line:#e6e6e3}
-@media(prefers-color-scheme:dark){:root{--bg:#000;--ink:#fff;--ink2:#a6a6a3;--line:#262625}}
+/* Plain pages (privacy notice, staff guide): black on white, with the letters of the app. */
+@font-face{font-family:'Golos Text';font-weight:400 900;font-display:swap;src:url(/fonts/golos-text.woff2) format('woff2')}
+:root{color-scheme:light dark;--bg:#fff;--ink:#0f0f0e;--ink2:#474744;--line:#dcdcd6;--soft:#f3f3ef}
+@media(prefers-color-scheme:dark){:root{--bg:#0f0f0e;--ink:#f5f5f2;--ink2:#c4c4be;--line:#33332f;--soft:#1c1c1a}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 'Geist Variable',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 'Golos Text',system-ui,-apple-system,sans-serif}
 main{max-width:680px;margin:0 auto;padding:28px 20px 60px}
-h1{font-size:30px;line-height:1.15;letter-spacing:-.02em;margin:8px 0 6px;font-weight:600}
-h2{font-size:19px;margin:30px 0 6px;padding-top:14px;border-top:1px solid var(--line);font-weight:600}
+h1{font-size:30px;line-height:1.15;letter-spacing:-.01em;margin:8px 0 6px;font-weight:700}
+h2{font-size:20px;margin:34px 0 6px;font-weight:700}
 p,li{color:var(--ink)}
 .lab,small{color:var(--ink2)}
 ol,ul{padding-left:22px}
 li{margin:4px 0}
 b{font-weight:600}
 a{color:var(--ink)}
-.brand{font-weight:600;font-size:15px;letter-spacing:.02em}
-.box{border:1px solid var(--ink);border-radius:12px;padding:12px 14px;margin:16px 0}
+.brand{font-weight:700;font-size:18px}
+.box{background:var(--soft);border-radius:8px;padding:12px 16px;margin:16px 0}
 nav{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0 0}
 @media print{nav,.noprint{display:none}body{font-size:12pt}h2{break-after:avoid}}

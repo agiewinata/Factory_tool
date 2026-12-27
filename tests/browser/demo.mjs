@@ -9,6 +9,7 @@ const tryIt = (width) => () => step(`${width}px: the demo opens signed in, saves
   const page = await isPhone(p) ? '#p-expenses' : '#wm';
   await see(p, 'body', /Indramayu/);
   await go(p, 'expenses');
+  await p.click(`${page} [data-form-open=expense]`);
   await submit(p, 'expense', { amount_rp: '123000', note: 'Coba demo' });
   await see(p, `${page} .row`, /Coba demo/);
   await p.reload(); // what someone records in the demo is still there afterwards

@@ -7,7 +7,9 @@ import { Person, sql } from '../tests/api/api-help.js';
 const { answerWith } = await import('../src/lib/api.ts');
 const { makeDemo } = await import('../src/lib/demo.ts');
 const { loadOrg } = await import('../src/lib/load.ts');
+const { dayKey } = await import('../src/lib/model/time.ts');
 
+const began = Date.now();
 const owner = new Person(`preview-${Date.now()}@test.local`), password = 'preview-password-123';
 await owner.post('/api/auth/sign-up/email', { name: '', email: owner.email, password });
 await sql('update auth.users set email_verified = true where email = $1', [owner.email]);
@@ -22,14 +24,28 @@ answerWith(async (path, { method = 'GET', query = {}, body }) => {
   if (status !== 200) throw new Error(`${method} ${path}: ${status} ${JSON.stringify(data)}`);
   return data;
 });
+// The sample is a whole day of work, so it is made as if it were seven in the evening, the last one that has passed.
+const DAY = 86400000, realNow = Date.now, tonight = Date.parse(`${dayKey(realNow())}T19:00:00+07:00`), evening = tonight > realNow() ? tonight - DAY : tonight;
+Date.now = () => evening;
 const org = await makeDemo('id');
+Date.now = realNow;
 const data = await loadOrg(org);
 const { data: me } = await owner.get('/api/me');
 await sql('update public.app_settings set anyone_can_create_company = $1', [before]);
 
-// The sample owner gets a made-up address, so no test address ends up in the demo.
-const at = new Date().toISOString();
-const sample = JSON.stringify({ version: at, at, me, data }).replaceAll(owner.email, 'pemilik@contoh.id');
+// Everything above was recorded by the owner in one second. In the sample a clerk records, and the owner looks and decides.
+const clerk = { user_id: crypto.randomUUID(), email: 'kasir@contoh.id', name: 'Bu Rina' };
+const DECIDES = new Set(['memberships', 'organizations', 'mills', 'machines']);
+data.members.push({ ...data.members[0], id: crypto.randomUUID(), role: 'clerk', email: clerk.email, name: clerk.name });
+data.people.push(clerk);
+for (const list of [data.buys, data.owedBuys, data.runs, data.sales, data.owedSales, data.adj, data.expenses, data.advances, data.orders, data.cash, data.gate]) for (const row of list) row.created_by = clerk.user_id;
+for (const row of [...data.expenses, ...data.advances]) row.created_at = row.approved_at = `${row.spent_on ?? row.given_on}T08:20:00+00:00`;
+for (const change of data.activity) if (!DECIDES.has(change.table_name)) Object.assign(change, { user_id: clerk.user_id, email: clerk.email });
+
+// What was filled in while making the sample happened at half past seven in the morning, whenever this ran.
+const at = new Date(evening).toISOString(), morning = Date.parse(`${dayKey(at)}T07:30:00+07:00`);
+const toMorning = (key, value) => (/(_at|^at|^since)$/.test(key) && Date.parse(value) >= began ? new Date(morning + Date.parse(value) - began).toISOString() : value);
+const sample = JSON.stringify({ version: at, at, me, data }, toMorning).replaceAll(owner.email, 'pemilik@contoh.id'); // no test address in the demo
 writeFileSync(process.argv[2] ?? 'preview/preview-data.json', sample);
 console.log(`The sample: ${Math.round(sample.length / 1024)} KB, ${data.buys.length} purchases`);
 process.exit(0);

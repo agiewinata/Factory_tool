@@ -1,6 +1,7 @@
-// Moving to another page from code that is not a link: after saving something, or from a key on the keyboard.
+// Moving to another page from code that is not a link: after saving something, or from an alert.
 // In a component, use <PageLink to="..."> instead.
 import type { useRouter } from 'next/navigation';
+import { isExtra, settled } from './back';
 import { PAGES, type PageName } from './pages';
 
 type Router = ReturnType<typeof useRouter>;
@@ -9,7 +10,11 @@ let router: Router | null = null;
 export const setRouter = (r: Router) => { router = r; };
 
 /** goTo('mill', '?id=...') */
-export const goTo = (name: PageName, query = '') => router?.push(PAGES[name].path + query, { scroll: false });
+export async function goTo(name: PageName, query = '') {
+  await settled();
+  const how = isExtra() ? 'replace' : 'push'; // from something that is open on top, the new page takes its place
+  router?.[how](PAGES[name].path + query, { scroll: false });
+}
 /** The same, without leaving the old address in the browser's history. */
 export const swapTo = (name: PageName) => router?.replace(PAGES[name].path, { scroll: false });
 

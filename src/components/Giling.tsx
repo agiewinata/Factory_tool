@@ -4,6 +4,7 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { closeSheet } from '@/lib/actions';
+import { leftBehind } from '@/lib/back';
 import { useBackground } from '@/lib/background';
 import { setRouter, swapTo } from '@/lib/nav';
 import { mayOpen, pageAt, trail } from '@/lib/pages';
@@ -14,6 +15,8 @@ import Setup from './auth/Setup';
 import SignIn from './auth/SignIn';
 import PhoneApp from './phone/PhoneApp';
 import PhotoViewer from './shared/PhotoViewer';
+import AskBox from './ui/AskBox';
+import Toast from './ui/Toast';
 import WebApp from './web/WebApp';
 
 export default function Giling({ children }: { children: ReactNode }) {
@@ -23,10 +26,12 @@ export default function Giling({ children }: { children: ReactNode }) {
   useEffect(start, []);
   useBackground();
   useEffect(() => { document.documentElement.lang = S.lang; }, [S.lang]);
+  useEffect(() => { document.documentElement.toggleAttribute('data-big', S.big); }, [S.big]);
   return (
     <>
       <Gate>{children}</Gate>
-      <div className={`toast${S.toast.on ? ' on' : ''}`} id="toast" role="status">{S.toast.text}</div>
+      <AskBox />
+      <Toast />
     </>
   );
 }
@@ -53,7 +58,7 @@ function OpenPage({ children }: { children: ReactNode }) {
   const how = useDirection(address, name ? trail(name).length : 1);
 
   useEffect(() => { if (!allowed) swapTo('home'); }, [allowed]);
-  useEffect(closeSheet, [address]);
+  useEffect(() => { leftBehind(); closeSheet(); }, [address]);
 
   const Design = S.mode === 'phone' ? PhoneApp : WebApp;
   return (

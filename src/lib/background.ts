@@ -1,9 +1,8 @@
 // What the app listens to while it is open: signal coming and going, a check for news every minute,
-// the window changing size, and the keyboard.
+// the window changing size, the Escape key, and the back button while something is open on top of the page.
 import { useEffect } from 'react';
-import { closeSheet, setMode } from './actions';
-import { goTo } from './nav';
-import { mayOpen, pageForLetter } from './pages';
+import { answer, backOnTop, leaveSheet, setMode } from './actions';
+import { listenForBack } from './back';
 import { sendOutbox } from './refresh';
 import { wakeUp } from './session';
 import { getBase, set } from './store';
@@ -21,20 +20,17 @@ export function useBackground() {
     addEventListener('hashchange', setMode, { signal });
     addEventListener('online', () => { set({ online: true }); wakeUp(); }, { signal });
     addEventListener('offline', () => set({ online: false }), { signal });
-    addEventListener('keydown', shortcut, { signal });
+    addEventListener('keydown', escape, { signal });
+    listenForBack(backOnTop, signal);
     document.addEventListener('visibilitychange', checkForNews, { signal });
     const every = setInterval(checkForNews, 60000);
     return () => { stop.abort(); clearInterval(every); clearTimeout(timer); };
   }, []);
 }
 
-/** On a computer: 1 to 9 open a mill, a letter opens its page (lib/pages.ts), Escape closes what is on top. */
-function shortcut(e: KeyboardEvent) {
-  const { S, V } = getBase();
-  if (e.key === 'Escape' && !S.photo) closeSheet(); // the photo viewer closes itself
-  const typing = (e.target as HTMLElement).matches?.('input,select,textarea');
-  if (S.mode !== 'web' || !V || S.sheet.on || S.setup || typing || e.ctrlKey || e.metaKey || e.altKey) return;
-  const mill = V.snaps[Number(e.key) - 1], page = pageForLetter(e.key);
-  if (mill) goTo('mill', `?id=${mill.id}`);
-  else if (page && mayOpen(V, page)) goTo(page);
+/** Escape closes what is on top. */
+function escape(e: KeyboardEvent) {
+  const { S } = getBase();
+  if (e.key !== 'Escape' || S.photo) return; // the photo viewer closes itself
+  if (S.ask) answer(false); else if (S.sheet.on) leaveSheet();
 }

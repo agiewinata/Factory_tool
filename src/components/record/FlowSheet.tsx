@@ -1,70 +1,112 @@
 'use client';
 
 // Recording a truck, a purchase, a milling result or a sale, step by step.
-// It holds what was typed so far; the rules are in lib/flow.ts and each step has its own file here.
+// It holds what was typed so far; the rules are in lib/flow.ts and lib/flow-check.ts, and each step has its own file in steps/.
 import { useEffect, useRef, useState } from 'react';
-import { getApp, set, useApp, type SheetContent } from '@/lib/store';
-import { closeSheet, openSheet } from '@/lib/actions';
-import { checkStep, newFlow, num, numberAsked, saveFlow, stepNames, type Flow, type SavedRecord } from '@/lib/flow';
+import { closeSheet, errMsg, markTyped, openRecord, openSheet, setStepBack } from '@/lib/actions';
+import { fixFlow, lastStep, newFlow, num, numberAsked, typeKey, type Flow } from '@/lib/flow';
+import { checkLast, checkStep, oddities } from '@/lib/flow-check';
+import { removeWrong, saveFlow, type SavedRecord } from '@/lib/flow-save';
+import { findRecord } from '@/lib/lines';
+import { photoUrl } from '@/lib/records';
 import { sendOutbox, showPending } from '@/lib/refresh';
+import { asDataUrl } from '@/lib/files';
+import { getApp, set, useApp, type SheetContent } from '@/lib/store';
 import type { Id } from '@/lib/types';
-import CheckStep from './CheckStep';
-import NumberStep from './NumberStep';
+import FlowHead from './steps/FlowHead';
+import CheckStep from './steps/CheckStep';
+import NumberStep from './steps/NumberStep';
+import TruckStep from './steps/TruckStep';
+import WhoStep from './steps/WhoStep';
 import Saved from './Saved';
-import StepHead from './StepHead';
-import TruckStep from './TruckStep';
-import WhoStep from './WhoStep';
 
-export default function FlowSheet({ start }: { start: Extract<SheetContent, { kind: 'flow' }> }) {
+type Start = Extract<SheetContent, { kind: 'flow' }>;
+function firstFlow({ flow, fix, gate, who = null, whoName = '', item = 'rice', order }: Start): Flow {
+  const app = getApp(), wrong = fix && findRecord(app.data, fix.table, fix.id);
+  if (wrong && fix && flow !== 'truck') return fixFlow(app, flow, fix.table, wrong);
+  return newFlow(app, flow, { gate: gate ?? null, who, whoName, item, order, step: who ? 2 : 1 });
+}
+
+export default function FlowSheet({ start }: { start: Start }) {
   const app = useApp();
-  const { S, V, t } = app;
-  const [flow, setFlow] = useState(() => newFlow(app, start.flow, { gate: start.gate ?? null, who: start.who ?? null, whoName: start.whoName ?? '' }));
+  const { V, t } = app;
+  const [flow, setFlow] = useState(() => firstFlow(start));
   const [saved, setSaved] = useState<SavedRecord | null>(null);
+  const [busy, setBusy] = useState(false);
   const saving = useRef(false);
+  const { kind, step, fix } = flow, last = lastStep(kind);
 
-  const s = V.snapOf(flow.mill);
-  const noMill = !s && !saved;
-  useEffect(() => { if (noMill) closeSheet(); }, [noMill]);
+  /** Any change also clears the red line. */
+  const change = (patch: Partial<Flow>) => { markTyped(); setFlow((old) => ({ ...old, err: '', ...patch })); };
+  const back = () => {
+    if (saved || step === 1) return false;
+    change({ step: step - 1 });
+    return true;
+  };
+  useEffect(() => { setStepBack(back); return () => setStepBack(null); });
+  useOldPhoto(start, change);
+
+  const s = V.snapOf(flow.mill), gone = !s && !saved;
+  useEffect(() => { if (gone) closeSheet(); }, [gone]);
   if (saved) return <Saved {...saved} />;
   if (!s) return null;
 
-  /** Any change also clears the red line. */
-  const change = (patch: Partial<Flow>) => setFlow((old) => ({ ...old, err: '', ...patch }));
   /** Another mill has its own trucks and prices, so the record starts again; who and what was picked stays. */
   const pickMill = (mill: Id) => {
-    const { kind, who, whoName, item, plate, phone } = flow;
+    const { who, whoName, item, plate, phone } = flow;
     set({ mill });
     setFlow(newFlow(getApp(), kind, { who, whoName, item, plate, phone }));
   };
-  const back = () => { if (flow.step > 1) change({ step: flow.step - 1 }); else openSheet({ kind: 'menu' }); };
   const next = () => {
     const err = checkStep(app, flow);
-    change(err ? { err } : { step: flow.step + 1 });
+    change(err ? { err } : { step: step + 1 });
   };
-  const save = () => {
+  const save = async () => {
     if (saving.current) return; // a double tap saves once
-    const outcome = saveFlow(app, flow);
-    if ('error' in outcome) { change({ err: outcome.error }); return; }
+    const wrong = checkLast(app, flow, s);
+    if (wrong) { change({ err: wrong }); return; }
     saving.current = true;
-    setSaved(outcome);
-    showPending();
-    sendOutbox();
+    setBusy(true);
+    try {
+      const outcome = saveFlow(fix ? await removeWrong(fix) : app, flow);
+      if ('error' in outcome) { change({ err: outcome.error }); return; }
+      set({ sheet: { ...getApp().S.sheet, typed: false } });
+      setSaved(outcome);
+      showPending();
+      sendOutbox();
+    } catch (e) { change({ err: errMsg(e) }); } finally { saving.current = false; setBusy(false); }
   };
 
-  const asked = numberAsked(flow);
-  const last = flow.step === stepNames(flow.kind, S.lang).length;
-  const step = { flow, s, change };
+  const asked = numberAsked(flow), atEnd = step === last;
+  const type = (key: string) => { markTyped(); setFlow((old) => typeKey(old, key)); };
+  const props = { flow, s, change };
+  const odd = atEnd ? oddities(app, flow, s) : [];
+  const ready = asked ? num(flow[asked]) > 0 : step > 1 || kind === 'mill' || !!flow.who || !!flow.whoName.trim();
   return (
     <>
-      <StepHead flow={flow} onBack={back} />
-      {flow.kind === 'truck' ? <TruckStep {...step} pickMill={pickMill} />
-        : flow.step === 1 ? <WhoStep {...step} pickMill={pickMill} />
-          : asked ? <NumberStep key={asked} {...step} asked={asked} />
-            : <CheckStep {...step} />}
-      {flow.err && <p className="ferr" role="alert">{flow.err}</p>}
-      {last
-        ? <button key="save" className="pill y" style={{ width: '100%' }} data-save onClick={save}>{t('save')}</button>
-        : <button key={flow.step} className="pill k" style={{ width: '100%' }} data-nx disabled={!!asked && !(num(flow[asked]) > 0)} onClick={next}>{t('next')}</button>}
+      <FlowHead flow={flow} onBack={step > 1 ? back : fix ? () => openRecord(fix.table, fix.id) : () => openSheet({ kind: 'menu' })} />
+      <div className="sbody">
+        {kind === 'truck' ? <TruckStep {...props} pickMill={pickMill} />
+          : step === 1 ? <WhoStep {...props} pickMill={pickMill} />
+            : asked ? <NumberStep key={asked} {...props} asked={asked} onKey={type} onEnter={() => { if (ready) next(); }} />
+              : <CheckStep {...props} odd={odd} />}
+      </div>
+      <div className="sfoot">
+        {flow.err && <p className="err" role="alert">{flow.err}</p>}
+        {atEnd
+          ? <button key="save" className={kind === 'truck' || !odd.length ? 'btn y wide' : 'btn wide'} data-save disabled={busy} onClick={save}>{odd.length ? t('saveAnyway') : t('save')}</button>
+          : <button key={step} className="btn k wide" data-nx disabled={!ready} onClick={next}>{t('next')}</button>}
+      </div>
     </>
   );
+}
+
+/** A purchase that is written down again keeps its scale photo. */
+function useOldPhoto({ fix }: Start, change: (patch: Partial<Flow>) => void) {
+  useEffect(() => {
+    const old = fix && (findRecord(getApp().data, fix.table, fix.id) as { photo?: string | null } | undefined)?.photo;
+    if (!old) return;
+    change({ photoBusy: true });
+    photoUrl(old).then(asDataUrl).then((photo) => change({ photo, photoBusy: false }), () => change({ photoBusy: false }));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 }

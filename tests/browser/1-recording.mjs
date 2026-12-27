@@ -1,7 +1,9 @@
-// The owner's phone, a real company: signing up, a truck, buying paddy, milling, selling, no signal.
+// The owner's phone, a real company: signing up, a truck, buying paddy, milling, selling, putting a mistake right, no signal.
 import assert from 'node:assert/strict';
-import { add, clearKeys, close, go, keys, mail, next, save, see, settle, sheet, shot, signUp, step, submit, text } from './helpers.mjs';
+import { add, answer, clearKeys, close, drop, go, keys, mail, next, openForm, save, see, settle, sheet, shot, signUp, step, submit, text } from './helpers.mjs';
 import { ownersPhone } from './people.mjs';
+
+const error = (p) => sheet(p).locator('.err[role=alert]').filter({ hasText: /\S/ }).first().innerText();
 
 export default async function recording() {
   const p = await ownersPhone();
@@ -10,71 +12,87 @@ export default async function recording() {
     await p.waitForSelector('form[data-form=org]');
     await shot(p, '01-phone-setup');
   });
-  await step('create a company and its first mill', async () => {
+  await step('create a company and its first mill: the first steps say what to do', async () => {
     await submit(p, 'org', { org: 'PB Tes', mill: 'Haurgeulis', cap: '30' });
-    await p.waitForSelector('#p-home h1.ttl');
+    await p.waitForSelector('#p-home h1');
     await settle(p);
     await shot(p, '02-phone-home-empty');
-    assert.match(await text(p, '#p-home'), /Haurgeulis/);
+    assert.match(await text(p, '#p-home'), /PB Tes/);
+    assert.equal(await p.locator('#p-home .steps li').count(), 3);
   });
-  await step('record a truck at the gate with a new farmer', async () => {
+  await step('record a truck at the gate with a new farmer, and weigh it right away', async () => {
     await add(p, 'truck');
     await sheet(p).locator('[data-plate]').fill('e 1234 ab');
     await sheet(p).locator('[data-who-input]').pressSequentially('Pak Budi');
-    await sheet(p).locator('[data-fwnew]').click();
     await shot(p, '03-phone-truck');
     await save(p);
     assert.match(await sheet(p).innerText(), /E 1234 AB/);
     await close(p);
-    await settle(p);
-    assert.match(await text(p, '#p-home'), /1 truk antre/);
-  });
-  await step('weigh the truck and buy its paddy', async () => {
+    await see(p, '#p-home', /1 truk antre/);
     await p.click('[data-weigh]');
-    await sheet(p).waitFor();
-    assert.equal(await sheet(p).locator('[data-who-input]').inputValue(), 'Pak Budi');
-    await next(p);
+    await see(p, '.sheet.on', /Berapa beratnya/); // the farmer of the truck is known, so the first question is the weight
     await keys(p, '5000');
     assert.equal(await sheet(p).locator('#ro').innerText(), '5.000');
     await next(p);
     await keys(p, '22,4');
     await next(p);
-    await clearKeys(p);
     await keys(p, '7600');
     await next(p);
     await sheet(p).locator('[data-extra=deduction]').fill('50');
     await shot(p, '04-phone-buy-check');
+    assert.match(await sheet(p).innerText(), /Pak Budi/);
     assert.match(await sheet(p).innerText(), /Rp37\.620\.000/); // (5000 - 50) x 7600
     await save(p);
     await close(p);
-    await see(p, '#p-home', /Tidak ada truk antre/);
-    assert.equal(await p.locator('#ph-i').getAttribute('aria-label'), '5,0 t');
+    await p.waitForFunction(() => !/truk antre/.test(document.querySelector('#p-home').innerText));
+    assert.match(await text(p, '#p-home'), /Gabah masuk 5,0 t/);
   });
-  await step('the buy flow refuses a missing farmer and bad moisture', async () => {
+  await step('the buy flow waits for a farmer, refuses bad moisture, and the back button goes one step back', async () => {
     await add(p, 'buy');
-    await next(p);
-    assert.match(await sheet(p).locator('.ferr').innerText(), /Isi nama/);
-    await sheet(p).locator('[data-who-input]').pressSequentially('Pak');
-    await sheet(p).locator('[data-fw]').first().click();
-    await next(p);
+    assert.equal(await sheet(p).locator('[data-nx]').isDisabled(), true, 'nothing to go on with yet');
+    await sheet(p).locator('[data-fw]', { hasText: 'Pak Budi' }).click();
     await keys(p, '100');
     await next(p);
     await keys(p, '45');
     await next(p);
-    assert.match(await sheet(p).locator('.ferr').innerText(), /antara 0 dan 40/);
+    assert.match(await error(p), /antara 0 dan 40/);
+    await p.goBack();
+    await see(p, '.sheet.on', /Berapa beratnya/);
+    assert.equal(await sheet(p).locator('#ro').innerText(), '100', 'what was typed is still there');
     await close(p);
+    assert.match(await answer(p, false), /Buang/);
+    assert.equal(await sheet(p).locator('#ro').innerText(), '100', 'no: the record stays open');
+    await drop(p);
+    assert.equal(new URL(p.url()).pathname, '/');
+  });
+  await step('what looks like a typing mistake is asked about before saving', async () => {
+    await add(p, 'buy');
+    await sheet(p).locator('[data-fw]', { hasText: 'Pak Budi' }).click();
+    await keys(p, '5000');
+    await next(p);
+    await keys(p, '22');
+    await next(p);
+    await keys(p, '76000');
+    await next(p);
+    await see(p, '.sheet.on .note', /jauh dari biasanya/);
+    await see(p, '.sheet.on .note', /Mungkin tercatat dua kali/);
+    await shot(p, '05-phone-buy-odd');
+    await sheet(p).locator('[data-fixstep="4"]').click();
+    await see(p, '.sheet.on', /Berapa harga per kg/);
+    await drop(p);
   });
   await step('record a milling result', async () => {
     await add(p, 'mill');
-    await next(p);
+    await sheet(p).locator('[data-fw=""]').click(); // mixed, or not sure
     await keys(p, '3000');
     await next(p);
     await keys(p, '1900');
-    assert.match(await sheet(p).innerText(), /63,3%/);
     await next(p);
+    assert.match(await sheet(p).innerText(), /63,3%/);
+    await sheet(p).locator('[data-byproducts]').click();
     await sheet(p).locator('[data-extra=head]').fill('84');
     await sheet(p).locator('[data-extra=bran]').fill('250');
-    await shot(p, '05-phone-mill-check');
+    await shot(p, '06-phone-mill-check');
     await save(p);
     await close(p);
     await settle(p);
@@ -82,103 +100,124 @@ export default async function recording() {
   await step('selling more rice than is in stock is refused, then a sale is recorded', async () => {
     await add(p, 'sell');
     await sheet(p).locator('[data-who-input]').pressSequentially('Toko Maju');
-    await sheet(p).locator('[data-fwnew]').click();
     await next(p);
     await keys(p, '5000');
     await next(p);
-    assert.match(await sheet(p).locator('.ferr').innerText(), /Stok tidak cukup/);
+    assert.match(await error(p), /tidak cukup/);
     await clearKeys(p);
     await keys(p, '1000');
     await next(p);
-    await clearKeys(p);
     await keys(p, '12900');
     await next(p);
     assert.match(await sheet(p).innerText(), /Rp12\.900\.000/);
     await save(p);
     await close(p);
     await settle(p);
-    await shot(p, '06-phone-home-after');
-    assert.match(await text(p, '#p-home'), /Untung 7 hari/);
-    assert.equal(await p.locator('#ph-r').getAttribute('aria-label'), '1,9');
-    assert.notEqual(await p.locator('#ph-p').getAttribute('aria-label'), '–');
+    await shot(p, '07-phone-home-after');
+    assert.match(await text(p, '#p-home'), /beras keluar 1,9 t/);
+    assert.match(await text(p, '#h-profit'), /^Rp[\d.]+$/, 'a profit in full rupiah');
   });
   await step('the mill page: stock, money per kg, quality, machines', async () => {
-    await p.locator('#p-home .row[data-mill]').first().click();
-    await p.waitForSelector('#p-mill h1.mt');
+    const id = await p.evaluate(async () => (await (await fetch(`/api/sync?org=${JSON.parse(localStorage.getItem('giling:org'))}`)).json()).mills[0].id);
+    await p.goto(`${new URL(p.url()).origin}/mill?id=${id}`);
+    await see(p, '#p-mill h1', /Haurgeulis/);
     await settle(p);
     const words = await text(p, '#p-mill');
-    assert.match(words, /Gabah\s*2,0 t/); // 4950 - 3000
-    assert.match(words, /Beras\s*0,9 t/); // 1900 - 1000
-    assert.match(words, /Uang per kg/);
+    assert.match(words, /Gabah\s*1\.950 kg/); // 4950 - 3000
+    assert.match(words, /Beras\s*900 kg/); // 1900 - 1000
+    assert.match(words, /Untung tiap kg beras/);
     assert.match(words, /84,0%/);
     assert.match(words, /Pemecah kulit/);
-    await shot(p, '07-phone-mill');
+    await shot(p, '08-phone-mill');
     await p.locator('#p-mill').evaluate((e) => e.scrollTo(0, e.scrollHeight));
-    await shot(p, '08-phone-mill-bottom');
+    await shot(p, '09-phone-mill-bottom');
   });
-  await step('delete a purchase from the list', async () => {
-    assert.equal(await p.locator('#p-mill [data-hide]').count(), 1);
-    await p.locator('#p-mill [data-hide]').first().click();
-    await p.waitForFunction(() => !document.querySelector('#p-mill [data-hide]'));
-    assert.match(await text(p, '#p-mill'), /Gabah\s*[-−]3,0 t/); // 0 - 3000
-    await p.click('[data-back]');
+  await step('open a purchase, put its weight right, and the old one is gone', async () => {
+    await p.locator('#p-mill [data-row^="paddy_purchases:"]').click();
+    await see(p, '.sheet.on', /Pembelian gabah/);
+    await shot(p, '10-phone-record');
+    await sheet(p).locator('[data-fix]').click();
+    await see(p, '.sheet.on', /Cek dulu/);
+    await sheet(p).locator('[data-extra=deduction]').fill('150');
+    assert.match(await sheet(p).innerText(), /Rp36\.860\.000/); // (5000 - 150) x 7600
+    await save(p);
+    await close(p);
+    await see(p, '#p-mill', /Gabah\s*1\.850 kg/);
+    assert.equal(await p.locator('#p-mill [data-row^="paddy_purchases:"]').count(), 1);
+  });
+  await step('delete a purchase: the app asks about this one by name first', async () => {
+    await p.locator('#p-mill [data-row^="paddy_purchases:"]').click();
+    await sheet(p).locator('[data-hide]').click();
+    assert.match(await answer(p), /Hapus .*Pak Budi/);
+    await p.waitForFunction(() => !document.querySelector('#p-mill [data-row^="paddy_purchases:"]'));
+    assert.match(await text(p, '#p-mill'), /Gabah\s*[-−]3\.000 kg/); // 0 - 3000
+    await p.click('#p-mill [data-back]');
     await p.waitForSelector('#p-home h1');
   });
-  await step('buy or wait calculator', async () => {
+  await step('the highest price to buy paddy for', async () => {
     await go(p, 'margin');
-    await p.locator('#calc-s-paddy').fill('9500');
-    assert.equal(await text(p, '#calc-v'), 'Tunggu.');
-    await shot(p, '09-phone-margin');
+    await p.locator('#p-margin input[type=range]').first().fill('9500');
+    assert.match(await text(p, '#calc-v'), /rugi/i);
+    await shot(p, '11-phone-margin');
   });
-  await step('alerts list and marking one done', async () => {
+  await step('alerts: each has a button for what to do, and "checked" can be taken back', async () => {
     await go(p, 'alerts');
     await settle(p);
-    assert.match(await text(p, '#p-alerts'), /minus/); // stock went below zero after the delete
-    await shot(p, '10-phone-alerts');
-    const before = await p.locator('#p-alerts [data-done]').count();
-    await p.locator('#p-alerts [data-done]').first().click();
-    await settle(p);
-    assert.equal(await p.locator('#p-alerts [data-done]').count(), before - 1);
-  });
-  await step('settings, each on its own page: opening stock, tax, team, mill location', async () => {
+    assert.match(await text(p, '#p-alerts'), /kurang dari nol/); // stock went below zero after the delete
+    await shot(p, '12-phone-alerts');
+    const alerts = p.locator('#p-alerts [data-done]'), before = await alerts.count();
+    await alerts.first().click();
+    await p.waitForFunction((n) => document.querySelectorAll('#p-alerts [data-done]').length === n, before - 1);
+    await p.click('#toast [data-undo]');
+    await p.waitForFunction((n) => document.querySelectorAll('#p-alerts [data-done]').length === n, before);
+    await p.locator('#p-alerts [data-do=negStock]').click();
+    await sheet(p).locator('form[data-form=adjust]').waitFor();
+    await submit(p, 'adjust', { kg: '10000', note: 'Stok awal' }); // what is really there: the app works out the difference
+    await see(p, '#toast', /\S/);
+    await p.waitForFunction(() => !document.querySelector('#p-alerts [data-do=negStock]'));
     await go(p, 'stock');
-    await submit(p, 'adjust', { kg: '10000', note: 'Stok awal' });
-    await see(p, '#toast', /Disimpan/);
+    await see(p, '#p-stock', /Gabah\s*10\.000 kg/);
+    assert.match(await text(p, '#p-stock'), /\+13\.000 kg/);
+  });
+  await step('settings, each on its own page: tax, team, mill location, bigger letters', async () => {
     await go(p, 'tax');
     await submit(p, 'tax', { regime: 'normal', pph25_monthly: '5000000' });
-    await see(p, '#p-tax', /Rp5,0 jt/);
+    await see(p, '#p-tax', /Rp5\.000\.000/);
     await go(p, 'team');
-    await submit(p, 'member', { email: mail('clerk'), role: 'clerk', mill_id: { index: 1 } });
-    await see(p, '#p-team', mail('clerk'));
+    await p.click('[data-form-open=invite]');
+    await submit(p, 'member', { name: 'Bu Kasir', email: mail('clerk'), role: 'clerk' });
+    await see(p, '.sheet.on [data-invite]', /WhatsApp/);
+    await close(p);
+    await see(p, '#p-team', /Bu Kasir/);
     await go(p, 'mills');
+    await p.locator('#p-mills details summary').first().click();
     await submit(p, 'mill', { lat: '-6.4', lon: '107.95' });
-    await settle(p);
-    await shot(p, '11-phone-mill-settings');
+    await see(p, '#toast', /Disimpan/);
+    await shot(p, '13-phone-mill-settings');
+    await go(p, 'settings');
+    await p.click('[data-big=big]');
+    assert.equal(await p.evaluate(() => getComputedStyle(document.documentElement).fontSize), '19px');
+    await shot(p, '14-phone-big-letters');
+    await p.click('[data-big=normal]');
     await go(p, 'home');
-    await settle(p);
-    const home = await text(p, '#p-home');
-    assert.match(home, /Pajak bulan ini/);
-    assert.match(home, /Rp5,0 jt/);
-    assert.match(home, /Jemur sampai 15\.00|Kering sepanjang siang|Hujan mungkin/);
-    await p.locator('#p-home').evaluate((e) => e.scrollTo(0, 1400));
-    await shot(p, '12-phone-home-scrolled');
+    await see(p, '#p-home', /Jemur sampai|Kering sepanjang|Hujan mungkin/);
   });
   await step('no signal: a purchase waits on the phone, then sends itself', async () => {
     await p.context().setOffline(true);
     await p.evaluate(() => dispatchEvent(new Event('offline')));
     await add(p, 'buy');
     await sheet(p).locator('[data-who-input]').pressSequentially('Bu Ani');
-    await sheet(p).locator('[data-fwnew]').click();
     await next(p);
     await keys(p, '2000');
     await next(p);
     await keys(p, '20');
     await next(p);
+    await keys(p, '7500');
     await next(p);
     await save(p);
     await close(p);
     await see(p, '#p-home', /2 catatan belum terkirim/);
-    await shot(p, '13-phone-offline');
+    await shot(p, '15-phone-offline');
     await p.context().setOffline(false);
     await p.evaluate(() => dispatchEvent(new Event('online')));
     await p.waitForFunction(() => !/belum terkirim/.test(document.querySelector('#p-home').innerText));
@@ -191,7 +230,7 @@ export default async function recording() {
   await step('English', async () => {
     await p.click('#p-home [data-lang=en]');
     await see(p, '#p-home', /Profit today/);
-    await shot(p, '14-phone-english');
+    await shot(p, '16-phone-english');
     await p.click('#p-home [data-lang=id]');
   });
   await step('settings being typed are not wiped by the background refresh', async () => {
@@ -200,24 +239,34 @@ export default async function recording() {
     await box.fill('1234567');
     await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await p.waitForTimeout(2000);
-    assert.equal(await box.inputValue(), '1234567');
+    assert.equal(await box.inputValue(), '1.234.567');
     await go(p, 'home');
   });
-  await step('a truck that left can be deleted from the gate list', async () => {
+  await step('a truck that left can be taken off the gate list', async () => {
     await add(p, 'truck');
     await sheet(p).locator('[data-plate]').fill('B 9 ZZ');
     await save(p);
     await close(p);
     await see(p, '#p-home', /B 9 ZZ/);
-    await settle(p);
-    await p.locator('#p-home .gx').first().click();
+    await p.locator('#p-home [data-hide^="gate_visits:"]').first().click();
+    assert.match(await answer(p), /B 9 ZZ/);
     await p.waitForFunction(() => !/B 9 ZZ/.test(document.querySelector('#p-home').innerText));
   });
   await step('a sale typed wrongly can be deleted from today\'s list', async () => {
-    const cross = '#p-home .tl [data-hide^="sales:"]';
-    assert.equal(await p.locator(cross).count(), 1);
-    await p.locator(cross).click();
-    await p.waitForFunction((x) => !document.querySelector(x), cross);
-    assert.doesNotMatch(await text(p, '#p-home .tl'), /Toko Maju/);
+    const sale = '#p-home [data-row^="sales:"]';
+    assert.equal(await p.locator(sale).count(), 1);
+    await p.locator(sale).click();
+    await sheet(p).locator('[data-hide]').click();
+    await answer(p);
+    await p.waitForFunction((x) => !document.querySelector(x), sale);
+    assert.doesNotMatch(await text(p, '#p-home'), /Toko Maju/);
+  });
+  await step('a form says in its own words what is missing', async () => {
+    await openForm(p, 'expense');
+    await sheet(p).locator('form[data-form=expense] button[type=submit]').click();
+    assert.match(await error(p), /\S/);
+    await shot(p, '17-phone-form-error');
+    await close(p);
+    await p.locator('.sheet.on').waitFor({ state: 'detached' });
   });
 }

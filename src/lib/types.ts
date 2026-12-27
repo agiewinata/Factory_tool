@@ -9,6 +9,8 @@ export type Role = 'owner' | 'manager' | 'clerk' | 'operator' | 'accountant' | '
 /** What a mill sells or keeps in stock. */
 export type Item = 'paddy' | 'rice' | 'broken' | 'bran' | 'husk';
 export type ExpenseKind = 'diesel' | 'electricity' | 'wages' | 'repair' | 'transport' | 'other';
+/** How money changed hands. Only cash goes through the cash box. */
+export type How = 'cash' | 'transfer';
 export type PermitKind = 'nib' | 'standard' | 'env' | 'building' | 'scale' | 'bpjs' | 'k3' | 'halal' | 'food' | 'land' | 'other';
 
 interface Base {
@@ -22,7 +24,7 @@ interface Base {
 }
 
 export interface Org { id: Id; name: string; approve_over_rp?: number | null }
-export interface Membership extends Partial<Omit<Base, 'id'>> { id?: Id; org_id: Id; mill_id: Id | null; role: Role; email: string }
+export interface Membership extends Partial<Omit<Base, 'id'>> { id?: Id; org_id: Id; mill_id: Id | null; role: Role; email: string; name?: string | null }
 
 /** Who is signed in, their companies, and what they may do there (GET /api/me). */
 export interface Me { user: { id: Id; email: string }; orgs: Org[]; mine: Membership[] }
@@ -37,7 +39,7 @@ export interface GateVisit extends Base { mill_id: Id; plate: string; farmer_id:
 
 export interface Purchase extends Base {
   mill_id: Id; farmer_id: Id; gate_visit_id?: Id | null; gross_kg: number; moisture_pct: number; deduction_kg: number;
-  net_kg: number; price_per_kg: number; total_rp: number; paid: boolean; paid_at?: string | null; advance_rp?: number;
+  net_kg: number; price_per_kg: number; total_rp: number; paid: boolean; paid_at?: string | null; paid_how?: How | null; advance_rp?: number;
   photo?: string | null; pay_ok_at?: string | null; pay_ok_by?: Id | null;
   /** The photo itself, while the purchase still waits on this phone. */
   _photo?: string;
@@ -47,12 +49,14 @@ export interface MillingRun extends Base {
   head_rice_pct: number | null; broken_pct?: number | null;
 }
 export interface Sale extends Base {
-  mill_id: Id; buyer_id: Id; item: Item; kg: number; price_per_kg: number; total_rp: number; paid: boolean; paid_at?: string | null; order_id?: Id | null;
+  mill_id: Id; buyer_id: Id; item: Item; kg: number; price_per_kg: number; total_rp: number; paid: boolean; paid_at?: string | null; paid_how?: How | null; order_id?: Id | null;
 }
 export interface StockAdjustment extends Base { mill_id: Id; item: Item; kg: number; note?: string | null }
 export interface Machine extends Base { mill_id: Id; name: string; service_every_days: number; last_service_on: string }
-export interface Expense extends Base { mill_id: Id; kind: ExpenseKind; amount_rp: number; spent_on: string; note?: string | null; approved_at?: string | null; approved_by?: Id | null }
-export interface Advance extends Base { org_id: Id; farmer_id: Id; mill_id: Id | null; kind: 'give' | 'repay'; amount_rp: number; given_on: string; note?: string | null; approved_at?: string | null; approved_by?: Id | null }
+export interface Expense extends Base { mill_id: Id; kind: ExpenseKind; amount_rp: number; spent_on: string; how?: How; note?: string | null; approved_at?: string | null; approved_by?: Id | null }
+export interface Advance extends Base { org_id: Id; farmer_id: Id; mill_id: Id | null; kind: 'give' | 'repay'; amount_rp: number; given_on: string; how?: How; note?: string | null; approved_at?: string | null; approved_by?: Id | null }
+/** Part of a purchase or sale, paid before the rest. */
+export interface Payment extends Base { mill_id: Id; purchase_id: Id | null; sale_id: Id | null; amount_rp: number; how: How }
 export interface Order extends Base { mill_id: Id; buyer_id: Id; item: Item; kg: number; price_per_kg: number | null; due_on: string | null; note?: string | null; closed_at?: string | null }
 export type CashPart = 'opening' | 'sales' | 'repaid' | 'paddy' | 'expenses' | 'advances';
 export interface CashCount extends Base { mill_id: Id; counted_rp: number; expected_rp?: number | null; since?: string | null; parts?: Partial<Record<CashPart, number>> | null; note?: string | null }
@@ -68,7 +72,7 @@ export interface StockRow { mill_id: Id; item: Item; kg: number }
 export interface AdvanceBalance { farmer_id: Id; org_id?: Id; left_rp: number; last_given_on: string | null }
 export interface OrderStatus { order_id: Id; mill_id: Id; delivered_kg: number }
 export interface MonthTurnover { month: string; total_rp: number; other_rp: number }
-export interface Person { user_id: Id; email: string }
+export interface Person { user_id: Id; email: string; name?: string | null }
 /** One change to a record, for the owner's "who changed what" list. */
 export interface Activity {
   id: number; table_name: string; row_id: Id; action: string; at: string; user_id: Id | null; email: string | null;
@@ -82,6 +86,8 @@ export interface OrgData {
   stock: StockRow[]; machines: Machine[]; expenses: Expense[]; advances: Advance[]; advBal: AdvanceBalance[];
   orders: Order[]; orderStatus: OrderStatus[]; turnover: MonthTurnover[]; cash: CashCount[]; adj: StockAdjustment[];
   people: Person[]; activity: Activity[]; permits: Permit[];
+  /** Missing in copies saved before part payments existed. */
+  payments?: Payment[];
   gate: GateVisit[]; buys: Purchase[]; runs: MillingRun[]; sales: Sale[];
   /** Unpaid purchases and sales of any age. */
   owedBuys?: Purchase[]; owedSales?: Sale[];

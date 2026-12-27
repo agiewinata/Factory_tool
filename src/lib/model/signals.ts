@@ -7,6 +7,8 @@ import { dayKey } from './time.ts';
 
 export interface Signal {
   id: string; kind: string; level: 'bad' | 'warn'; mill: Id | null; at: string; by?: Id | null;
+  /** The record it is about. */
+  record?: { table: 'paddy_purchases' | 'milling_runs'; id: Id };
   [detail: string]: any;
 }
 
@@ -49,7 +51,7 @@ function signalsNow(data: OrgData, mills: Mill[], now: number): Signal[] {
       const usual = (rk / pk) * 100;
       for (const r of runs.filter(recent)) {
         const y = (n(r.rice_kg) / n(r.paddy_kg)) * 100;
-        if (y < usual - 3) out.push({ id: `yield:${r.id}`, kind: 'yieldDrop', level: 'bad', mill: m.id, at: r.created_at, by: r.created_by, yield: y, usual, lostKg: ((usual - y) / 100) * n(r.paddy_kg) });
+        if (y < usual - 3) out.push({ id: `yield:${r.id}`, kind: 'yieldDrop', record: { table: 'milling_runs', id: r.id }, level: 'bad', mill: m.id, at: r.created_at, by: r.created_by, yield: y, usual, lostKg: ((usual - y) / 100) * n(r.paddy_kg) });
       }
     }
     // 4. paddy bought well above this mill's usual price
@@ -58,14 +60,14 @@ function signalsNow(data: OrgData, mills: Mill[], now: number): Signal[] {
       const kg = buys.reduce((a, r) => a + n(r.net_kg), 0);
       const usual = kg > 0 ? buys.reduce((a, r) => a + n(r.net_kg) * n(r.price_per_kg), 0) / kg : 0;
       for (const r of buys.filter(recent)) {
-        if (usual > 0 && n(r.price_per_kg) > usual * 1.1) out.push({ id: `price:${r.id}`, kind: 'priceHigh', level: 'warn', mill: m.id, at: r.created_at, by: r.created_by, price: n(r.price_per_kg), usual, extraRp: (n(r.price_per_kg) - usual) * n(r.net_kg), farmerId: r.farmer_id });
+        if (usual > 0 && n(r.price_per_kg) > usual * 1.1) out.push({ id: `price:${r.id}`, kind: 'priceHigh', record: { table: 'paddy_purchases', id: r.id }, level: 'warn', mill: m.id, at: r.created_at, by: r.created_by, price: n(r.price_per_kg), usual, extraRp: (n(r.price_per_kg) - usual) * n(r.net_kg), farmerId: r.farmer_id });
       }
     }
     // 5. the same farmer, the same weight, the same day: maybe paid twice
     const key = new Map<string, Id>();
     for (const r of buys.filter(recent)) {
       const k = `${r.farmer_id}|${n(r.gross_kg)}|${dayKey(r.created_at)}`;
-      if (key.has(k)) out.push({ id: `twice:${r.id}`, kind: 'twice', level: 'bad', mill: m.id, at: r.created_at, by: r.created_by, farmerId: r.farmer_id, kg: n(r.gross_kg), other: key.get(k) });
+      if (key.has(k)) out.push({ id: `twice:${r.id}`, kind: 'twice', record: { table: 'paddy_purchases', id: r.id }, level: 'bad', mill: m.id, at: r.created_at, by: r.created_by, farmerId: r.farmer_id, kg: n(r.gross_kg), other: key.get(k) });
       else key.set(k, r.id);
     }
   }

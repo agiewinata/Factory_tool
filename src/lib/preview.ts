@@ -3,7 +3,8 @@
 // None of this is in the real app: it is only loaded when NEXT_PUBLIC_PREVIEW is set.
 import { PREVIEW, problem, type Answerer, type Ask } from './api';
 import { photoFile } from './outbox';
-import { cashExpected, effects, n, type Row } from './preview-rules';
+import { cashExpected, checkPart, effects, mayHide, n, type Row } from './preview-rules';
+import { dayKey } from './model/time';
 import { saved } from './storage';
 import type { Id, Me, OrgData } from './types';
 
@@ -35,7 +36,11 @@ export async function seed(): Promise<Me> {
   return demo.me;
 }
 function startFrom(sample: Sample): Sample {
-  const data: OrgData = shift(sample.data, Math.round((Date.now() - Date.parse(sample.at)) / DAY));
+  const now = Date.now(), days = (Date.parse(dayKey(now)) - Date.parse(dayKey(sample.at))) / DAY;
+  const data: OrgData = shift(sample.data, days);
+  // Nothing in the sample happened later than now, and the trucks came a short while ago.
+  for (const row of [...data.buys, ...data.runs, ...data.sales, ...(data.owedBuys ?? []), ...(data.owedSales ?? [])]) row.created_at = new Date(Math.min(Date.parse(row.created_at), now - (Date.parse(row.created_at) - now) / 10)).toISOString();
+  data.gate.forEach((truck, i) => { truck.arrived_at = truck.created_at = new Date(now - (12 + 26 * i) * 60000).toISOString(); });
   // The sales per month, worked out again from the moved dates.
   data.turnover = [];
   for (const sale of data.sales) effects(data, 'sales', { ...sale, kg: 0 }, 1);
@@ -48,12 +53,12 @@ function startFrom(sample: Sample): Sample {
 const RECORDS: Record<string, [table: string, list: string]> = {
   gate: ['gate_visits', 'gate'], purchases: ['paddy_purchases', 'buys'], milling: ['milling_runs', 'runs'], sales: ['sales', 'sales'], stock: ['stock_adjustments', 'adj'],
   farmers: ['farmers', 'farmers'], buyers: ['buyers', 'buyers'], expenses: ['expenses', 'expenses'], advances: ['advances', 'advances'], orders: ['orders', 'orders'],
-  cash: ['cash_counts', 'cash'], machines: ['machines', 'machines'], mills: ['mills', 'mills'], team: ['memberships', 'members'], permits: ['permits', 'permits'],
+  cash: ['cash_counts', 'cash'], machines: ['machines', 'machines'], mills: ['mills', 'mills'], team: ['memberships', 'members'], permits: ['permits', 'permits'], payments: ['payments', 'payments'],
 };
 const me = () => demo.me.user.id;
 const isOwner = () => demo.me.mine[0]?.role === 'owner';
 const limit = () => demo.me.orgs[0]?.approve_over_rp;
-const paidNow = (r: Row, now: string) => ({ paid: !!r.paid, paid_at: r.paid ? now : null });
+const paidNow = (r: Row, now: string) => ({ paid: !!r.paid, paid_at: r.paid ? now : null, paid_how: r.paid ? r.paid_how || 'cash' : null });
 /** An amount above the limit waits for the owner's yes. */
 const approval = (r: Row, now: string) => {
   const waits = !!limit() && !isOwner() && n(r.amount_rp) > limit()! && r.kind !== 'repay';
@@ -69,6 +74,7 @@ const FILL_IN: Record<string, (r: Row, now: string) => Row> = {
   sales: (r, now) => ({ item: r.item || 'rice', total_rp: Math.round(n(r.kg) * n(r.price_per_kg)), ...paidNow(r, now) }),
   advances: approval,
   expenses: approval,
+  payments: (r) => checkPart(demo.data, r),
   cash: (r, now) => cashExpected(demo.data, r, now),
 };
 
@@ -86,24 +92,25 @@ function addRecord(name: string, sent: Row): Row {
 
 /** Times and names that the server sets itself, whatever was sent. */
 const setByServer = (sent: Row, now: string): Row => ({
-  ...(sent.paid ? { paid_at: now } : {}),
+  ...('paid' in sent ? paidNow(sent, now) : {}),
   ...('approved_at' in sent ? { approved_at: now, approved_by: me() } : {}),
   ...('pay_ok_at' in sent ? { pay_ok_at: now, pay_ok_by: me() } : {}),
 });
 function changeRecord(name: string, id: Id, sent: Row): Row {
   const [table, list] = RECORDS[name], before = lists()[list]?.find((r) => r.id === id);
   if (!before) throw problem(403, { code: '42501', message: 'not allowed' });
+  if (sent.deleted_at) mayHide(demo.data, before);
   const now = new Date().toISOString(), old = { ...before };
   Object.assign(before, sent, setByServer(sent, now), { updated_at: now });
   if (sent.deleted_at && !old.deleted_at) effects(demo.data, table, old, -1);
   if (table === 'advances' && 'approved_at' in sent && !old.approved_at) effects(demo.data, table, before, 1);
-  demo.data.activity.unshift({ id: Date.now(), table_name: table, row_id: id, action: 'UPDATE', at: now, user_id: me(), email: demo.me.user.email, fields: old, changed: Object.keys(sent) });
+  demo.data.activity.unshift({ id: Date.now(), table_name: table, row_id: id, action: 'UPDATE', at: now, user_id: me(), email: demo.me.user.email, fields: { ...before }, changed: Object.keys(sent) });
   return before;
 }
 
 // ------------------------------------------------------------ the answers
 
-const CHANGING = ['gate', 'buys', 'runs', 'sales', 'cash', 'expenses', 'advances', 'orders', 'permits'];
+const CHANGING = ['gate', 'buys', 'runs', 'sales', 'cash', 'expenses', 'advances', 'orders', 'permits', 'payments'];
 /** Everything, or (with `since`) only the records that changed, like GET /api/sync. */
 function sync(since: Record<string, number> = {}): Row {
   const all = lists(), there = (r: Row) => !r.deleted_at;

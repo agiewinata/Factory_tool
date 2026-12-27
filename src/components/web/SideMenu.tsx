@@ -1,63 +1,56 @@
 'use client';
 
-// The menu on the left: the pages this person may open, their mills, the add button and the language.
-import { Fragment } from 'react';
+// The menu on the left: the button that records something, the pages this person may open, and their mills.
 import { addKinds, toggleAdd } from '@/lib/actions';
 import { GROUPS, mayOpen, PAGES, trail, type PageName } from '@/lib/pages';
 import { useApp } from '@/lib/store';
-import AddMillButton from '../shared/AddMillButton';
 import Icon from '../ui/Icon';
 import LangSwitch from '../ui/Lang';
 import PageLink from '../ui/PageLink';
-import { statusClass } from '../ui/Row';
 
-const FIRST: PageName[] = ['home', 'margin', 'alerts', 'history', 'settings'];
+const FIRST: PageName[] = ['home', 'profit', 'alerts'];
 
 /** `name`: the open page. */
 export default function SideMenu({ name }: { name?: PageName }) {
-  const { S, V, t } = useApp();
-  const open = name ? trail(name) : [];
-  const list = (pages: readonly PageName[]) => pages.filter((p) => mayOpen(V, p)).map((p) => <MenuLink key={p} to={p} on={open.includes(p) && name !== 'mill'} />);
+  const { V, t } = useApp();
+  const open = name && name !== 'mill' ? trail(name) : [];
+  const list = (pages: readonly PageName[]) => pages.filter((p) => mayOpen(V, p)).map((p) => <MenuLink key={p} to={p} on={open.includes(p)} />);
   return (
     <>
-      <div className="brand"><Icon name="mill" />Giling</div>
-      {S.orgs.length > 0 && <div className="lab" style={{ padding: '0 10px 10px' }}>{V.company}</div>}
-      {list(FIRST)}
-      {GROUPS.map(({ label, pages }) => {
-        const links = list(pages);
-        return links.length > 0 && <Fragment key={label}><div className="gl">{t(label)}</div>{links}</Fragment>;
-      })}
-      <div className="gl">{t('mills')}</div>
-      <MillLinks on={name === 'mill'} />
-      <AddMillButton />
-      <div className="foot">
-        {addKinds().length > 0 && <button className="pill y" data-add style={{ width: '100%' }} onClick={toggleAdd}><Icon name="plus" />{t('add')}</button>}
-        <LangSwitch style={{ justifyContent: 'space-between' }} />
+      <div className="fix">
+        <div className="bar"><span className="brand"><Icon name="mill" />Giling</span><LangSwitch /></div>
+        {addKinds().length > 0 && <button className="btn y wide" data-add onClick={toggleAdd}><Icon name="plus" />{t('add')}</button>}
       </div>
+      <nav className="all" aria-label="Menu">
+        {list(FIRST)}
+        {GROUPS.map(({ label, pages }) => {
+          const links = list(pages);
+          return links.length > 0 && <section key={label}><h2 className="gl">{t(label)}</h2>{links}</section>;
+        })}
+        <h2 className="gl">{t('mills')}</h2>
+        <MillLinks on={name === 'mill'} />
+        <h2 className="gl">{V.company}</h2>
+        {list(['settings'])}
+      </nav>
     </>
   );
 }
 
-/** One page in the menu, with how many things wait there, or else the letter that opens it. */
+/** One page in the menu, with how many things wait there. */
 function MenuLink({ to, on }: { to: PageName; on: boolean }) {
   const { V, t } = useApp();
-  const { icon, letter, waiting } = PAGES[to], count = waiting?.(V) ?? 0;
+  const { icon, waiting } = PAGES[to], count = waiting?.(V) ?? 0;
   return (
     <PageLink to={to} className="nv" aria-current={on ? 'page' : undefined}>
-      <Icon name={to === 'home' ? 'grid' : icon} />{t('pages')[to][0]}
-      {count > 0 ? <span className="c">{count}</span> : letter && <span className="k">{letter}</span>}
+      <Icon name={icon} />{t('pages')[to][0]}{count > 0 && <span className="num">{count}</span>}
     </PageLink>
   );
 }
-
-/** The mills, each with a coloured dot for its state. The keys 1 to 9 open the first nine. */
 function MillLinks({ on }: { on: boolean }) {
   const { S, V } = useApp();
-  return V.snaps.map((s, i) => (
+  return V.snaps.map((s) => (
     <PageLink key={s.id} to="mill" query={`?id=${s.id}`} className="nv" data-wmill={s.id} aria-current={on && S.mill === s.id ? 'page' : undefined}>
-      <span className={statusClass(V.status(s))} style={{ display: 'inline-flex', width: 22, justifyContent: 'center' }}><span className="dot" /></span>
-      {s.name}
-      {i < 9 && <span className="k">{i + 1}</span>}
+      <Icon name="mill" />{s.name}
     </PageLink>
   ));
 }

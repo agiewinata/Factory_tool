@@ -1,12 +1,13 @@
 // Money: who still owes what, expenses, advances to farmers, and cash counts.
-import type { CashCount, Expense, ExpenseKind, Id, OrgData, Purchase, Sale } from '../types';
+import type { CashCount, Expense, ExpenseKind, Id, OrgData, Payment, Purchase, Sale } from '../types';
 import { waiting } from './approvals.ts';
 import { live, memo, n, type Rows } from './basics.ts';
 import { dk, windowSum } from './daily.ts';
 import { addDays, dayKey, daysBetween } from './time.ts';
 
 type Owing = Partial<Purchase> & Partial<Sale> & { id: Id; mill_id: Id; created_at: string; price_per_kg: number };
-export type OwedRow = Owing & { payable: number; days: number };
+/** `payable` is what is still to be paid, `got` what was already paid in parts. */
+export type OwedRow = Owing & { payable: number; got: number; days: number };
 export interface OwedList { rows: OwedRow[]; total: number }
 export interface Owed { farmers: OwedList; buyers: OwedList }
 
@@ -15,6 +16,20 @@ export interface ExpenseSummary {
 }
 export interface AdvanceLeft { left: number; lastGiven: string | null }
 export type CashRow = CashCount & { diff: number | null };
+
+/** What was already paid of each purchase or sale, in parts, oldest first. */
+export function partsOf(data: OrgData): Map<Id, { total: number; list: Payment[] }> {
+  return memo(data, 'parts', () => {
+    const out = new Map<Id, { total: number; list: Payment[] }>();
+    for (const p of live(data.payments).sort((a, b) => (a.created_at < b.created_at ? -1 : 1))) {
+      const id = (p.purchase_id || p.sale_id)!, of = out.get(id) ?? { total: 0, list: [] };
+      out.set(id, { total: of.total + n(p.amount_rp), list: [...of.list, p] });
+    }
+    return out;
+  });
+}
+/** What a purchase or sale costs, without the part kept back for the farmer's advance. */
+export const dueOf = (r: Partial<Purchase> & Partial<Sale>): number => n(r.total_rp ?? Math.round(n(r.net_kg ?? r.kg) * n(r.price_per_kg))) - n(r.advance_rp);
 
 /**
  * Who is still owed money and who still owes it, oldest first.
@@ -28,16 +43,25 @@ export function owed(data: OrgData, millIds: Id[], now = Date.now()): Owed {
     for (const r of [...(all || []), ...(pending || []).filter((x) => x._pending)]) {
       if (seen.has(r.id) || r.deleted_at || r.paid || !millIds.includes(r.mill_id)) continue;
       seen.add(r.id);
-      // What is still to hand over: the total minus what was kept back for the farmer's advance.
-      const payable = n(r.total_rp ?? Math.round(n(r.net_kg ?? r.kg) * n(r.price_per_kg))) - n(r.advance_rp);
+      const got = partsOf(data).get(r.id)?.total ?? 0, payable = dueOf(r) - got;
       if (payable <= 0) continue;
-      rows.push({ ...r, payable, days: Math.max(0, daysBetween(dk(r), today)) });
+      rows.push({ ...r, payable, got, days: Math.max(0, daysBetween(dk(r), today)) });
     }
     rows.sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
     const total = rows.reduce((a, r) => a + r.payable, 0);
     return { rows, total };
   };
   return { farmers: pick(data.owedBuys, data.buys), buyers: pick(data.owedSales, data.sales) };
+}
+
+/** The same list per person: how much, over how many receipts, and how many days the oldest one waits. The longest waiting first. */
+export function owedPeople({ rows }: OwedList): { id: Id; total: number; count: number; days: number }[] {
+  const people = new Map<Id, { id: Id; total: number; count: number; days: number }>();
+  for (const r of rows) {
+    const id = (r.farmer_id ?? r.buyer_id)!, p = people.get(id) ?? { id, total: 0, count: 0, days: 0 };
+    people.set(id, { id, total: p.total + r.payable, count: p.count + 1, days: Math.max(p.days, r.days) });
+  }
+  return [...people.values()].sort((a, b) => b.days - a.days || b.total - a.total);
 }
 
 export const EXPENSE_KINDS: ExpenseKind[] = ['diesel', 'electricity', 'wages', 'repair', 'transport', 'other'];

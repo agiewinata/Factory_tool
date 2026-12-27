@@ -3,6 +3,9 @@ import type { legal as id } from './id-legal';
 
 export const legal: typeof id = {
   legalT: 'Permits & tax',
+  taxSet: 'Fixed tax each month (Rp)', taxEmpty: 'No tax for this month yet. Fill in the business tax details below.', taxNote: 'A helper sum from your records. Check with a tax adviser before paying.',
+  taxEst: (m) => `Expected tax for ${m}`, payBy: (d, k) => `pay by ${d}${k >= 0 ? `, ${k === 0 ? 'today' : `in ${k} day${k === 1 ? '' : 's'}`}` : ''}`, reportBy: (d) => `Report by ${d}.`,
+  pph25: 'PPh 25, income tax instalment', pph25s: 'Monthly instalment on the mills’ profit', pph21: 'PPh 21, tax on staff pay', pph21s: 'Taken from staff pay', pph23: 'PPh 23, truck hire and services', pph23s: 'Taken when paying for services', ppn: 'VAT on rice and paddy', ppns: 'Rice and paddy are VAT-free',
   final: 'Final income tax 0.5%', finals: 'Worked out from the sales you recorded',
   howT: 'How it is worked out', howMonth: (m: string) => `Sales in ${m}`, howBefore: 'Sales this year before that month', howFree: 'Tax-free: the first Rp500 million each year', howFreeLeft: 'Tax-free part left this year', howBase: 'Taxed at 0.5%', howTax: 'The tax (0.5%)', howNormal: 'Normal rates: fill in the PPh 25 instalment from your tax adviser below.',
   taxWhy: {

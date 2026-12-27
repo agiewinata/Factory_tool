@@ -24,6 +24,8 @@ async function send(method, path, body) {
 }
 const post = (path, body) => send('POST', path, body);
 let org;
+/** The pages about one mill, farmer or buyer, and which one to open. */
+const ONE = { mill: 1, farmer: 1, buyer: 1 }, ids = {};
 
 /** A company where everything that can be typed holds a script. */
 async function plant() {
@@ -33,12 +35,12 @@ async function plant() {
   org = (await post('company', { name: PLANTED[0].slice(0, 60), mill: PLANTED[1].slice(0, 60), capacity: 30 })).id;
   await post('mills', { org_id: org, name: PLANTED[2].slice(0, 70), capacity_t_day: 20 });
   const { mills } = await send('GET', `sync?org=${org}`);
-  const mill = mills.find((m) => m.name.includes('svg')).id;
+  const mill = ids.mill = mills.find((m) => m.name.includes('svg')).id;
   await post('machines', { mill_id: mill, name: PLANTED[3].slice(0, 60), service_every_days: 30 });
-  await post('team', { org_id: org, email: `<img/src=x/onerror=window.__xss=1>-${Date.now()}@a.b`, role: 'viewer' });
+  await post('team', { org_id: org, email: `<img/src=x/onerror=window.__xss=1>-${Date.now()}@a.b`, role: 'viewer', name: PLANTED[1].slice(0, 80) });
   for (const [i, x] of PLANTED.entries()) {
-    const farmer = (await post('farmers', { org_id: org, name: x.slice(0, 80), village: PLANTED[(i + 1) % 4].slice(0, 80), phone: '<b>0812</b>' })).id;
-    const buyer = (await post('buyers', { org_id: org, name: x.slice(0, 80), phone: '"><b>' })).id;
+    const farmer = ids.farmer = (await post('farmers', { org_id: org, name: x.slice(0, 80), village: PLANTED[(i + 1) % 4].slice(0, 80), phone: '<b>0812</b>' })).id;
+    const buyer = ids.buyer = (await post('buyers', { org_id: org, name: x.slice(0, 80), phone: '"><b>' })).id;
     const truck = await post('gate', { mill_id: mill, plate: x.slice(0, 20), farmer_id: farmer });
     const paddy = { mill_id: mill, farmer_id: farmer, gross_kg: 1000 + i, moisture_pct: 20, price_per_kg: 7500 };
     await post('purchases', { ...paddy, gate_visit_id: i % 2 ? truck.id : null });
@@ -74,13 +76,21 @@ const everyPage = (width) => () => step(`${width}px: no planted script ran on an
   await p.waitForSelector('#p-home h1, #wm h1');
   await settle(p);
   for (const name of Object.keys(PAGES)) {
-    if (name === 'mill') await p.goto(`${APP}/mill`); else if (name !== 'menu' || await isPhone(p)) await go(p, name);
+    if (ONE[name]) await p.goto(`${APP}${PAGES[name].path}?id=${ids[name]}`); else if (name !== 'menu' || await isPhone(p)) await go(p, name);
     await settle(p, 600);
     await check(p, name);
     if (name === 'history') await each(p, '[data-hkind]', 'a tab of the history');
     await each(p, 'details summary', `${name}, opened further`);
-    const renew = p.locator('button[data-renew]').first();
-    if (await renew.count()) { await renew.click(); await settle(p, 400); await check(p, 'renewing a permit'); await close(p); }
+    // What opens on top: a record, a member of the team, a permit to renew, a question.
+    for (const opens of ['[data-row]', '[data-member]', 'button[data-renew]', 'button[data-hide^="permits:"]']) {
+      const button = p.locator(opens).first();
+      if (!await button.count()) continue;
+      await button.click();
+      await settle(p, 400);
+      await check(p, `${name}: ${opens}`);
+      if (await p.locator('.ask').count()) await p.click('.ask [data-no]'); else await close(p);
+      await settle(p, 300);
+    }
   }
   for (const kind of ['truck', 'buy', 'mill', 'sell']) {
     await go(p, 'home');

@@ -1,0 +1,70 @@
+/* What opens on top of a page: recording something, a record that was opened, forms, questions, the message at the bottom, photos. */
+.scrim{position:fixed;inset:0;background:rgb(0 0 0/.5);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
+.scrim.on{opacity:1;pointer-events:auto}
+/* The phone: from the bottom, up to the whole screen. */
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--bg);border-radius:16px 16px 0 0;padding:0 20px;max-height:calc(100% - env(safe-area-inset-top,0px) - 8px);overflow-y:auto;overscroll-behavior:contain;transform:translateY(100%);visibility:hidden;transition:transform .24s var(--ease),visibility 0s .24s}
+.sheet.on{transform:none;visibility:visible;transition:transform .24s var(--ease)}
+/* The computer: a box in the middle. */
+.wdlg .sheet{inset:50% auto auto 50%;width:min(30rem,92vw);max-height:92vh;border-radius:14px;padding:0 24px;opacity:0;transform:translate(-50%,-48%);transition:transform .18s var(--ease),opacity .18s,visibility 0s .18s}
+.wdlg .sheet.on{opacity:1;transform:translate(-50%,-50%);transition:transform .18s var(--ease),opacity .18s}
+
+/* Its top and its buttons stay in view while the rest scrolls. */
+.shead{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;min-height:3.75rem;margin:0 -10px;background:var(--bg)}
+.shead h2{flex:1;padding-left:10px;font-size:1.375rem}
+.sbody{display:grid;gap:16px;padding:4px 0 18px}
+.sbody>h2{font-size:1.375rem}
+.sfoot{position:sticky;bottom:0;z-index:2;display:grid;gap:10px;margin:0 -20px;padding:12px 20px calc(16px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
+.wdlg .sfoot{margin:0 -24px;padding-inline:24px}
+
+/* Where you are: the steps, with a line that fills up. */
+.where{flex:1;display:grid;gap:7px;font-size:.9375rem;color:var(--ink2)}
+.where b{color:var(--ink)}
+.where i{display:block;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--ink) var(--f),var(--line) var(--f))}
+
+.choice{display:flex;align-items:center;gap:14px;width:100%;min-height:3.75rem;padding:10px 0;border-top:1px solid var(--line)}
+.choice:hover{background:var(--soft);box-shadow:-10px 0 0 var(--soft),10px 0 0 var(--soft)}
+.choice>span:not(.rad){flex:1}
+.choice b{display:block;font-weight:600}.choice small{display:block;color:var(--ink2)}
+.choice .chev{width:1.125rem;height:1.125rem;color:var(--ink3)}
+.choice .rad{width:1.5rem;height:1.5rem;border-radius:50%;box-shadow:inset 0 0 0 2px var(--edge);flex:none}
+.choice[aria-pressed=true] .rad{box-shadow:inset 0 0 0 .4375rem var(--ink)}
+.choices{border-bottom:1px solid var(--line)}
+.more-kinds{display:grid;gap:0}
+
+.readout{display:flex;align-items:baseline;justify-content:flex-end;gap:8px;padding:4px 0 8px;border-bottom:2px solid var(--ink)}
+.readout b{font-size:2.75rem;font-weight:700;line-height:1.1;letter-spacing:-.015em}
+.readout b.old{color:var(--ink3)}
+.readout span{font-size:1.25rem;color:var(--ink2)}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.keys button{height:3.75rem;text-align:center;border-radius:var(--r);background:var(--soft);font-size:1.625rem;font-weight:500}
+.keys button:hover{background:var(--press)}.keys button:active{background:var(--ink);color:var(--bg)}
+.keys .ico{width:1.75rem;height:1.75rem;display:block;margin:auto}
+
+/* The last look before saving, and a record that was opened. */
+.review{border-bottom:1px solid var(--line)}
+.review>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;padding:9px 0;border-top:1px solid var(--line)}
+.review dt{color:var(--ink2)}
+.review dd{flex:1 1 auto;text-align:right;font-weight:600;overflow-wrap:anywhere}
+.review .sum :is(dt,dd){font-size:1.25rem;font-weight:700;color:var(--ink)}
+.review .sum dd.pos{color:var(--good)}.review .sum dd.neg{color:var(--bad)}
+.review button{font-size:.9375rem;text-decoration:underline;text-underline-offset:4px;color:var(--ink2);min-height:1.75rem;padding:0 2px}
+.done{display:grid;justify-items:start;gap:8px;padding:28px 0 8px}
+.done>.ico{width:3rem;height:3rem;padding:.625rem;border-radius:50%;background:var(--good);color:var(--bg)}
+.shotpick img{display:block;width:100%;max-height:14rem;object-fit:cover;border-radius:var(--r);margin-bottom:10px}
+
+/* A question in the middle of the screen, on top of everything. */
+.ask{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;background:rgb(0 0 0/.5)}
+.ask>div{width:min(26rem,100%);display:grid;gap:10px;padding:22px 20px 20px;border-radius:14px;background:var(--bg)}
+.ask .btns{margin-top:10px}
+
+.toast{position:fixed;left:50%;bottom:calc(6.5rem + env(safe-area-inset-bottom,0px));z-index:70;display:flex;align-items:center;gap:14px;width:max-content;max-width:min(30rem,calc(100vw - 32px));padding:12px 18px;border-radius:var(--r);background:var(--ink);color:var(--bg);font-weight:500;transform:translate(-50%,8px);opacity:0;visibility:hidden;transition:opacity .16s,transform .16s var(--ease),visibility 0s .16s}
+.toast.on{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .16s,transform .16s var(--ease)}
+.toast button{font-weight:700;text-decoration:underline;text-underline-offset:4px;min-height:2.25rem}
+
+.lb{position:fixed;inset:0;z-index:65;display:grid;place-items:center;padding:16px;background:rgb(0 0 0/.9);color:#fff}
+.lbin{width:min(45rem,100%);display:grid;gap:12px}
+.lbt{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lb .iconbtn:hover{background:rgb(255 255 255/.15)}
+.lbimg{min-height:15rem;display:grid;place-items:center;border-radius:var(--r);overflow:hidden;background:rgb(255 255 255/.08)}
+.lbimg img{display:block;width:100%;max-height:76vh;object-fit:contain}
+.lb .lab{color:rgb(255 255 255/.8)}

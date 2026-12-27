@@ -1,65 +1,38 @@
 'use client';
 
-// The top of a page: its name with a line below it, and on the phone the back arrow. Both come from the lists of pages
-// (lib/pages.ts, and `pages` in lib/i18n.ts), so a page file only holds what is on the page.
+// The top of a page: its name, a line below it, and the way back. The name and the line come from the words (`pages` in lib/words),
+// so a page file only holds what is on the page.
 import type { ReactNode } from 'react';
 import { goBack } from '@/lib/nav';
-import { PAGES, trail, type PageName } from '@/lib/pages';
-import { useApp, useBase } from '@/lib/store';
+import { PAGES, type PageName } from '@/lib/pages';
+import { useApp } from '@/lib/store';
 import Icon from './Icon';
-import PageLink from './PageLink';
 
 interface Props {
   name: PageName;
   /** Other words than the page's own name and line. */
   title?: ReactNode;
   sub?: ReactNode;
+  /** Buttons below the name. */
+  actions?: ReactNode;
   children: ReactNode;
 }
 
-export default function Page({ name, title, sub, children }: Props) {
+export default function Page({ name, title, sub, actions, children }: Props) {
   const { S, t } = useApp();
-  const [words, line] = t('pages')[name];
-  const head = { title: title ?? words, sub: sub ?? line };
-  if (S.mode === 'phone') {
-    return (
-      <>
-        <PhoneTop name={name} />
-        <h1 className="ttl">{head.title}</h1>
-        {head.sub && <p className="lab" style={{ fontSize: 16 }}>{head.sub}</p>}
-        {children}
-        <div style={{ height: 24 }} />
-      </>
-    );
-  }
+  const [words, line] = t('pages')[name], { parent } = PAGES[name];
+  // On a computer the menu on the left is always there, so only the pages below another page need a way back.
+  const back = parent && (S.mode === 'phone' || (parent !== 'menu' && parent !== 'home'));
+  const below = sub ?? line;
   return (
-    <>
-      <WebBar name={name} />
-      <div className="wh"><div><h1>{head.title}</h1><p>{head.sub}</p></div></div>
-      <div>{children}</div>
-    </>
-  );
-}
-
-/** On the phone: the back arrow, or today's date on the pages of the bottom menu. */
-function PhoneTop({ name }: { name: PageName }) {
-  const { V, f } = useApp();
-  if (!PAGES[name].parent) return <div className="ptop"><span className="d">{f.dateLong(V.day)}</span></div>;
-  return <div className="ptop dhd"><BackArrow from={name} /></div>;
-}
-export function BackArrow({ from }: { from: PageName }) {
-  const { isId } = useBase();
-  return <button className="back" data-back onClick={() => goBack(from)} aria-label={isId ? 'Kembali' : 'Back'}><Icon name="back" /></button>;
-}
-
-/** The line at the top of every page on a computer: "Giling / Settings / Team". */
-export function WebBar({ name, children }: { name: PageName; children?: ReactNode }) {
-  const { t } = useBase();
-  const above = trail(name).slice(1).filter((p) => p !== 'home' && p !== 'menu').reverse();
-  return (
-    <div className="wbar">
-      <span className="crumb">Giling / {above.map((p) => <PageLink key={p} to={p}>{t('pages')[p][0]} / </PageLink>)}<b>{children ?? t('pages')[name][0]}</b></span>
-      <span className="sp" /><span className="lab">{t('keys')}</span>
+    <div className="page">
+      {back && <button className="up" data-back onClick={() => goBack(name)}><Icon name="back" />{t('back')}</button>}
+      <div className="top">
+        <h1>{title ?? words}</h1>
+        {below && <p className="lab">{below}</p>}
+        {actions && <div className="btns">{actions}</div>}
+      </div>
+      {children}
     </div>
   );
 }

@@ -3,6 +3,9 @@ import type { Entity, PermitKind, Regime } from '../types';
 
 export const legal = {
   legalT: 'Izin & pajak',
+  taxSet: 'Pajak tetap tiap bulan (Rp)', taxEmpty: 'Belum ada pajak untuk bulan ini. Isi data pajak usaha di bawah.', taxNote: 'Hitungan bantu dari catatan Anda. Cek dengan konsultan pajak sebelum bayar.',
+  taxEst: (m: string) => `Perkiraan pajak ${m}`, payBy: (d: string, k: number) => `bayar paling lambat ${d}${k >= 0 ? `, ${k === 0 ? 'hari ini' : `${k} hari lagi`}` : ''}`, reportBy: (d: string) => `Lapor paling lambat ${d}.`,
+  pph25: 'PPh 25, cicilan pajak penghasilan', pph25s: 'Cicilan bulanan pajak untung pabrik', pph21: 'PPh 21, pajak gaji', pph21s: 'Dipotong dari gaji karyawan', pph23: 'PPh 23, sewa truk dan jasa', pph23s: 'Dipotong saat bayar jasa', ppn: 'PPN beras dan gabah', ppns: 'Beras dan gabah bebas PPN',
   final: 'PPh final 0,5%', finals: 'Dihitung dari penjualan yang dicatat',
   howT: 'Cara hitungnya', howMonth: (m: string) => `Penjualan ${m}`, howBefore: 'Penjualan tahun ini sebelum bulan itu', howFree: 'Bebas pajak: Rp500 juta pertama tiap tahun', howFreeLeft: 'Sisa bebas pajak tahun ini', howBase: 'Yang kena 0,5%', howTax: 'Pajaknya (0,5%)', howNormal: 'Tarif umum: isi cicilan PPh 25 dari konsultan pajak Anda di bawah.',
   taxWhy: {

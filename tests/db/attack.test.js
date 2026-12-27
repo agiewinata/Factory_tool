@@ -96,7 +96,7 @@ test('app_user has exactly the rights it needs, and not one more', async () => {
   const change = 'INSERT,SELECT,UPDATE';
   const expected = {
     ...Object.fromEntries(TABLES.map((t) => [`public.${t}`, change])), ...Object.fromEntries(VIEWS.map((v) => [`public.${v}`, 'SELECT'])),
-    'public.memberships': 'DELETE,INSERT,SELECT,UPDATE', 'public.organizations': 'SELECT,UPDATE', 'public.tax_settings': 'SELECT,UPDATE', 'public.scale_photos': 'SELECT',
+    'public.memberships': 'DELETE,INSERT,SELECT', 'public.payments': change, 'public.organizations': 'SELECT,UPDATE', 'public.tax_settings': 'SELECT,UPDATE', 'public.scale_photos': 'SELECT',
   };
   const rights = ok(await admin.sql(`select c.oid::regclass::text as "table", n.nspname, string_agg(p, ',' order by p) as can
     from pg_class c join pg_namespace n on n.oid = c.relnamespace cross join unnest('{SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER}'::text[]) p

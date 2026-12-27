@@ -1,6 +1,6 @@
-// The owner's phone: receipts, what is owed, history, the backup, expenses, advances, orders, the daily report and the printer.
+// The owner's phone: receipts, paying, history, the backup, expenses, advances, orders, the daily report and the printer.
 import assert from 'node:assert/strict';
-import { add, APP, buyUntilCheck, clearKeys, close, downloadExcel, go, keys, next, open, save, see, settle, sheet, shot, signIn, step, submit, text, waText } from './helpers.mjs';
+import { add, answer, APP, buyUntilCheck, close, downloadExcel, go, keys, next, open, openForm, openPerson, save, see, settle, sheet, shot, signIn, step, submit, text, waText } from './helpers.mjs';
 import { ownersPhone } from './people.mjs';
 
 const today = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
@@ -11,13 +11,13 @@ export default async function money() {
     await go(p, 'home');
     await add(p, 'buy');
     await sheet(p).locator('[data-who-input]').pressSequentially('Pak Wahyu');
-    await sheet(p).locator('[data-fwnew]').click();
     await sheet(p).locator('[data-phone]').fill('0812-3456-7890');
     await next(p);
     await keys(p, '1200');
     await next(p);
     await keys(p, '21');
     await next(p);
+    await keys(p, '7500');
     await next(p);
     await save(p);
     const link = sheet(p).locator('a.wa');
@@ -26,37 +26,60 @@ export default async function money() {
     assert.match(words, /Nota pembelian gabah/);
     assert.match(words, /Pak Wahyu/);
     assert.match(words, /Berat bersih: 1\.200 kg/);
+    assert.match(words, /Belum dibayar/);
     await shot(p, '20-phone-receipt');
     await close(p);
     await settle(p);
   });
-  await step('payments: what is owed shows on home, and a receipt can be marked paid', async () => {
-    assert.match(await text(p, '#p-home'), /Uang belum lunas/);
+  await step('payments: pay a farmer a part by transfer, then the rest in cash, and take the rest back', async () => {
+    assert.match(await text(p, '#p-home'), /Belum dibayar/);
     await p.locator('#p-home [data-page=payments]').first().click();
-    await p.waitForSelector('#p-payments h1.ttl');
-    await settle(p);
+    await see(p, '#p-payments', /Pak Wahyu/);
     await shot(p, '21-phone-payments');
-    const unpaid = p.locator('#p-payments [data-pay^="paddy_purchases:"]');
-    const before = await unpaid.count();
-    assert.ok(before >= 2, 'two unpaid purchases');
-    assert.match(await text(p, '#p-payments'), /Pak Wahyu/);
-    await unpaid.first().click();
-    await p.waitForFunction((n) => document.querySelectorAll('#p-payments [data-pay^="paddy_purchases:"]').length === n, before - 1);
-    await p.click('#p-payments [data-back]');
-    await p.waitForSelector('#p-home h1');
+    assert.ok(await p.locator('#p-payments [data-owes]').count() >= 2, 'two farmers wait for their money');
+    await p.locator('#p-payments [data-owes]', { hasText: 'Pak Wahyu' }).click();
+    await see(p, '#p-farmer', /Rp9\.000\.000/);
+    await p.click('#p-farmer [data-payall]');
+    const form = sheet(p).locator('[data-payform]');
+    await form.locator('input[name=amount_rp]').fill('10000000');
+    await form.locator('[data-how=cash]').click();
+    await see(p, '.sheet.on .err', /Paling banyak Rp9\.000\.000/);
+    await form.locator('input[name=amount_rp]').fill('4000000');
+    await shot(p, '22-phone-pay');
+    await form.locator('[data-how=transfer]').click();
+    await see(p, '#p-farmer', /Rp5\.000\.000/);
+    await p.locator('#p-farmer [data-row^="paddy_purchases:"]').first().click();
+    await see(p, '.sheet.on', /Rp4\.000\.000[\s\S]*transfer/i);
+    const receipt = await waText(sheet(p).locator('a.wa'));
+    assert.match(receipt, /Sudah dibayar: Rp4\.000\.000/);
+    assert.match(receipt, /Sisa: Rp5\.000\.000/);
+    await sheet(p).locator('[data-pay]').click();
+    await sheet(p).locator('[data-how=cash]').click();
+    await see(p, '#toast', /Lunas/);
+    await p.waitForFunction(() => !document.querySelector('#p-farmer [data-payall]'));
+    // Paid by mistake: the record says so, and it can be taken back.
+    await p.locator('#p-farmer [data-row^="paddy_purchases:"]').first().click();
+    await sheet(p).locator('[data-unpay]').click();
+    await p.waitForSelector('#p-farmer [data-payall]');
+    await close(p).catch(() => {});
+    await p.locator('.sheet.on').waitFor({ state: 'detached' });
+    await go(p, 'home');
   });
-  await step('history lists records and downloads an Excel file that opens', async () => {
+  await step('history: search, periods, and an Excel file that opens', async () => {
     await go(p, 'history');
     await settle(p);
-    await shot(p, '22-phone-history');
-    const words = await text(p, '#p-history');
-    assert.match(words, /Pak Wahyu/);
-    assert.match(words, /Lunas/);
+    await shot(p, '23-phone-history');
+    await p.fill('#p-history [data-hfind]', 'wahyu');
+    await see(p, '#p-history', /Pak Wahyu/);
+    assert.doesNotMatch(await text(p, '#p-history'), /Bu Ani/);
+    await p.fill('#p-history [data-hfind]', '');
     const { name, sheets } = await downloadExcel(p, '#p-history [data-xlsx]', 'history');
     assert.match(name, /^giling-pembelian-\d{4}-\d{2}-\d{2}-\d{4}-\d{2}-\d{2}\.xlsx$/);
-    const [rows] = Object.values(sheets);
+    const [rows] = Object.values(sheets), col = (title) => rows[0].indexOf(title);
     assert.equal(rows[0][3], 'Petani');
     assert.ok(rows.some((r) => r[3] === 'Pak Wahyu' && r[6] === 1200 && r[9] === 1200 * r[8]));
+    assert.ok(col('Cara bayar') > 0 && col('Sudah dibayar (Rp)') > 0, rows[0].join());
+    assert.ok(rows.some((r) => r[3] === 'Pak Wahyu' && r[col('Sudah dibayar (Rp)')] === 4000000), 'the part that was paid is in the file');
     await p.click('#p-history [data-hkind=runs]');
     await p.click('#p-history [data-hper=month]');
     await settle(p);
@@ -82,6 +105,7 @@ export default async function money() {
     await p.locator('#p-people [data-unpd^="farmers:"]').first().waitFor();
     const before = await erase.count();
     await p.locator('#p-people [data-unpd^="farmers:"]').first().click();
+    await answer(p);
     await p.waitForFunction((n) => document.querySelectorAll('#p-people [data-unpd]').length === n, before - 1);
     await go(p, 'settings');
     assert.equal(await p.locator('#p-settings a[href="/privasi.html"]').count(), 1);
@@ -92,78 +116,79 @@ export default async function money() {
     assert.match(await text(reader, 'main'), /Tidak ada sinyal/);
     await reader.context().close();
   });
-  await step('expenses: recording diesel makes profit use the real milling cost', async () => {
+  await step('expenses: recording diesel, in cash or by transfer', async () => {
     await go(p, 'expenses');
-    assert.match(await text(p, '#p-expenses'), /masih memakai biaya giling di Pengaturan/);
+    assert.match(await text(p, '#p-expenses'), /biaya giling/i);
+    await p.click('#p-expenses [data-form-open=expense]');
     await submit(p, 'expense', { kind: 'diesel', amount_rp: '500000', note: '200 liter' });
     await see(p, '#p-expenses .row', /200 liter/);
     const words = await text(p, '#p-expenses');
     assert.match(words, /Solar/);
     assert.match(words, /Rp500\.000/);
-    assert.match(words, /biaya giling nyata/);
-    await shot(p, '23-phone-expenses');
+    await shot(p, '24-phone-expenses');
   });
   await step('advances: lend to a farmer, the next purchase takes it off, and the receipt shows it', async () => {
-    await go(p, 'advances');
+    await openForm(p, 'advance');
     await submit(p, 'advance', { farmer: 'Pak Wahyu', amount_rp: '1000000' });
+    await go(p, 'advances');
     await see(p, '#p-advances', /Pak Wahyu[\s\S]*Rp1\.000\.000/);
-    await shot(p, '24-phone-advances');
+    await shot(p, '25-phone-advances');
     await go(p, 'home');
     await buyUntilCheck(p, { farmer: 'Pak Wahyu', known: true, kg: '100', moisture: '20', price: '7000' });
     let words = await sheet(p).innerText();
-    assert.match(words, /Sisa kasbon[\s\S]*Rp1\.000\.000/);
-    assert.match(words, /Potong kasbon[\s\S]*Rp700\.000/, 'never more than the purchase');
-    assert.match(words, /Dibayar[\s\S]*Rp0/);
+    assert.match(words, /Sisa kasbonnya Rp1\.000\.000/);
+    assert.match(words, /Potong kasbon\s*−Rp700\.000/, 'never more than the purchase');
     await sheet(p).locator('[data-extra=advance]').fill('200000');
     words = await sheet(p).innerText();
-    assert.match(words, /Dibayar[\s\S]*Rp500\.000/);
-    await shot(p, '25-phone-buy-advance');
+    assert.match(words, /−Rp200\.000[\s\S]*Rp500\.000/);
+    await shot(p, '26-phone-buy-advance');
     await save(p);
     const receipt = await waText(sheet(p).locator('[data-receipt] a.wa'));
     assert.match(receipt, /Potong kasbon: Rp200\.000/);
-    assert.match(receipt, /\*Dibayar: Rp500\.000\*/);
+    assert.match(receipt, /\*Harus dibayar: Rp500\.000\*/);
     assert.match(receipt, /Sisa kasbon: Rp800\.000/);
     await close(p);
     await go(p, 'advances');
     await see(p, '#p-advances', /Pak Wahyu[\s\S]*Rp800\.000/);
   });
   await step('advances: paid back in cash, never more than what is left', async () => {
-    await p.click('#p-advances [data-repay]');
-    const amount = p.locator('form[data-form=repay] input[name=amount_rp]');
-    assert.equal(await amount.inputValue(), '800000', 'the full amount is filled in');
-    await amount.fill('900000');
-    assert.equal(await amount.evaluate((e) => e.checkValidity()), false, 'more than is owed cannot be sent');
+    await openPerson(p, 'farmers', 'Pak Wahyu');
+    await p.click('#p-farmer [data-repay]');
+    const amount = sheet(p).locator('form[data-form=repay] input[name=amount_rp]');
+    assert.equal(await amount.inputValue(), '800.000', 'the full amount is filled in');
+    await submit(p, 'repay', { amount_rp: '900000' });
+    await see(p, '.sheet.on .err', /Lebih banyak/);
     await submit(p, 'repay', { amount_rp: '800000' });
-    await see(p, '#p-advances', /Tidak ada petani yang masih punya kasbon/);
-    // What the farmer is owed for the purchase is only the part not kept back.
+    await p.locator('.sheet.on').waitFor({ state: 'detached' });
+    await go(p, 'advances');
+    await p.waitForFunction(() => !document.querySelector('#p-advances [data-owing]'));
+    // What the farmer is owed for the purchase is only the part not kept back: 5.000.000 of the first one and 500.000 of this one.
     await go(p, 'payments');
-    assert.match(await text(p, '#p-payments'), /Pak Wahyu[\s\S]*Rp500\.000/);
+    await see(p, '#p-payments [data-owes]', /Pak Wahyu[\s\S]*Rp5\.500\.000/);
   });
   await step('orders: a sale counts against its order, and what is left shows', async () => {
     await go(p, 'orders');
+    await p.click('#p-orders [data-form-open=order]');
     await submit(p, 'order', { buyer: 'CV Pesan Dulu', kg: '100', price_per_kg: '12500', due_on: today() });
     await see(p, '#p-orders', /CV Pesan Dulu[\s\S]*100 kg/);
     assert.match(await text(p, '#p-orders'), /hari ini/);
-    await go(p, 'home');
-    await add(p, 'sell');
-    await sheet(p).locator('[data-who-input]').pressSequentially('CV Pesan Dulu');
-    await sheet(p).locator('[data-fw]').first().click();
-    await next(p);
+    await p.locator('#p-orders [data-row^="orders:"]').click();
+    await sheet(p).locator('[data-deliver]').click(); // the sale starts with the buyer and the price of the order
+    await see(p, '.sheet.on', /Berapa beratnya/);
     await keys(p, '40');
     await next(p);
-    await clearKeys(p);
-    await keys(p, '12500');
-    await next(p);
-    assert.notEqual(await sheet(p).locator('select[data-forder]').inputValue(), '', 'the open order is picked by itself');
+    if (/harga/i.test(await text(p, '.sheet.on h2'))) await next(p);
+    assert.notEqual(await sheet(p).locator('select[data-forder]').inputValue(), '', 'the order is picked by itself');
+    assert.match(await sheet(p).innerText(), /Rp12\.500/);
     await save(p);
     await close(p);
-    await go(p, 'orders');
     await see(p, '#p-orders', /CV Pesan Dulu[\s\S]*60 kg/);
-    assert.match(await text(p, '#p-orders'), /40 dari 100 kg terkirim/);
-    await shot(p, '26-phone-orders');
-    await p.click('#p-orders [data-closeorder]');
-    await see(p, '#p-orders', /Sudah selesai/);
-    assert.match(await text(p, '#p-orders'), /Tidak ada pesanan yang berjalan/);
+    await shot(p, '27-phone-orders');
+    await p.locator('#p-orders [data-row^="orders:"]').click();
+    await see(p, '.sheet.on', /Sudah dikirim\s*40 kg/);
+    await sheet(p).locator('[data-closeorder]').click();
+    await answer(p);
+    await p.waitForFunction(() => !/60 kg/.test(document.querySelector('#p-orders').innerText));
   });
   await step('daily report: today\'s totals go to WhatsApp as one message', async () => {
     await go(p, 'home');
@@ -186,9 +211,10 @@ export default async function money() {
     });
     await q.goto(APP);
     await signIn(q, 'owner');
-    await q.waitForSelector('#p-home h1.ttl');
+    await q.waitForSelector('#p-home h1');
     await go(q, 'history');
-    await q.locator('#p-history [data-print]').first().click();
+    await q.locator('#p-history [data-row]').first().click();
+    await sheet(q).locator('[data-print]').click();
     await q.waitForFunction(() => window.__printed.length > 50);
     const bytes = await q.evaluate(() => window.__printed);
     const words = Buffer.from(bytes).toString('latin1');

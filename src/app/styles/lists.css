@@ -1,0 +1,70 @@
+/* The parts of a page: its top, its sections, rows, facts and notices. */
+.top{display:grid;gap:6px;padding:8px 0 16px}
+.top .lab{max-width:34rem}
+.top .btns{margin-top:12px}
+.up{display:inline-flex;align-items:center;gap:4px;min-height:2.75rem;margin-left:-.375rem;font-weight:600;color:var(--ink2);text-decoration:none}
+.up:hover{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+.up .ico{width:1.25rem;height:1.25rem}
+.sec{margin-top:36px}
+.top+.sec{margin-top:8px}
+.sec>header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:2.75rem;margin-bottom:4px}
+.sec>header .link{font-size:1rem;flex:none}
+
+/* A row: a name with its amount, a line below it, and buttons below that. A long name takes the whole line and pushes the amount down. */
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:3.75rem;padding:12px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none}
+.rows{border-bottom:1px solid var(--line)}
+.row.top0{align-items:flex-start}
+.row .rm{flex:1}
+.row .rl{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 14px}
+.row .rt{text-wrap:pretty;font-weight:600;flex:0 1 auto;overflow-wrap:anywhere}
+.row .ra{font-weight:600;margin-left:auto;white-space:nowrap}
+.row .rs{display:block;color:var(--ink2);font-size:.9375rem;margin-top:2px;overflow-wrap:anywhere}
+.row .btns{margin-top:10px}
+.row>.ico{color:var(--ink2)}
+.row>.ico.chev{width:1.125rem;height:1.125rem;color:var(--ink3)}
+:is(a,button).row{cursor:pointer;transition:background .12s}
+:is(a,button).row:hover{background:var(--soft);box-shadow:-10px 0 0 var(--soft),10px 0 0 var(--soft)}
+:is(a,button).row:active{background:var(--press);box-shadow:-10px 0 0 var(--press),10px 0 0 var(--press)}
+.row>.ico.bad{color:var(--bad)}.row>.ico.warn{color:var(--warn)}
+.sub{padding-left:2.25rem}
+.num{display:inline-grid;place-items:center;min-width:1.5rem;height:1.5rem;padding:0 6px;border-radius:.75rem;background:var(--bad);color:var(--bg);font-size:.875rem;font-weight:700}
+
+/* Facts: what it is on the left, the number right next to it. A long name wraps, a number never does. */
+.facts{border-bottom:1px solid var(--line)}
+.facts>div{display:flex;justify-content:space-between;align-items:baseline;gap:0 16px;padding:10px 0;border-top:1px solid var(--line)}
+.facts dt{color:var(--ink2);flex:1 1 0;min-width:0}
+.facts dd{flex:0 0 auto;max-width:58%;font-weight:600;text-align:right}
+.facts dd small{display:block;font-weight:400;color:var(--ink2)}
+.facts .sum{border-top:2px solid var(--ink)}
+.facts .sum :is(dt,dd){color:var(--ink);font-size:1.25rem;font-weight:700}
+.facts .sum dd.pos{color:var(--good)}.facts .sum dd.neg{color:var(--bad)}
+/* The number a page is about. */
+.lead{display:grid;gap:2px;margin:14px 0 18px}
+.top+.lead{margin-top:0}
+.lead>span{color:var(--ink2);font-weight:500}
+.lead>b{font-size:2.25rem;line-height:1.1;font-weight:700;letter-spacing:-.015em}
+.lead>small{color:var(--ink2);font-size:1rem}
+
+.note{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:var(--r);background:var(--soft)}
+.note>div{flex:1;display:grid;gap:4px}
+.note .btns{margin-top:8px}
+.hint+.note{margin-top:12px}
+.note.warn{background:var(--warn-bg)}.note.warn>.ico{color:var(--warn)}
+.note.bad{background:var(--bad-bg)}.note.bad>.ico{color:var(--bad)}
+.note.good{background:var(--good-bg);color:inherit;font-weight:400}.note.good>.ico{color:var(--good)}
+.empty{color:var(--ink2);padding:14px 0}
+.hint{color:var(--ink2);font-size:.9375rem;margin-top:12px;max-width:38rem;text-wrap:pretty}
+.day{font-weight:600;padding:18px 0 6px;color:var(--ink2)}
+
+/* The first steps of a new company. */
+.steps{counter-reset:step;border-bottom:1px solid var(--line)}
+.steps>li{counter-increment:step;display:flex;gap:14px;align-items:flex-start;padding:16px 0;border-top:1px solid var(--line)}
+.steps>li::before{content:counter(step);display:grid;place-items:center;width:2rem;height:2rem;border-radius:50%;box-shadow:inset 0 0 0 2px var(--ink);font-weight:700;flex:none}
+.steps>li.done::before{content:"✓";background:var(--good);box-shadow:none;color:var(--bg)}
+.steps>li>div{flex:1;display:grid;gap:4px}
+.steps .btn{margin-top:8px;justify-self:start}
+
+table{width:100%;border-collapse:collapse}
+th{font-weight:500;color:var(--ink2);text-align:right;font-size:.9375rem;padding:8px 0 8px 12px}
+td{padding:12px 0 12px 12px;border-top:1px solid var(--line);text-align:right}
+:is(th,td):first-child{text-align:left;padding-left:0}

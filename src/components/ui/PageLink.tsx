@@ -5,7 +5,7 @@ import Link from 'next/link';
 import type { ComponentProps, ReactNode } from 'react';
 import { PAGES, type PageName } from '@/lib/pages';
 import { useApp } from '@/lib/store';
-import Icon from './Icon';
+import { Row } from './Row';
 
 type LinkProps = Omit<ComponentProps<typeof Link>, 'href'>;
 
@@ -22,16 +22,11 @@ export default function PageLink({ to, query = '', children, ...rest }: { to: Pa
   );
 }
 
-/** A row in a menu that opens a page, with a number when something waits there. */
+/** "See all" next to a heading. */
+export const SeeAll = ({ to, children }: { to: PageName; children: ReactNode }) => <PageLink to={to} className="link">{children}</PageLink>;
+
+/** A row in a menu that opens a page: its name, and a line on what is there. */
 export function PageRow({ to }: { to: PageName }) {
-  const { V, t } = useApp();
-  const [name, line] = t('pages')[to];
-  const count = PAGES[to].waiting?.(V) ?? 0;
-  return (
-    <PageLink to={to} className="row">
-      <span style={{ color: 'var(--ink)' }}><Icon name={PAGES[to].icon} /></span>
-      <div className="main"><div className="t">{name}{count > 0 && <> <span className="nb">{count}</span></>}</div><div className="s">{line}</div></div>
-      <Icon name="chev" className="ico chev" />
-    </PageLink>
-  );
+  const [name, line] = useApp().t('pages')[to];
+  return <Row icon={PAGES[to].icon} title={name} parts={[line]} to={to} />;
 }

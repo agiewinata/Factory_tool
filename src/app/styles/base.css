@@ -1,0 +1,38 @@
+/* Colours, letters and the smallest pieces. Black on white; colour only says something: green is good or profit, red is a loss or
+   a danger, orange is "look at this", and yellow is only for the button that records something. */
+@font-face{font-family:'Golos Text';font-weight:400 900;font-display:swap;src:url(/fonts/golos-text.woff2) format('woff2')}
+
+:root{
+  color-scheme:light dark;
+  --bg:#fff;--ink:#0f0f0e;--ink2:#474744;--ink3:#666661;--line:#dcdcd6;--edge:#86867f;--soft:#f3f3ef;--press:#e8e8e2;
+  --acc:#f4c430;--acc-press:#e5b41c;--good:#08703a;--bad:#bf2219;--warn:#8a4f00;--warn-bg:#fff3d1;--bad-bg:#fdecea;--good-bg:#e7f4eb;
+  --ease:cubic-bezier(.25,1,.5,1);--r:8px;
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#0f0f0e;--ink:#f5f5f2;--ink2:#c4c4be;--ink3:#a0a09a;--line:#33332f;--edge:#7d7d76;--soft:#1c1c1a;--press:#2a2a27;
+  --good:#5bcb8c;--bad:#ff8379;--warn:#f0b65b;--warn-bg:#352808;--bad-bg:#3a1512;--good-bg:#11301e;
+}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+/* Everything is measured in rem, so "bigger letters" in the settings makes the whole app bigger at once. */
+html{font-size:16px;height:100%;-webkit-text-size-adjust:100%}
+html[data-big]{font-size:19px}
+body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:400 1.0625rem/1.45 'Golos Text',system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;text-align:inherit;cursor:pointer}
+a{color:inherit}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}
+ul,ol{list-style:none}
+h1{font-size:1.75rem;font-weight:700;line-height:1.15;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:1.25rem;font-weight:700;line-height:1.25}
+b,strong{font-weight:600}
+small{font-size:.9375rem}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px;border-radius:4px}
+[hidden]{display:none!important}
+
+.pos{color:var(--good)}.neg{color:var(--bad)}.wrn{color:var(--warn)}
+/* Help and second lines. */
+.lab{color:var(--ink2);font-size:.9375rem;text-wrap:pretty}
+.nw{white-space:nowrap}
+.ico{width:1.5rem;height:1.5rem;fill:currentColor;flex:none}
+.stack{display:grid;gap:12px}
+
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

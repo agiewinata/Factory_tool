@@ -1,84 +1,63 @@
 'use client';
 
-// Changes: who deleted, paid, approved or changed a record in the last 30 days.
-import { Fragment } from 'react';
-import { set, useApp, type App } from '@/lib/store';
-import * as M from '@/lib/model';
-import type { Activity } from '@/lib/types';
-import type { Words } from '@/lib/i18n';
-import { Empty, Heading } from '@/components/ui/Layout';
+// Who deleted, paid, approved or changed a record in the last 30 days.
+import { Empty, Hint, Rows, Section } from '@/components/ui/Layout';
+import { Pick } from '@/components/ui/Form';
 import Page from '@/components/ui/Page';
-import TwoFigures from '@/components/shared/TwoFigures';
+import { Row } from '@/components/ui/Row';
+import type { Words } from '@/lib/i18n';
+import * as M from '@/lib/model';
+import { set, useApp, type App } from '@/lib/store';
+import type { Activity } from '@/lib/types';
+
+const MOST = 200;
 
 export default function ChangesPage() {
   const { S, data, t, f } = useApp();
-  const rows = data.activity || [];
-  const shown = rows.filter((a) => !S.logWho || a.user_id === S.logWho).slice(0, 200);
-  const deleted = rows.filter((a) => (a.changed || []).includes('deleted_at')).length;
+  const shown = (data.activity || []).filter((a) => !S.logWho || a.user_id === S.logWho).slice(0, MOST);
+  const days = new Map<string, Activity[]>();
+  for (const a of shown) days.set(M.dayKey(a.at), [...(days.get(M.dayKey(a.at)) ?? []), a]);
   return (
     <Page name="changes">
-      <TwoFigures figures={[
-        { label: t('logN'), value: rows.length, note: t('log30') },
-        { label: t('logHides'), value: deleted, color: deleted ? 'wrn' : '', note: t('log30') },
-      ]} />
-      <p className="lab" style={{ margin: '12px 0 0' }}>{t('logHint')}</p>
-      <PersonPick rows={rows} />
-      <Heading>{t('logList')}</Heading>
+      <PersonPick rows={data.activity || []} />
       {!shown.length && <Empty>{t('logNone')}</Empty>}
-      {shown.map((a, i) => {
-        const day = M.dayKey(a.at), newDay = !i || M.dayKey(shown[i - 1].at) !== day;
-        return <Fragment key={a.id}>{newDay && <div className="lday">{f.dateLong(day)}</div>}<Change a={a} /></Fragment>;
-      })}
+      {[...days].map(([day, rows]) => <Section key={day} title={f.dateLong(day)}><Rows>{rows.map((a) => <Change key={a.id} a={a} />)}</Rows></Section>)}
+      <Hint>{t('logHint')}</Hint>
     </Page>
   );
 }
 
 /** Show the changes of one person only. */
 function PersonPick({ rows }: { rows: Activity[] }) {
-  const { S, t } = useApp();
-  const people = new Map(rows.filter((a) => a.user_id).map((a) => [a.user_id!, a.email]));
+  const { S, V, t } = useApp();
+  const people = new Map(rows.filter((a) => a.user_id).map((a) => [a.user_id!, V.who(a.user_id) || a.email || '–']));
   if (people.size < 2) return null;
-  return (
-    <label className="fld" style={{ marginTop: 14 }}><span>{t('logWhoL')}</span>
-      <select data-logwho value={S.logWho} onChange={(e) => set({ logWho: e.target.value })}>
-        <option value="">{t('logAll')}</option>
-        {[...people].map(([id, email]) => <option key={id} value={id}>{email || t('someone')}</option>)}
-      </select>
-    </label>
-  );
+  return <Pick name="who" label={t('logWhoL')} data-logwho value={S.logWho} options={[['', t('logAll')], ...people]} onChange={(e) => set({ logWho: e.target.value })} />;
 }
 
 /** One change: who did what, when, and the amount when there is one. */
 function Change({ a }: { a: Activity }) {
-  const { V, t, f } = useApp();
-  const { who, text, amount, bad } = describe(a, t, f);
-  const mill = a.fields?.mill_id && V.snaps.length > 1 ? ` · ${V.snapOf(a.fields.mill_id)?.name || ''}` : '';
-  return (
-    <div className="row log">
-      <span className={bad ? 'dot neg' : 'dot'} style={{ color: bad ? 'var(--bad)' : 'var(--ink3)' }} />
-      <div className="main">
-        <div className="s" style={{ display: 'block', color: 'var(--ink)', fontSize: 15 }}><b>{who}</b> {text}</div>
-        <div className="s">{M.clock(a.at)}{mill}</div>
-      </div>
-      {amount != null && <div className="r" style={{ fontSize: 15 }}>{f.rp(Number(amount))}</div>}
-    </div>
-  );
+  const app = useApp(), { V, f } = app;
+  const { who, text, amount, bad } = describe(a, app);
+  const mill = a.fields?.mill_id && V.snaps.length > 1 && V.snapOf(a.fields.mill_id)?.name;
+  return <Row title={<>{who} <span className={bad ? 'neg' : undefined}>{text}</span></>} parts={[M.clock(a.at), amount != null && f.rp(Number(amount)), mill]} />;
 }
 
 /** The changes with a verb of their own ("deleted", "marked paid"); the first one that fits is used, any other says "changed". */
 const VERBS = ['deleted_at', 'pay_ok_at', 'approved_at', 'paid', 'closed_at', 'done_at', 'last_service_on'] as const;
 
-/** A change in words: "budi" + "deleted a paddy purchase 1.250 kg". */
-function describe(a: Activity, t: App['t'], f: App['f']) {
+/** A change in words: "Budi" + "deleted a paddy purchase, 1.250 kg". */
+function describe(a: Activity, { V, t, f }: App) {
   const changed = a.changed || [], r = a.fields || {};
   const verb = a.action === 'DELETE' ? 'DELETE' : VERBS.find((x) => changed.includes(x)) || 'other';
   const thing = t('logThing')[a.table_name as keyof Words['logThing']] || a.table_name;
   const kg = r.gross_kg ?? r.kg ?? r.rice_kg;
   const what = kg != null ? `${f.fmt(Number(kg))} kg` : r.name || r.plate || r.email || '';
-  const parts = verb === 'other' && changed.length ? ` (${changed.map((c) => t('logField')[c as keyof Words['logField']] || c).join(', ')})` : '';
+  const fields = verb === 'other' ? changed.map((c) => t('logField')[c as keyof Words['logField']]).filter(Boolean).join(', ') : '';
+  const undone = verb === 'paid' && r.paid === false;
   return {
-    who: a.email ? a.email.split('@')[0] : t('someone'),
-    text: `${t('logVerb')[verb]} ${thing}${what ? ` ${what}` : ''}${parts}`,
+    who: V.who(a.user_id) || a.email?.split('@')[0] || t('someone'),
+    text: [`${undone ? t('logUnpaid') : t('logVerb')[verb]} ${thing}`, what, fields].filter(Boolean).join(', '),
     amount: r.amount_rp ?? (r.total_rp != null ? Number(r.total_rp) - Number(r.advance_rp || 0) : null) ?? r.counted_rp,
     bad: verb === 'deleted_at' || verb === 'DELETE',
   };

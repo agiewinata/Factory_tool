@@ -9,7 +9,7 @@ const KEEP_DAYS = 90; // enough for the 8-week calendar plus the 30 days each of
 const FULL_EVERY = 15 * 60000; // download everything again now and then, to be safe
 
 /** The lists where only the changes come down, and how many days of each stay on the phone (0: everything). */
-const CHANGING = { gate: KEEP_DAYS, buys: KEEP_DAYS, runs: KEEP_DAYS, sales: KEEP_DAYS, cash: KEEP_DAYS, expenses: KEEP_DAYS, advances: 0, orders: 0, permits: 0 };
+const CHANGING = { gate: KEEP_DAYS, buys: KEEP_DAYS, runs: KEEP_DAYS, sales: KEEP_DAYS, cash: KEEP_DAYS, expenses: KEEP_DAYS, advances: 0, orders: 0, permits: 0, payments: 0 };
 type Changing = keyof typeof CHANGING;
 const LISTS = Object.keys(CHANGING) as Changing[];
 /** Unpaid purchases and sales stay whatever their age, so an old debt is never forgotten. */
@@ -24,7 +24,7 @@ async function download(org: Id, since?: string): Promise<Answer> {
   const got = await api<Answer>('sync', { query: { org, since } });
   for (let { more } = got; Object.keys(more).length;) {
     const next = await api<Answer>('sync', { query: { org, since, more: JSON.stringify(more) } });
-    for (const key of Object.keys(more) as Changing[]) (got[key] as Row[]).push(...next[key]);
+    for (const key of Object.keys(more) as Changing[]) (got[key] as Row[]).push(...(next[key] ?? []));
     more = next.more;
   }
   return got;

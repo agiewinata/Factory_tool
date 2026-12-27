@@ -13,7 +13,7 @@ const SAFETY = {
   'Content-Security-Policy': "frame-ancestors 'none'", // no other site may show the app inside its own page
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer', // other sites never see the addresses in here (a "new password" link holds a key)
-  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(self), payment=(), usb=()',
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
   'Cross-Origin-Opener-Policy': 'same-origin',
 };

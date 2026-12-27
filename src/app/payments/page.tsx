@@ -1,68 +1,34 @@
 'use client';
 
-// Payments: which farmers still get money and which buyers still have to pay, the oldest first.
+// Who still gets money and who still has to pay, per person, the longest waiting first. A tap on someone shows all their receipts.
+import { useSearchParams } from 'next/navigation';
+import { useState } from 'react';
+import { Empty, Lead, Rows, Tabs } from '@/components/ui/Layout';
+import Page from '@/components/ui/Page';
+import { Row } from '@/components/ui/Row';
 import * as M from '@/lib/model';
 import { useApp } from '@/lib/store';
-import { markPaid } from '@/lib/saves';
-import { Empty, Heading } from '@/components/ui/Layout';
-import Page from '@/components/ui/Page';
-import { Waiting, millPrefix } from '@/components/ui/Row';
-import { OwedFigures } from '@/components/shared/OwedSummary';
-import { PhotoButton, PrintButton, WaButton } from '@/components/shared/Receipts';
-
-const MOST_ROWS = 150;
 
 export default function PaymentsPage() {
-  const { V, t } = useApp();
+  const { V, data, t, f } = useApp();
+  const [side, setSide] = useState<'buy' | 'sell'>(useSearchParams().get('side') === 'sell' ? 'sell' : 'buy');
   if (!V.owed) return null;
+  const list = side === 'buy' ? V.owed.farmers : V.owed.buyers;
+  const names = new Map((side === 'buy' ? data.farmers : data.buyers).map((p) => [p.id, p.name]));
   return (
     <Page name="payments">
-      <OwedFigures />
-      <Heading>{t('toFarmers')}</Heading>
-      <UnpaidList kind="buy" list={V.owed.farmers} />
-      <Heading>{t('fromBuyers')}</Heading>
-      <UnpaidList kind="sell" list={V.owed.buyers} />
+      <Tabs even attr="side" value={side} onPick={setSide} items={[['buy', t('toFarmers')], ['sell', t('fromBuyers')]]} />
+      <Lead label={t('stillOpen')} value={f.jt(list.total)} note={t('nRec')(list.rows.length)} />
+      {list.rows.length ? (
+        <Rows>
+          {M.owedPeople(list).map((p) => (
+            <Row
+              key={p.id} title={names.get(p.id) || '–'} amount={f.rp(p.total)} to={side === 'buy' ? 'farmer' : 'buyer'} query={`?id=${p.id}`} data={{ 'data-owes': p.id }}
+              parts={[t('nRec')(p.count), { text: t('oldest')(p.days), tone: p.days > 14 ? 'neg' : '' }]}
+            />
+          ))}
+        </Rows>
+      ) : <Empty>{t('allPaid')}</Empty>}
     </Page>
-  );
-}
-
-/** Unpaid purchases ('buy') or unpaid sales ('sell'). */
-function UnpaidList({ kind, list }: { kind: 'buy' | 'sell'; list: M.OwedList }) {
-  const { data, t } = useApp();
-  if (!list.rows.length) return <Empty>{t('allPaid')}</Empty>;
-  const names = new Map((kind === 'buy' ? data.farmers : data.buyers).map((p) => [p.id, p.name]));
-  const shown = list.rows.slice(0, MOST_ROWS);
-  return (
-    <>
-      {shown.map((r) => <UnpaidRow key={r.id} kind={kind} r={r} name={names.get((kind === 'buy' ? r.farmer_id : r.buyer_id)!) || '–'} />)}
-      {list.rows.length > shown.length && <Empty pad={10}>{t('hMore')(list.rows.length - shown.length)}</Empty>}
-    </>
-  );
-}
-
-/** One unpaid receipt: who, since when, how much, and the buttons to send, print or mark it as paid. */
-function UnpaidRow({ kind, r, name }: { kind: 'buy' | 'sell'; r: M.OwedRow; name: string }) {
-  const { V, t, f } = useApp();
-  const mayPay = !r._pending && V.canAt(r.mill_id, kind === 'buy' ? 'payFarmer' : 'payBuyer');
-  const waitsForOwner = kind === 'buy' && !V.owner && M.needsPayOk(r, V.limit);
-  const table = kind === 'buy' ? 'paddy_purchases' : 'sales';
-  return (
-    <div className="row">
-      <div className="main">
-        <div className="t" style={{ fontSize: 16 }}>{name}</div>
-        <div className="s">
-          {millPrefix(V, r.mill_id)}
-          <span className="nw">{f.dateShort(M.dayKey(r.created_at))}, <span className={r.days > 14 ? 'neg' : ''}>{t('daysAgo')(r.days)}</span></span>
-          <Waiting r={r} />
-        </div>
-      </div>
-      <div className="r">{f.rp(r.payable)}<small>{f.kg(Number(r.net_kg ?? r.kg))}</small></div>
-      {kind === 'buy' && <PhotoButton r={r} />}
-      <WaButton kind={kind} r={r} />
-      <PrintButton kind={kind} r={r} />
-      {mayPay && (waitsForOwner
-        ? <span className="tag">{t('payNeedsOk')}</span>
-        : <button className="swap" data-pay={`${table}:${r.id}`} onClick={() => markPaid(table, r.id)}>{t('payBtn')}</button>)}
-    </div>
   );
 }

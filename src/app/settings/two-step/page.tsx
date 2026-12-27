@@ -1,8 +1,8 @@
 'use client';
 
 // 2-step login: a 6-digit code from an authenticator app, on top of the password.
-import { useEffect, type ReactNode } from 'react';
-import { Field, SaveForm, type Values } from '@/components/ui/Form';
+import { useEffect } from 'react';
+import { Field, PlainForm } from '@/components/ui/Form';
 import Page from '@/components/ui/Page';
 import { cancelTwoStep, confirmTwoStep, loadTwoStep, startTwoStep, stopTwoStep } from '@/lib/login';
 import { qrPath } from '@/lib/qr';
@@ -20,14 +20,13 @@ export default function TwoStepPage() {
 function Switch({ on }: { on: boolean }) {
   const { S, t } = useApp();
   return (
-    <>
+    <div className="stack">
       <p className="lab">{on ? <><b className="pos">{t('mfaOn')}</b> {t('mfaOnS')}</> : t('mfaS')}</p>
-      <PlainForm key={String(on)} name={on ? 'mfaoff' : 'mfastart'} onSave={on ? stopTwoStep : startTwoStep}>
+      <PlainForm key={String(on)} name={on ? 'mfaoff' : 'mfastart'} onSubmit={on ? stopTwoStep : startTwoStep} button={on ? t('mfaOffBtn') : t('mfaStart')}>
         <input type="hidden" name="username" autoComplete="username" value={S.email} readOnly />
         <Field name="password" label={t('mfaPw')} type="password" required autoComplete="current-password" />
-        <button className="pill o" type="submit">{on ? t('mfaOffBtn') : t('mfaStart')}</button>
       </PlainForm>
-    </>
+    </div>
   );
 }
 
@@ -35,21 +34,15 @@ function Switch({ on }: { on: boolean }) {
 function ScanAndConfirm({ link }: { link: string }) {
   const { t } = useApp();
   const { size, path } = qrPath(link);
+  const buttons = <div className="btns two"><button className="btn" type="button" data-mfacancel onClick={cancelTwoStep}>{t('cancel')}</button><button className="btn k" type="submit">{t('mfaConfirm')}</button></div>;
   return (
-    <>
-      <p className="lab">{t('mfaScan')}</p>
-      <svg className="qr" role="img" aria-label="QR" viewBox={`0 0 ${size} ${size}`} width="180" height="180"><path d={path} fill="#000" /></svg>
+    <div className="stack">
+      <p>{t('mfaScan')}</p>
+      <svg className="qr" role="img" aria-label="QR" viewBox={`0 0 ${size} ${size}`}><path d={path} fill="#000" /></svg>
       <p className="lab">{t('mfaKey')} <code className="sec-key">{new URL(link).searchParams.get('secret')}</code></p>
-      <PlainForm name="mfaon" onSave={confirmTwoStep}>
+      <PlainForm name="mfaon" onSubmit={confirmTwoStep} button={buttons}>
         <Field name="code" label={t('mfaCode')} required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" />
-        <button className="pill k" type="submit">{t('mfaConfirm')}</button>{' '}
-        <button className="swap" type="button" data-mfacancel onClick={cancelTwoStep}>{t('cancel')}</button>
       </PlainForm>
-    </>
+    </div>
   );
 }
-
-/** These forms say themselves what happened, so SaveForm's own "Saved" stays out of it. */
-const PlainForm = ({ name, onSave, children }: { name: string; onSave: (v: Values) => Promise<void>; children: ReactNode }) => (
-  <SaveForm name={name} plain style={{ marginTop: 10 }} onSave={async (v) => { await onSave(v); return 'done'; }}>{children}</SaveForm>
-);

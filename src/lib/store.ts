@@ -5,17 +5,27 @@ import { formats, type Formats } from './format';
 import { saved } from './storage';
 import { gateDone, makeView, startCalc, type Calc, type View } from './view';
 import type { HistoryKind } from './model';
-import type { Id, Lang, Me, Membership, Org, OrgData, PermitKind } from './types';
+import type { Id, Item, Lang, Me, Membership, Org, OrgData, PermitKind } from './types';
 
 export type AuthMode = 'in' | 'up' | 'forgot' | 'newpw';
 export type FlowKind = 'truck' | 'buy' | 'mill' | 'sell';
 export type Period = 'week' | 'month' | 'lastMonth' | '30' | '90';
-/** What the add-a-record sheet shows. */
+/** The records that can be opened: a tap on one shows everything about it, with what can be done with it. */
+export type OpenTable = 'paddy_purchases' | 'milling_runs' | 'sales' | 'expenses' | 'advances' | 'orders' | 'cash_counts' | 'stock_adjustments';
+/** The forms that open on top of a page (components/record/forms). `id` is the farmer, buyer or person it is about. */
+export type FormName = 'expense' | 'advance' | 'repay' | 'cash' | 'stock' | 'order' | 'farmer' | 'buyer' | 'member' | 'invite' | 'company' | 'newmill';
+/** What the sheet shows that opens on top of a page. */
 export type SheetContent =
   | { kind: 'menu' }
-  | { kind: 'flow'; flow: FlowKind; gate?: Id; who?: Id | null; whoName?: string }
-  | { kind: 'newmill' }
+  /** `fix`: a record that was typed wrongly and is written down again. */
+  | { kind: 'flow'; flow: FlowKind; gate?: Id; who?: Id | null; whoName?: string; item?: Item; order?: Id; fix?: { table: OpenTable; id: Id } }
+  | { kind: 'record'; table: OpenTable; id: Id }
+  /** Paying farmers ('buy') or getting paid by buyers ('sell'), for one receipt or several of the same person. */
+  | { kind: 'pay'; side: 'buy' | 'sell'; ids: Id[] }
+  | { kind: 'form'; form: FormName; id?: Id }
   | { kind: 'permit'; permit: PermitKind; renew: Id | null };
+/** A question that has to be answered first, like "Delete 4.820 kg of Pak Ujang?" */
+export interface Question { title: string; text?: string; yes: string; no?: string; /** The answer cannot be taken back. */ bad?: boolean; run: () => void }
 /** 2-step login: is it on, and the link for the authenticator app while someone is turning it on. */
 export interface TwoStep { on: boolean; link?: string }
 
@@ -23,6 +33,8 @@ export interface State {
   lang: Lang;
   /** The phone design, or the web (computer) design from 1000 px wide. */
   mode: 'phone' | 'web';
+  /** Bigger letters everywhere. */
+  big: boolean;
 
   // signing in
   user: Me['user'] | null; // who is signed in
@@ -48,25 +60,26 @@ export interface State {
   mill: Id | null; // the mill that was opened last
   calc: Calc | null;
   calcOpen: boolean; // the calculator page is open
-  cmp: 'yield' | 'cost' | 'riceToday';
-  week: number; // the day picked in the 7-day chart
+  profitPeriod: 'today' | 'week' | 'month' | 'lastMonth';
   dismissed: Set<string>; // alerts and warning signs marked as done
-  hist: { kind: HistoryKind; period: Period; mill: Id | 'all' };
+  hist: { kind: HistoryKind; period: Period; mill: Id | 'all'; find: string };
   logWho: Id | '';
 
   // on top of the screen
-  sheet: { on: boolean; n: number; what: SheetContent | null };
+  /** `typed`: something was typed in it, so closing it asks first. */
+  sheet: { on: boolean; n: number; what: SheetContent | null; typed: boolean };
+  ask: Question | null;
   photo: { path: string; id: Id } | null;
-  toast: { on: boolean; text: string };
+  toast: { on: boolean; text: string; undo?: () => void };
 }
 
 let state: State = {
-  lang: 'id', mode: 'phone',
+  lang: 'id', mode: 'phone', big: false,
   user: null, email: '', authMode: 'in', authNote: '', lastEmail: '', needCode: false, resetToken: '', notSetUp: false, setup: false, twoStep: null,
   orgs: [], mine: [], orgId: null, raw: null, data: null, online: true,
-  mill: null, calc: null, calcOpen: false, cmp: 'yield', week: 6, dismissed: new Set(),
-  hist: { kind: 'buys', period: 'week', mill: 'all' }, logWho: '',
-  sheet: { on: false, n: 0, what: null }, photo: null, toast: { on: false, text: '' },
+  mill: null, calc: null, calcOpen: false, profitPeriod: 'month', dismissed: new Set(),
+  hist: { kind: 'buys', period: 'week', mill: 'all', find: '' }, logWho: '',
+  sheet: { on: false, n: 0, what: null, typed: false }, ask: null, photo: null, toast: { on: false, text: '' },
 };
 
 /** Takes over what this browser remembers, and what a link in an email says. Once, when the app opens (lib/boot.ts). */
@@ -75,7 +88,7 @@ export function wake() {
   const resetToken = link.get('reset') || '';
   const lang = saved.get<Lang>('giling:lang', 'id');
   set({
-    lang, orgId: saved.get<Id | null>('giling:org', null), dismissed: new Set(saved.get<string[]>('giling:dismissed', [])), online: navigator.onLine,
+    lang, big: saved.get('giling:big', false), orgId: saved.get<Id | null>('giling:org', null), dismissed: new Set(saved.get<string[]>('giling:dismissed', [])), online: navigator.onLine,
     resetToken, authMode: resetToken ? 'newpw' : 'in',
     authNote: link.has('confirmed') ? T[lang][link.has('error') ? 'confirmOld' : 'confirmed'] : '',
   });
@@ -91,10 +104,10 @@ let viewKey: unknown[] = [];
 function freshView(s: State): boolean {
   const { data, orgId } = s;
   if (!data || !orgId) { view = null; viewKey = []; return false; }
-  const key = [data, s.mine, s.orgs, orgId, s.dismissed, s.lang, Math.floor(Date.now() / 60000), gateDone().length];
+  const key = [data, s.user?.id, s.mine, s.orgs, orgId, s.dismissed, s.lang, Math.floor(Date.now() / 60000), gateDone().length];
   if (view && key.every((x, i) => x === viewKey[i])) return false;
   viewKey = key;
-  view = makeView({ data, orgId, mine: s.mine, orgs: s.orgs, email: s.email, dismissed: s.dismissed }, T[s.lang]);
+  view = makeView({ data, orgId, mine: s.mine, orgs: s.orgs, me: s.user?.id ?? null, email: s.email, dismissed: s.dismissed }, T[s.lang]);
   return true;
 }
 

@@ -5,7 +5,7 @@ import { readJson } from './db';
 import * as sql from './sync-parts';
 
 /** The parts that come as "only what changed": the browser sends the newest change time it has of each. */
-const SMALL = ['expenses', 'advances', 'orders', 'cash', 'permits'] as const;
+const SMALL = ['expenses', 'advances', 'orders', 'cash', 'permits', 'payments'] as const;
 /** The big ones also come in pages. */
 const PAGED = ['gate', 'buys', 'runs', 'sales'] as const;
 const CHANGING = [...SMALL, ...PAGED] as const;

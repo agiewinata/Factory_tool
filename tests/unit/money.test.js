@@ -118,7 +118,7 @@ test('a receipt with an advance shows what was kept back and what is paid', () =
     { company: 'PB', mill: 'H', who: 'Pak A', lang: 'id', advanceLeft: 500000, f });
   assert.match(t, /Total: Rp7000000\n/);
   assert.match(t, /Potong kasbon: Rp2000000/);
-  assert.match(t, /\*Dibayar: Rp5000000\*/);
+  assert.match(t, /\*Harus dibayar: Rp5000000\*/);
   assert.match(t, /Sisa kasbon: Rp500000/);
 });
 

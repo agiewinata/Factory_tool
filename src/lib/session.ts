@@ -99,5 +99,4 @@ export function start() {
   const me = savedMe();
   if (me) show(me); // straight away, also with no signal
   wakeUp();
-  if (PREVIEW) setTimeout(() => toast(getBase().t('previewNote')), 1200);
 }

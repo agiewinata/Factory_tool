@@ -1,22 +1,30 @@
 'use client';
 
-// Can the paddy dry in the sun? The chance of rain for the next 12 hours at the first mill with a location.
+// Can the paddy dry in the sun? One line with the answer; a tap on it shows the chance of rain for the next 12 hours.
 import { useApp } from '@/lib/store';
-import { useForecast, type Forecast } from '@/lib/weather';
 import type { Mill } from '@/lib/types';
-import { Empty } from '../ui/Layout';
+import { useForecast, type Forecast } from '@/lib/weather';
+import { Hint } from '../ui/Layout';
+import Icon from '../ui/Icon';
+import PageLink from '../ui/PageLink';
 
 export default function Weather() {
   const { V, t } = useApp();
   const mill = V.mills.find((m) => m.lat != null && m.lon != null);
-  return <div data-wx>{mill ? <WeatherAt mill={mill} /> : <Empty>{t('wxNoLoc')}</Empty>}</div>;
+  if (!mill && !V.owner) return null;
+  return (
+    <section className="sec" data-wx>
+      <header><h2>{t('weather')}</h2></header>
+      {mill ? <WeatherAt mill={mill} /> : <p className="empty">{t('wxNoLoc')} <PageLink to="mills" className="link">{t('wxSetLoc')}</PageLink></p>}
+    </section>
+  );
 }
 
 function WeatherAt({ mill }: { mill: Mill }) {
   const { V, t } = useApp();
   const w = useForecast(mill, V.now);
   if (w?.hours) return <NextHours mill={mill} hours={w.hours} />;
-  return <Empty>{!w || w.busy ? '…' : t('wxErr')}</Empty>;
+  return <p className="empty">{!w || w.busy ? '…' : t('wxErr')}</p>;
 }
 
 function NextHours({ mill, hours }: { mill: Mill; hours: NonNullable<Forecast['hours']> }) {
@@ -27,21 +35,13 @@ function NextHours({ mill, hours }: { mill: Mill; hours: NonNullable<Forecast['h
   const rain = hours.rain.slice(from, from + 12).map((r) => r ?? 0);
   const clock = hours.time.slice(from, from + 12).map((x) => x.slice(11, 13));
   const wetFrom = rain.findIndex((r) => r >= 50);
-  const look = (r: number, i: number) => (r < 30 && (wetFrom < 0 || i < wetFrom) ? 'dry' : r >= 50 ? 'wet' : '');
+  const answer = wetFrom === 0 ? t('wxWetNow') : wetFrom > 0 ? t('wxDryUntil')(clock[wetFrom]) : t('wxAllDry');
+  const look = (r: number) => (r >= 50 ? 'wet' : r < 30 ? 'dry' : '');
   return (
-    <>
-      <div className="e-hd">
-        <span className="e-big">{wetFrom === 0 ? t('wxWetNow') : wetFrom > 0 ? t('wxDryUntil')(clock[wetFrom]) : t('wxAllDry')}</span>
-        <span className="lab">{mill.name}</span>
-      </div>
-      <div className="e-wx" role="img" aria-label={t('wxWet')}>
-        {rain.map((r, i) => <i key={i} className={look(r, i)} style={{ height: `${Math.max(8, r)}%`, animationDelay: `${i * 0.05}s` }} title={`${clock[i]}.00 ${r}%`} />)}
-      </div>
-      <div className="e-hrs">{clock.map((h) => <span key={h}>{h}</span>)}</div>
-      <div className="e-leg">
-        <span><i style={{ background: 'var(--grain)' }} />{t('wxDry')}</span><span><i style={{ background: 'var(--ink)' }} />{t('wxWet')}</span>
-      </div>
-      <p className="e-note">{t('wxSource')}</p>
-    </>
+    <details className="rows">
+      <summary className="row"><Icon name={wetFrom === 0 ? 'rainy' : 'sunny'} /><span className="rm"><span className="rt">{answer}</span><span className="rs">{V.mills.length > 1 ? `${mill.name} · ` : ''}{t('wxMore')}</span></span></summary>
+      <div className="rain">{rain.map((r, i) => <div key={i} className={look(r)}><b>{r}%</b><span>{clock[i]}</span></div>)}</div>
+      <Hint>{t('wxSource')}</Hint>
+    </details>
   );
 }

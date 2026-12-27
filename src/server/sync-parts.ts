@@ -21,6 +21,7 @@ const PARTS = {
   orders: ['orders', OF_MILLS, `(closed_at is null or ${RECENT})`],
   advances: ['advances', OF_ORG, 'true'],
   permits: ['permits', OF_ORG, 'true'],
+  payments: ['payments', OF_MILLS, `(${RECENT} or purchase_id in (select id from public.paddy_purchases where not paid) or sale_id in (select id from public.sales where not paid))`],
 } as const;
 type Part = keyof typeof PARTS;
 
@@ -52,7 +53,7 @@ export const WHOLE = {
   tax: `(select row_to_json(t) from public.tax_settings t where ${OF_ORG})`,
   stock: list(`select * from public.mill_stock where ${OF_MILLS} order by item`),
   machines: list(`select * from public.machines where ${OF_MILLS} and ${KEPT} order by created_at`),
-  people: list(`select user_id, email from public.org_people where ${OF_ORG} order by user_id`),
+  people: list(`select user_id, email, name from public.org_people where ${OF_ORG} order by user_id`),
   adj: list(`select * from public.stock_adjustments where ${OF_MILLS} and ${RECENT} and ${KEPT} order by id`),
   // What farmers still owe on advances: a purchase at a mill this person cannot see can change it, so it is read every time.
   advBal: list(`select * from public.advance_balance where ${OF_ORG} order by farmer_id`),

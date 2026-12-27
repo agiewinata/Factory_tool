@@ -10,7 +10,7 @@ export type CalcKey = Exclude<keyof Calc, 'm'>;
 export type MillStatus = 'run' | 'alert' | 'pause';
 
 export interface ViewInput {
-  data: OrgData; mine: Membership[]; orgs: Org[]; email: string; orgId: Id; dismissed: Set<string>;
+  data: OrgData; mine: Membership[]; orgs: Org[]; me: Id | null; email: string; orgId: Id; dismissed: Set<string>;
 }
 
 export const gateDone = () => saved.get<Id[]>('giling:gatedone', []);
@@ -33,7 +33,8 @@ export function makeView(s: ViewInput, words: Words) {
   const owner = M.can(roles(null), 'approve');
   const gone = gateDone();
 
-  const who = (uid?: Id | null) => (uid && names.get(uid)) || words.someone;
+  /** The name of who did something: "you" for this person, '' when it is not known. */
+  const who = (uid?: Id | null) => (uid && uid === s.me ? words.you : (uid && names.get(uid)) || '');
   const farmerName = (id?: Id | null) => d.farmers.find((f) => f.id === id)?.name || '–';
   /** Names for a warning sign, for its text. */
   const sigNames = (g: M.Signal) => ({
@@ -44,29 +45,27 @@ export function makeView(s: ViewInput, words: Words) {
   const ok = money || owner ? M.approvals(d, millIds, limit) : { adv: [], exp: [], pay: [], count: 0 };
   const sig = canSee('signals') ? M.signals(d, mills, now) : [];
 
-  // Alerts: what needs a look, plus the worst warning signs and what waits for the owner.
-  const alerts: M.Alert[] = M.alerts(d, snaps, money ? tax : null, now)
-    .filter((a) => !s.dismissed.has(a.id) && (a.kind !== 'loss' || money))
+  // Alerts: what waits for the owner, the warning signs, and everything else that needs a look.
+  const usual: M.Alert[] = M.alerts(d, snaps, money ? tax : null, now)
+    .filter((a) => a.kind !== 'loss' || money)
     .map((a) => (a.kind === 'orderDue'
       ? { ...a, buyerName: d.buyers?.find((b) => b.id === a.buyerId)?.name || '', itemName: words.items[a.item as keyof Words['items']] || a.item }
       : a));
-  const status = (x: M.MillSnapshot): MillStatus => (alerts.some((a) => a.mill === x.id && a.level === 'bad') ? 'alert' : x.running ? 'run' : 'pause');
-  if (owner && ok.count) {
-    alerts.unshift({ id: `ok:${ok.count}:${[...ok.adv, ...ok.exp, ...ok.pay].map((r) => r.id.slice(0, 4)).join('')}`, mill: null, level: 'warn', kind: 'okWait', count: ok.count, go: 'approvals' });
-  }
-  for (const g of sig) if (g.level === 'bad' && !s.dismissed.has(g.id)) alerts.unshift({ ...g, ...sigNames(g), sig: true, go: 'warnings' });
+  const status = (x: M.MillSnapshot): MillStatus => (usual.some((a) => a.mill === x.id && a.level === 'bad') ? 'alert' : x.running ? 'run' : 'pause');
+  const okWait: M.Alert[] = owner && ok.count
+    ? [{ id: `ok:${ok.count}:${[...ok.adv, ...ok.exp, ...ok.pay].map((r) => r.id.slice(0, 4)).join('')}`, mill: null, level: 'warn', kind: 'okWait', count: ok.count }] : [];
+  const found = [...sig.map((g): M.Alert => ({ ...g, ...sigNames(g), sig: true })), ...usual];
+  const all = [...okWait, ...found.filter((a) => a.level === 'bad'), ...found.filter((a) => a.level !== 'bad')];
 
   const permits = canSee('permitsSee') ? M.permitRows(d, millIds, now) : [];
 
   return {
-    now, day, mills, snaps, roles, anyRoles, tax, alerts, millIds, snapOf, status, money, canSee, limit, owner, names, who, farmerName, sigNames,
+    now, day, mills, snaps, roles, anyRoles, tax, millIds, snapOf, status, money, canSee, limit, owner, names, who, farmerName, sigNames,
     /** The mills where this person may do something. */
     millsWhere: (what: M.Can) => mills.filter((m) => M.can(roles(m.id), what)),
     /** May this person do something at this mill? */
     canAt: (millId: Id | null, what: M.Can) => M.can(roles(millId), what),
     company: s.orgs.find((o) => o.id === s.orgId)?.name || '',
-    week: M.profitDays(d, mills, now, 7),
-    cal: M.profitDays(d, mills, now, 56),
     prices: M.paddyPriceDays(d, millIds, now, 30),
     farmers: M.farmerRanking(d, millIds, now),
     gate: M.gateQueue(d, millIds, now).filter((v) => !gone.includes(v.id)),
@@ -76,11 +75,11 @@ export function makeView(s: ViewInput, words: Words) {
     orders: M.orderRows(d, millIds, now),
     exp: M.expenseSummary(d, millIds, day, 30),
     permits,
-    /** Permits that ran out, or do within 30 days. */
-    urgentPermits: permits.filter((p) => p.state === 'gone' || (p.state === 'soon' && p.daysLeft! <= 30)),
-    ok, sig,
-    /** The warning signs nobody marked as checked yet. */
-    openSigns: sig.filter((g) => !s.dismissed.has(g.id)),
+    ok,
+    /** What needs a look, equal things together, the most urgent first. */
+    needs: M.groupNeeds(all.filter((a) => !s.dismissed.has(a.id))),
+    /** The same that someone already marked as checked. */
+    checked: all.filter((a) => s.dismissed.has(a.id)),
     cash: canSee('cashCount') ? M.cashRows(d, millIds) : [],
   };
 }

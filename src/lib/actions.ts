@@ -5,19 +5,30 @@ import { saved } from './storage';
 import { isRetryable } from './sync';
 import { startCalc, type Calc, type CalcKey } from './view';
 import type { WordKey } from './i18n';
-import { getApp, getBase, set, type AuthMode, type SheetContent } from './store';
+import { closed, opened } from './back';
+import { getApp, getBase, set, type AuthMode, type FormName, type OpenTable, type Question, type SheetContent } from './store';
 import type { Id, Lang } from './types';
 
 const S = () => getBase().S;
 const t: ReturnType<typeof getBase>['t'] = (k) => getBase().t(k);
 
-// ------------------------------------------------------------ the message at the bottom
+// ------------------------------------------------------------ the message at the bottom, and questions
 
 let toastTimer: ReturnType<typeof setTimeout>;
-export function toast(text: string) {
-  set({ toast: { on: true, text } });
+/** Shows a message for a while. With `undo` it stays longer and has a button that takes the change back. */
+export function toast(text: string, undo?: () => void) {
+  set({ toast: { on: true, text, undo } });
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => set({ toast: { on: false, text } }), 2800);
+  toastTimer = setTimeout(hideToast, undo ? 9000 : 4000);
+}
+export const hideToast = () => set({ toast: { ...S().toast, on: false } });
+
+/** Asks before something is done. The answer runs `run`. */
+export const askFirst = (ask: Question) => set({ ask });
+export function answer(yes: boolean) {
+  const { ask } = S();
+  set({ ask: null });
+  if (yes) ask?.run();
 }
 
 /** The server's hints and codes, with the words for each. A hint says more than a code, so it is looked up first. */
@@ -45,34 +56,75 @@ export function setMode() {
   const h = location.hash.slice(1);
   if (h === 'web' || h === 'phone') forced = h;
   const mode = forced ?? (innerWidth >= 1000 ? 'web' : 'phone');
-  if (mode !== S().mode) set({ mode, sheet: { ...S().sheet, on: false } });
+  if (mode === S().mode) return;
+  closeSheet();
+  set({ mode });
 }
 export function setLang(lang: Lang) {
   saved.set('giling:lang', lang);
   set({ lang, authNote: '' });
 }
+/** Bigger letters, for this phone or computer. */
+export function setBig(big: boolean) {
+  saved.set('giling:big', big);
+  set({ big });
+}
 export const setAuthMode = (authMode: AuthMode, authNote = '') => set({ authMode, authNote });
 
-// ------------------------------------------------------------ the add-a-record sheet
+// ------------------------------------------------------------ the sheet on top of a page
 
 export function openSheet(what: SheetContent) {
-  set({ sheet: { on: true, n: S().sheet.n + 1, what } });
+  set({ sheet: { on: true, n: S().sheet.n + 1, what, typed: false } });
+  opened();
 }
+/** Closes it at once: after saving, or when there is nothing to lose. */
 export function closeSheet() {
-  if (S().sheet.on) set({ sheet: { ...S().sheet, on: false } });
+  if (!S().sheet.on) return;
+  set({ sheet: { ...S().sheet, on: false, typed: false } });
+  closed();
 }
+/** Something was typed in the sheet, so leaving it asks first. */
+export const markTyped = () => { if (!S().sheet.typed) set({ sheet: { ...S().sheet, typed: true } }); };
+/** The cross, Escape or a tap next to the sheet. */
+export function leaveSheet() {
+  if (!S().sheet.typed) { closeSheet(); return; }
+  askFirst({ title: t('dropQ'), text: t('dropS'), yes: t('dropYes'), no: t('dropNo'), bad: true, run: closeSheet });
+}
+
+let stepBack: (() => boolean) | null = null;
+/** A sheet with steps says here how to go one step back; it answers false on its first step. */
+export const setStepBack = (run: (() => boolean) | null) => { stepBack = run; };
+/** The back button of the phone. True: something is still open. */
+export function backOnTop(): boolean {
+  const { ask, photo, sheet } = S();
+  if (ask) { set({ ask: null }); return sheet.on; }
+  if (photo) { set({ photo: null }); return sheet.on; }
+  if (!sheet.on || stepBack?.()) return sheet.on;
+  if (!sheet.typed) { set({ sheet: { ...sheet, on: false } }); return false; }
+  leaveSheet();
+  return true;
+}
+
 /** What this person may record: trucks and paddy, milling results, sales. */
 export function addKinds(millId?: Id) {
   const { V } = getApp();
   const ok = (w: M.Can) => V.mills.some((m) => (!millId || m.id === millId) && V.canAt(m.id, w));
   return ([['truck', 'buy'], ['buy', 'buy'], ['mill', 'mill'], ['sell', 'sell']] as const).filter(([, w]) => ok(w)).map(([k]) => k);
 }
-/** The big + button: opens the sheet, or closes it when it is open. */
-export function toggleAdd() {
-  if (S().sheet.on) { closeSheet(); return; }
-  const kinds = addKinds();
-  openSheet(kinds.length === 1 ? { kind: 'flow', flow: kinds[0] } : { kind: 'menu' });
+/** The other things that can be written down, each in a form of its own. */
+const FORMS = [['expense', 'expensesAdd'], ['advance', 'advancesAdd'], ['order', 'ordersAdd'], ['cash', 'cashCount'], ['stock', 'adjust']] as const satisfies readonly (readonly [FormName, M.Can])[];
+export function addForms() {
+  const { V } = getApp();
+  return FORMS.filter(([, may]) => V.canSee(may)).map(([form]) => form);
 }
+/** The Record button: opens the sheet, or closes it when it is open. */
+export function toggleAdd() {
+  if (S().sheet.on) { leaveSheet(); return; }
+  const kinds = addKinds();
+  openSheet(kinds.length === 1 && !addForms().length ? { kind: 'flow', flow: kinds[0] } : { kind: 'menu' });
+}
+export const openRecord = (table: OpenTable, id: Id) => openSheet({ kind: 'record', table, id });
+export const openForm = (form: FormName, id?: Id) => openSheet({ kind: 'form', form, id });
 /** "Weigh" next to a truck at the gate: buys its paddy. */
 export function weighTruck(id: Id) {
   const { V, data } = getApp();
@@ -82,6 +134,12 @@ export function weighTruck(id: Id) {
   openSheet({ kind: 'flow', flow: 'buy', gate: v.id, who: v.farmer_id || null, whoName: data.farmers.find((x) => x.id === v.farmer_id)?.name || '' });
 }
 
+/** Records a delivery for an order: a sale to that buyer. */
+export function deliverOrder(o: M.OrderRow) {
+  set({ mill: o.mill_id });
+  openSheet({ kind: 'flow', flow: 'sell', who: o.buyer_id, whoName: getApp().data.buyers.find((b) => b.id === o.buyer_id)?.name || '', item: o.item, order: o.id });
+}
+
 // ------------------------------------------------------------ small choices on the pages
 
 export const pickCalcMill = (id: Id) => set({ calc: startCalc(getApp().V, id) });
@@ -89,10 +147,11 @@ export function slideCalc(key: CalcKey, value: number) {
   const { calc } = S();
   if (calc) set({ calc: { ...calc, [key]: value } as Calc });
 }
-/** Marks an alert or warning sign as done on this device. */
-export function dismiss(id: string) {
-  const dismissed = new Set(S().dismissed).add(id);
+/** Marks alerts as checked on this phone or computer; `checked: false` takes that back. */
+export function markChecked(ids: string[], checked = true) {
+  const dismissed = new Set(S().dismissed);
+  for (const id of ids) if (checked) dismissed.add(id); else dismissed.delete(id);
   saved.set('giling:dismissed', [...dismissed].slice(-300));
   set({ dismissed });
-  toast(getBase().isId ? 'Ditandai selesai' : 'Marked done');
+  if (checked) toast(t('sigDoneOk'), () => markChecked(ids, false));
 }

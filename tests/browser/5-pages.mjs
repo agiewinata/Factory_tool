@@ -30,9 +30,9 @@ export default async function pages() {
   await step('the measuring itself notices two tiles next to each other', async () => {
     await w.setViewportSize({ width: 1440, height: 900 });
     await w.goto(APP);
-    await w.waitForSelector('#wm .kpis');
-    await w.addStyleTag({ content: '.kpis{grid-template-columns:1fr 1fr!important}' });
-    assert.match((await layoutProblems(w)).join(), /kpis/);
+    await w.waitForSelector('#wm .sec');
+    await w.addStyleTag({ content: '.page{display:grid!important;grid-template-columns:1fr 1fr}' });
+    assert.match((await layoutProblems(w)).join(), /page/);
     await w.setViewportSize({ width: 390, height: 844 });
     await w.waitForSelector('#p-home h1');
   });
@@ -66,7 +66,7 @@ export default async function pages() {
     await go(w, 'home');
   });
   await step('a page someone may not open sends them to the first page', async () => {
-    for (const path of ['/payments', '/margin', '/approvals', '/settings/team', '/settings/backup', '/tax']) {
+    for (const path of ['/payments', '/profit', '/margin', '/cash', '/approvals', '/settings/team', '/settings/rules', '/settings/backup', '/tax']) {
       await c.goto(APP + path);
       await c.waitForURL(`${APP}/`);
       await c.waitForSelector('#p-home h1');

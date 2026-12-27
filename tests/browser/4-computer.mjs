@@ -1,6 +1,6 @@
-// The computer design, with the sample company: the overview, the keyboard, recording, every menu, and a narrow window.
+// The computer design, with the sample company: the first page, recording with the keyboard, every menu, and a narrow window.
 import assert from 'node:assert/strict';
-import { add, close, go, keys, next, save, see, settle, sheet, shot, signUp, step, text } from './helpers.mjs';
+import { add, close, go, next, save, see, settle, sheet, shot, signUp, step, text } from './helpers.mjs';
 import { computer } from './people.mjs';
 
 export default async function onAComputer() {
@@ -9,54 +9,55 @@ export default async function onAComputer() {
     await signUp(w, 'demo');
     await w.click('[data-demo]');
     await w.waitForSelector('#wm h1', { timeout: 60000 });
+    await see(w, '#wm', /Perlu dicek/);
     await settle(w);
     const words = await text(w, '#wm');
-    for (const part of [/Indramayu/, /Untung 7 hari/, /Petani terbaik/, /Pajak bulan ini/, /2 truk antre/]) assert.match(words, part);
-    await shot(w, '40-web-overview');
-    await w.locator('#wm').evaluate((e) => e.scrollTo(0, 900));
-    await settle(w, 500);
-    await shot(w, '41-web-overview-2');
+    for (const part of [/Untung hari ini/, /2 truk antre/, /Belum dibayar/, /Catatan hari ini/]) assert.match(words, part);
+    await shot(w, '40-web-home');
   });
-  await step('computer: the keyboard opens a mill, then the calculator', async () => {
-    await w.keyboard.press('1');
-    await see(w, '#wm .crumb', /Indramayu/);
+  await step('computer: the profit of this month, day by day and mill by mill', async () => {
+    await go(w, 'profit');
+    await w.click('#wm [data-per=month]');
+    await see(w, '#p-profit', /Rp/);
+    assert.match(await text(w, '#wm'), /Biaya giling/);
+    assert.ok(await w.locator('#wm .cal b').count() > 0, 'the calendar has numbers in it');
+    await shot(w, '41-web-profit');
+  });
+  await step('computer: a mill opens from the menu, by mouse and by Enter', async () => {
+    await go(w, 'home');
+    await w.locator('#wside [data-wmill]').first().click();
+    await w.waitForURL(/\/mill\?id=/);
+    await see(w, '#wm h1', /Indramayu/);
     await shot(w, '42-web-mill');
-    await w.keyboard.press('u');
-    await see(w, '#wm h1', /Beli atau tunggu/);
-    await shot(w, '43-web-margin');
-  });
-  await step('computer: a mill opens from the table, by mouse and by Enter', async () => {
     await go(w, 'home');
-    await w.locator('#wm tr[data-wmill]').first().click();
-    await w.waitForURL(/\/mill\?id=/);
-    await go(w, 'home');
-    await w.locator('#wm tr[data-wmill]').first().press('Enter');
+    await w.locator('#wside [data-wmill]').first().press('Enter');
     await w.waitForURL(/\/mill\?id=/);
   });
-  await step('computer: record a sale from the side button', async () => {
+  await step('computer: record a sale with the number keys and Enter, without touching the mouse', async () => {
     await add(w, 'sell');
     await sheet(w).locator('[data-fw]').first().click();
-    await next(w);
-    await keys(w, '500');
-    await next(w);
-    await next(w);
-    await shot(w, '44-web-sell-check');
+    await w.keyboard.type('500');
+    assert.equal(await sheet(w).locator('#ro').innerText(), '500');
+    await w.keyboard.press('Enter');
+    await see(w, '.sheet.on', /Berapa harga/);
+    await w.keyboard.press('Enter'); // the last price is fine
+    await see(w, '.sheet.on', /Cek dulu/);
+    await shot(w, '43-web-sell-check');
     await save(w);
     await close(w);
   });
-  await step('computer: letters open payments and history', async () => {
-    await w.locator('#wm').click({ position: { x: 5, y: 300 } });
-    await w.keyboard.press('b');
-    await see(w, '#wm', /Belum dibayar ke petani/);
-    await w.keyboard.press('r');
-    await see(w, '#wm h1', /Riwayat/);
-    await w.click('#wm [data-hkind=sales]');
-    await w.waitForSelector('#wm [data-hkind=sales][aria-pressed=true]');
-    assert.match(await text(w, '#wm'), /Penjualan/);
-    await shot(w, '45-web-history');
+  await step('computer: Escape goes back, and asks before it throws away what was typed', async () => {
+    await add(w, 'buy');
+    await sheet(w).locator('[data-fw]').first().click();
+    await w.keyboard.type('700');
+    await next(w);
+    await w.keyboard.press('Escape');
+    await w.locator('.ask').waitFor();
+    await w.click('.ask [data-yes]');
+    await w.locator('.sheet.on').waitFor({ state: 'detached' });
   });
   await step('computer: the menu lights up the page that is open', async () => {
-    for (const page of ['alerts', 'settings', 'approvals']) {
+    for (const page of ['alerts', 'payments', 'history', 'settings', 'approvals']) {
       await go(w, page);
       assert.deepEqual(await w.locator('#wside [aria-current=page]').evaluateAll((all) => all.map((e) => e.dataset.page)), [page]);
     }

@@ -1,7 +1,7 @@
 // Measures a page in the browser: on a computer everything has to stand in one column, and nowhere may it be wider than the window.
 
 /** Things that are one piece although their parts stand next to each other: tables, drawings, the days and bars of a chart, rows of a list. */
-const ONE_PIECE = 'table, svg, button, a, label, .row, .bars, .week, .stack, .cal, .wbar, .wh, .silos, .tl, [role=img]';
+const ONE_PIECE = 'table, svg, button, a, label, summary, .row, .btns, .facts, .pair, .bars, .cal, .rain, .tabs, [role=img]';
 /** From this size on (pixels) something is a card, a tile or a block, and not a word with its number on one line. */
 const CARD = { width: 100, height: 44 };
 
@@ -14,7 +14,7 @@ function measure(onePiece, card) {
   const main = document.querySelector('#wm');
   if (!main) return wrong;
   if (main.scrollWidth > main.clientWidth) wrong.push(`the page scrolls sideways by ${main.scrollWidth - main.clientWidth}px`);
-  const blocks = [...main.children].filter((e) => !e.matches('.wbar') && seen(e));
+  const blocks = [...main.children].filter((e) => seen(e));
   const lefts = new Set(blocks.map((e) => Math.round(e.getBoundingClientRect().left)));
   if (lefts.size > 1) wrong.push(`blocks start at different places: ${blocks.map((e) => `${name(e)} at ${Math.round(e.getBoundingClientRect().left)}`).join(', ')}`);
   /** Two parts of the same block next to each other, both big enough to be a card. */

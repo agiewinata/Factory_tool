@@ -5,6 +5,8 @@ export interface ReceiptFormats { rp(v: number): string; kgs(v: number): string;
 export interface ReceiptContext {
   company: string; mill: string; who: string; lang: Lang; f: ReceiptFormats;
   item?: string; advanceLeft?: number | null;
+  /** What was paid so far, when not everything is paid yet. */
+  got?: number;
 }
 
 /** Turns an Indonesian phone number into the form WhatsApp links need (62...), or '' if there is none. */
@@ -23,46 +25,32 @@ export function waLink(phone: string | null | undefined, text: string): string {
   return `https://wa.me/${nr}?text=${encodeURIComponent(safe)}`;
 }
 
-/**
- * kind: 'buy' or 'sell'. r: the record. ctx: { company, mill, who, lang, f: { rp, kg, pct, date, clock } }.
- */
-export function receiptText(kind: 'buy' | 'sell', r: Record<string, any>, ctx: ReceiptContext): string {
-  const id = ctx.lang === 'id';
-  const { rp, kgs, pct, date, clock } = ctx.f;
+const WORDS = {
+  id: {
+    buy: 'Nota pembelian gabah', sell: 'Nota penjualan', farmer: 'Petani', buyer: 'Pembeli', item: 'Barang', gross: 'Berat kotor', off: 'Potongan', net: 'Berat bersih', weight: 'Berat',
+    moisture: 'Kadar air', price: 'Harga', kept: 'Potong kasbon', toPay: 'Harus dibayar', left: 'Sisa kasbon', paid: 'Lunas', open: 'Belum dibayar', got: 'Sudah dibayar', rest: 'Sisa', cash: 'tunai', transfer: 'transfer',
+  },
+  en: {
+    buy: 'Paddy purchase receipt', sell: 'Sales receipt', farmer: 'Farmer', buyer: 'Buyer', item: 'Item', gross: 'Gross weight', off: 'Deduction', net: 'Net weight', weight: 'Weight',
+    moisture: 'Moisture', price: 'Price', kept: 'Advance repaid', toPay: 'To pay', left: 'Advance left', paid: 'Paid', open: 'Not paid yet', got: 'Paid so far', rest: 'Still open', cash: 'cash', transfer: 'transfer',
+  },
+};
+
+/** The receipt of a purchase ('buy') or a sale ('sell'), line by line. A line that does not apply is left out. */
+export function receiptText(kind: 'buy' | 'sell', r: Record<string, any>, { company, mill, who, lang, f, item, advanceLeft, got = 0 }: ReceiptContext): string {
+  const w = WORDS[lang], { rp, kgs, pct } = f;
+  const gross = Number(r.gross_kg ?? r.kg), off = Number(r.deduction_kg || 0), net = gross - off;
+  const total = Math.round(net * Number(r.price_per_kg)), kept = Number(r.advance_rp || 0), due = total - kept;
+  const part = !r.paid && got > 0;
+  const goods = kind === 'buy'
+    ? [`${w.farmer}: ${who}`, `${w.gross}: ${kgs(gross)}`, off && `${w.off}: ${kgs(off)}`, `${w.net}: ${kgs(net)}`, `${w.moisture}: ${pct(Number(r.moisture_pct))}`]
+    : [`${w.buyer}: ${who}`, `${w.item}: ${item}`, `${w.weight}: ${kgs(gross)}`];
+  const money = kept > 0
+    ? [`Total: ${rp(total)}`, `${w.kept}: ${rp(kept)}`, `*${w.toPay}: ${rp(due)}*`, advanceLeft != null && `${w.left}: ${rp(advanceLeft)}`]
+    : [`*Total: ${rp(total)}*`];
+  const status = r.paid ? [w.paid, w[r.paid_how as 'cash' | 'transfer']].filter(Boolean).join(', ') : w.open;
+  const paid = part ? [`${w.got}: ${rp(got)}`, `*${w.rest}: ${rp(due - got)}*`] : [`Status: ${status}`];
   const no = String(r.id || '').replace(/-/g, '').slice(0, 8).toUpperCase();
-  const lines: string[] = [];
-  if (kind === 'buy') {
-    const gross = Number(r.gross_kg), ded = Number(r.deduction_kg || 0), net = gross - ded;
-    lines.push(id ? '*Nota pembelian gabah*' : '*Paddy purchase receipt*');
-    lines.push(`${ctx.company} · ${ctx.mill}`);
-    lines.push(`${date(r.created_at)}, ${clock(r.created_at)}`);
-    lines.push('');
-    lines.push(`${id ? 'Petani' : 'Farmer'}: ${ctx.who}`);
-    lines.push(`${id ? 'Berat kotor' : 'Gross weight'}: ${kgs(gross)}`);
-    if (ded) lines.push(`${id ? 'Potongan' : 'Deduction'}: ${kgs(ded)}`);
-    lines.push(`${id ? 'Berat bersih' : 'Net weight'}: ${kgs(net)}`);
-    lines.push(`${id ? 'Kadar air' : 'Moisture'}: ${pct(Number(r.moisture_pct))}`);
-    lines.push(`${id ? 'Harga' : 'Price'}: ${rp(r.price_per_kg)}/kg`);
-    const total = Math.round(net * Number(r.price_per_kg)), adv = Number(r.advance_rp || 0);
-    if (adv > 0) {
-      lines.push(`Total: ${rp(total)}`);
-      lines.push(`${id ? 'Potong kasbon' : 'Advance repaid'}: ${rp(adv)}`);
-      lines.push(`*${id ? 'Dibayar' : 'To pay'}: ${rp(total - adv)}*`);
-      if (ctx.advanceLeft != null) lines.push(`${id ? 'Sisa kasbon' : 'Advance left'}: ${rp(ctx.advanceLeft)}`);
-    } else lines.push(`*Total: ${rp(total)}*`);
-  } else {
-    const kg = Number(r.kg);
-    lines.push(id ? '*Nota penjualan*' : '*Sales receipt*');
-    lines.push(`${ctx.company} · ${ctx.mill}`);
-    lines.push(`${date(r.created_at)}, ${clock(r.created_at)}`);
-    lines.push('');
-    lines.push(`${id ? 'Pembeli' : 'Buyer'}: ${ctx.who}`);
-    lines.push(`${id ? 'Barang' : 'Item'}: ${ctx.item}`);
-    lines.push(`${id ? 'Berat' : 'Weight'}: ${kgs(kg)}`);
-    lines.push(`${id ? 'Harga' : 'Price'}: ${rp(r.price_per_kg)}/kg`);
-    lines.push(`*Total: ${rp(Math.round(kg * Number(r.price_per_kg)))}*`);
-  }
-  lines.push(`${id ? 'Status' : 'Status'}: ${r.paid ? (id ? 'Lunas' : 'Paid') : (id ? 'Belum dibayar' : 'Not paid yet')}`);
-  lines.push(`No: ${no}`);
-  return lines.join('\n');
+  const lines = [`*${w[kind]}*`, `${company} · ${mill}`, `${f.date(r.created_at)}, ${f.clock(r.created_at)}`, '', ...goods, `${w.price}: ${rp(r.price_per_kg)}/kg`, ...money, ...paid, `No: ${no}`];
+  return lines.filter((line) => typeof line === 'string').join('\n');
 }

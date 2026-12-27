@@ -19,7 +19,6 @@
     "test:attack-ui": "node tests/browser/attack-ui.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/geist": "^5.3.1",
     "aws4fetch": "^1.0.20",
     "better-auth": "^1.7.32",
     "fflate": "^0.8.4",

@@ -11,43 +11,43 @@ export default async function oversight() {
 
   await step('the gate clerk sees no money and can only record trucks and paddy', async () => {
     await signUp(c, 'clerk');
-    await c.waitForSelector('#p-home h1.ttl');
+    await c.waitForSelector('#p-home h1');
     await settle(c);
     const home = await text(c, '#p-home');
-    assert.doesNotMatch(home, /Untung hari ini/);
-    assert.doesNotMatch(home, /Pajak/);
-    assert.equal(await c.locator('#pnav [data-page=margin]').count(), 0);
-    assert.equal(await c.locator('[data-newmill]').count(), 0, 'the clerk sees no add-mill button');
+    assert.doesNotMatch(home, /Untung|Belum dibayar ke|Rp/);
+    assert.equal(await c.locator('#pnav [data-page=profit]').count(), 0);
+    assert.deepEqual(await c.locator('#p-home [data-flow]').evaluateAll((all) => all.map((e) => e.dataset.flow)), ['truck', 'buy'], 'the two things a clerk records all day are big buttons');
     await c.locator('[data-add]').first().click();
     assert.deepEqual(await sheet(c).locator('[data-flow]').evaluateAll((all) => all.map((e) => e.dataset.flow)), ['truck', 'buy']);
     await shot(c, '30-clerk-home');
     await close(c);
     await go(c, 'menu');
     const pages = await c.locator('#p-menu [data-page]').evaluateAll((all) => all.map((e) => e.dataset.page));
-    assert.deepEqual(pages, ['advances', 'history', 'settings'], 'no payments, expenses, oversight, permits or tax pages');
+    assert.deepEqual(pages, ['history', 'advances', 'farmers', 'settings'], 'no profit, payments, expenses, cash, approvals, permits or tax pages');
     await go(c, 'history');
     assert.deepEqual(await c.locator('#p-history [data-hkind]').evaluateAll((all) => all.map((e) => e.dataset.hkind)), ['buys']);
     await go(c, 'settings');
     assert.deepEqual(await c.locator('#p-settings [data-page]').evaluateAll((all) => all.map((e) => e.dataset.page)), ['two-step']);
   });
   await step('the owner sets an approval limit and makes the scale photo required', async () => {
-    await go(p, 'approvals');
+    await go(p, 'rules');
     await submit(p, 'rules', { limit: '1000000' });
-    await see(p, '#p-approvals', /Rp1,0 jt/);
-    await p.locator('#p-approvals [data-photorule]').first().click();
-    await p.waitForSelector('#p-approvals [data-photorule][aria-checked=true]');
-    await shot(p, '31-phone-approvals');
+    await see(p, '#toast', /Disimpan/);
+    await p.locator('#p-rules [data-photorule]').first().click();
+    await p.waitForSelector('#p-rules [data-photorule][aria-checked=true]');
+    await shot(p, '31-phone-rules');
+    await go(p, 'approvals');
+    await see(p, '#p-approvals', /Rp1\.000\.000/);
   });
   let purchase;
   await step('scale photo: the clerk cannot save without it, then the photo goes up with the purchase', async () => {
     await go(c, 'home');
     await c.reload();
-    await c.waitForSelector('#p-home h1.ttl');
+    await c.waitForSelector('#p-home h1');
     await settle(c);
     await buyUntilCheck(c, { farmer: 'Pak Foto', kg: '800', moisture: '21', price: '7500' });
     await sheet(c).locator('[data-save]').click();
-    await sheet(c).locator('.ferr').waitFor();
-    assert.match(await sheet(c).innerText(), /wajib foto timbangan/);
+    await see(c, '.sheet.on .err', /wajib foto timbangan/);
     const picture = await c.evaluate(() => {
       const canvas = Object.assign(document.createElement('canvas'), { width: 1600, height: 1200 }), g = canvas.getContext('2d');
       g.fillStyle = '#ddd'; g.fillRect(0, 0, 1600, 1200);
@@ -55,7 +55,7 @@ export default async function oversight() {
       return canvas.toDataURL('image/jpeg', 0.95).split(',')[1];
     });
     await sheet(c).locator('[data-photoin]').setInputFiles({ name: 'scale.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(picture, 'base64') });
-    await sheet(c).locator('.pp img').waitFor();
+    await sheet(c).locator('.shotpick img').waitFor();
     await shot(c, '32-phone-buy-photo');
     await save(c);
     await close(c);
@@ -67,14 +67,19 @@ export default async function oversight() {
   });
   await step('the owner opens the scale photo and clears a big payment', async () => {
     await p.reload();
-    await p.waitForSelector('#p-approvals h1.ttl');
-    const row = p.locator('#p-approvals .okr', { hasText: 'Pak Foto' });
-    await row.locator('[data-photoid]').click();
+    await p.waitForSelector('#p-approvals h1');
+    const row = p.locator('#p-approvals .row', { hasText: 'Pak Foto' });
+    await see(p, '#p-approvals .row', /oleh Bu Kasir/); // the name of who wrote it down, not an email address
+    await shot(p, '32-phone-approvals');
+    await row.locator('[data-see]').click();
+    await sheet(p).locator('[data-photoid]').click();
     await p.locator('.lb.on .lbimg img').waitFor();
     assert.ok(await p.locator('.lb .lbimg img').evaluate((img) => img.decode().then(() => img.naturalWidth > 0)), 'the picture itself shows');
     await shot(p, '33-phone-photo');
     await p.locator('[data-lbclose]').click();
     await p.waitForFunction(() => !document.querySelector('.lb'));
+    await close(p);
+    await p.locator('.sheet.on').waitFor({ state: 'detached' });
     await row.locator('[data-okyes]').click();
     await row.waitFor({ state: 'detached' });
     const [{ pay_ok_at }] = await sql('select pay_ok_at from public.paddy_purchases where id = $1', [purchase.id]);
@@ -82,17 +87,19 @@ export default async function oversight() {
   });
   await step('cash count: a short count shows as a warning sign with the amount', async () => {
     await go(p, 'cash');
-    await submit(p, 'cash', { counted_rp: '2000000' });
-    await see(p, '#p-cash .row', /Rp2\.000\.000/);
-    await submit(p, 'cash', { counted_rp: '1800000' });
-    await see(p, '#p-cash .row', /kurang Rp200\.000/);
-    await p.locator('#p-cash details.parts summary').first().click();
+    for (const [counted, shows] of [['2000000', /Rp2\.000\.000/], ['1800000', /kurang Rp200\.000/]]) {
+      await p.click('#p-cash [data-form-open=cash]');
+      await submit(p, 'cash', { counted_rp: counted });
+      await see(p, '#p-cash .row', shows);
+    }
     await shot(p, '34-phone-cash');
-    await go(p, 'warnings');
-    assert.match(await text(p, '#p-warnings'), /kurang Rp200\.000/);
-    await shot(p, '35-phone-warnings');
     await go(p, 'alerts');
     assert.match(await text(p, '#p-alerts'), /Kas .* kurang Rp200\.000/);
+    await shot(p, '35-phone-alerts');
+    await p.locator('#p-alerts [data-do=cashShort]').click(); // opens the count, with how it was worked out
+    await see(p, '.sheet.on', /Hitungan sebelumnya[\s\S]*Seharusnya ada[\s\S]*Rp2\.000\.000/);
+    await close(p);
+    await p.locator('.sheet.on').waitFor({ state: 'detached' });
   });
   await step('who changed what: the owner sees deletions and payments by name', async () => {
     await go(p, 'changes');
@@ -100,22 +107,22 @@ export default async function oversight() {
     assert.match(await text(p, '#p-changes'), /menghapus pembelian gabah/);
     await shot(p, '36-phone-changes');
     // The rules go off again for the rest of the tests.
-    await go(p, 'approvals');
-    await p.locator('#p-approvals [data-photorule]').first().click();
-    await p.waitForSelector('#p-approvals [data-photorule][aria-checked=false]');
+    await go(p, 'rules');
+    await p.locator('#p-rules [data-photorule]').first().click();
+    await p.waitForSelector('#p-rules [data-photorule][aria-checked=false]');
     await submit(p, 'rules', { limit: '' });
     await see(p, '#toast', /Disimpan/);
   });
-  await step('add a mill from the home page: it starts with the first mill\'s machines and settings', async () => {
+  await step('add a mill: it starts with the first mill\'s machines and settings', async () => {
     const mills = () => sql('select * from public.mills where org_id = $1 order by created_at', [org]);
     const machines = async (mill) => (await sql('select name from public.machines where mill_id = $1 order by name', [mill.id])).map((m) => m.name);
     const before = await mills();
-    await go(p, 'home');
-    await p.locator('#p-home [data-newmill]').click();
+    await go(p, 'mills');
+    await p.locator('#p-mills [data-newmill]').click();
     await sheet(p).locator('form[data-form=newmill]').waitFor();
     await shot(p, '37-phone-add-mill');
     await submit(p, 'newmill', { name: 'Haurgeulis' });
-    await see(p, '#toast', /Sudah ada pabrik dengan nama itu/);
+    await see(p, '.sheet.on .err', /Sudah ada pabrik dengan nama itu/);
     await submit(p, 'newmill', { name: 'Pabrik Tiga', capacity_t_day: '35' });
     await see(p, '#p-mill h1', /Pabrik Tiga/);
     const after = await mills();
@@ -147,12 +154,12 @@ export default async function oversight() {
     await shot(p, '38-phone-permits');
     await go(p, 'alerts');
     assert.match(await text(p, '#p-alerts'), /Tera ulang timbangan habis dalam 10 hari/);
-    await p.locator('#p-alerts [data-page=permits]').first().click();
-    await p.waitForSelector('#p-permits h1');
-    await p.locator('#p-permits [data-renew]').first().click();
+    await p.locator('#p-alerts [data-do=permit]').first().click();
     await sheet(p).locator('form[data-form=permit]').waitFor();
     await submit(p, 'permit', { expires_on: day(375) });
-    await p.waitForFunction(() => !/Habis dalam 10 hari/.test(document.querySelector('#p-permits').innerText));
+    await p.waitForFunction(() => !document.querySelector('#p-alerts [data-do=permit]'));
+    await go(p, 'permits');
+    assert.doesNotMatch(await text(p, '#p-permits'), /Habis dalam 10 hari/);
     const [old, renewed, ...more] = await sql('select number, deleted_at from public.permits where org_id = $1 order by created_at', [org]);
     assert.equal(more.length, 0);
     assert.ok(old.deleted_at && !renewed.deleted_at);

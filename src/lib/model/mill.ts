@@ -1,11 +1,18 @@
 // One mill: its prices and yield, profit, stock, machines, and the snapshot its card and screen show.
 import type { Id, Item, Machine, Mill, MillingRun, OrgData, Purchase, Sale } from '../types';
-import { live, n } from './basics.ts';
+import { waiting } from './approvals.ts';
+import { live, memo, n } from './basics.ts';
 import { dayOf, inMill, onDay, windowSum } from './daily.ts';
 import { breakEven, costPerKg, margin } from './price.ts';
 import { dayKey, daysBetween, hourOf } from './time.ts';
 
-export interface Terms { paddy: number | null; sell: number | null; yield: number | null; proc: number; procReal: boolean; byp: number }
+export interface Terms {
+  paddy: number | null; sell: number | null; yield: number | null; proc: number; byp: number;
+  /** Is the milling cost the real one, from the recorded expenses? */
+  procReal: boolean;
+  /** For how many days expenses have been recorded (see COST_DAYS). */
+  costDays: number;
+}
 export type StockByItem = Record<Item, number>;
 export interface MachineState { id: Id; name: string; since: number; every: number; frac: number; state: 'due' | 'soon' | 'ok' }
 export interface MillSnapshot {
@@ -18,20 +25,34 @@ export interface MillSnapshot {
 
 const riceSales = (rows: Sale[]): Sale[] => rows.filter((r) => (r.item || 'rice') === 'rice');
 
+/** The real milling cost counts from here on. Before that a month's wages and electricity may still be missing, and the cost would look far too low. */
+export const COST_DAYS = 28;
+/** The first day an expense was recorded at each mill. */
+const firstSpent = (data: OrgData) => memo(data, 'spent', () => {
+  const first = new Map<Id, string>();
+  for (const r of live(data.expenses)) {
+    const day = String(r.spent_on || '').slice(0, 10), known = first.get(r.mill_id);
+    if (day && !waiting(r) && (!known || day < known)) first.set(r.mill_id, day);
+  }
+  return first;
+});
+
 /**
  * Prices and yield over the 30 days up to `day` (the numbers the profit sums use).
- * Milling cost per kg: when expenses were recorded in those 30 days and rice was milled, it is the
- * real cost (expenses / rice kg); otherwise the number typed in the mill's settings.
+ * Milling cost per kg: the real cost (expenses / rice kg) once expenses were recorded for a full month,
+ * otherwise the number typed in the mill's settings.
  */
 export function millTerms(data: OrgData, mill: Mill, day: string, days = 30): Terms {
   const w = windowSum(data, [mill.id], day, days);
-  const real = w.costRp > 0 && w.riceKg > 0;
+  const first = firstSpent(data).get(mill.id), costDays = first && first <= day ? daysBetween(first, day) + 1 : 0;
+  const real = costDays >= COST_DAYS && w.costRp > 0 && w.riceKg > 0;
   return {
     paddy: w.buyKg > 0 ? w.buyRp / w.buyKg : null,
     sell: w.saleKg > 0 ? w.saleRp / w.saleKg : null,
     yield: w.paddyKg > 0 ? (w.riceKg / w.paddyKg) * 100 : null,
     proc: real ? w.costRp / w.riceKg : n(mill.milling_cost_per_kg),
     procReal: real,
+    costDays,
     byp: n(mill.byproduct_per_kg),
   };
 }

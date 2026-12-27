@@ -23,11 +23,11 @@ export default async function login() {
     assert.equal(await p.evaluate(async () => (await fetch('/api/me')).status), 401, 'the server also waits for the code');
     await shot(p, '61-two-step-code');
     await submit(p, 'mfa', { code: '000000' });
-    await see(p, '#A .ferr', /Kode salah/);
+    await see(p, '#A .err', /Kode salah/);
     // A fresh code, from the next 30 seconds, as the phone app would show.
     await p.waitForTimeout(30000 - (Date.now() % 30000) + 500);
     await submit(p, 'mfa', { code: totp(secret) });
-    await p.waitForSelector('#p-home h1.ttl, #p-settings h1.ttl');
+    await p.waitForSelector('#p-home h1, #p-settings h1');
     await go(p, 'two-step');
     await submit(p, 'mfaoff', { password: PASSWORD });
     await p.waitForSelector('form[data-form=mfastart]');
@@ -55,7 +55,7 @@ export default async function login() {
     await signIn(q, 'owner', PASSWORD);
     await see(q, '#auth-err', /\S/);
     await signIn(q, 'owner', NEW_PASSWORD);
-    await q.waitForSelector('#p-home h1.ttl');
+    await q.waitForSelector('#p-home h1');
     await q.context().close();
   });
   await step('a new password also signs out the other phones, and nothing of the company stays there', async () => {

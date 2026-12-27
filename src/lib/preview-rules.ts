@@ -1,4 +1,6 @@
 // The demo only: what a record does to stock, advances, orders and cash, worked out the way the database would (see db/).
+import { problem } from './api';
+import { dueOf } from './model';
 import type { Id, Item, OrgData } from './types';
 
 export type Row = Record<string, any>;
@@ -42,17 +44,36 @@ export function effects(d: OrgData, table: string, r: Row, sign: 1 | -1): void {
     advMove(d, r.org_id, r.farmer_id, sign * (r.kind === 'repay' ? -n(r.amount_rp) : n(r.amount_rp)), r.given_on);
   }
 }
+const refuse = (message: string): never => { throw problem(400, { code: 'P0001', message }); };
+/** Added up afresh every time: the demo changes its lists in place. */
+const partsTotal = (d: OrgData, id: Id) => (d.payments || []).filter((p) => !p.deleted_at && (p.purchase_id || p.sale_id) === id).reduce((a, p) => a + n(p.amount_rp), 0);
+/** A part payment is less than what is left. */
+export function checkPart(d: OrgData, row: Row): Row {
+  const r = [...d.buys, ...d.sales].find((x) => x.id === (row.purchase_id || row.sale_id));
+  if (!r || r.paid) return refuse('Nota ini sudah lunas.');
+  if (!(n(row.amount_rp) > 0 && n(row.amount_rp) < dueOf(r) - partsTotal(d, r.id))) return refuse('Jumlahnya harus kurang dari sisanya. Kalau sudah dibayar semua, tandai lunas.');
+  return { how: row.how || 'cash' };
+}
+/** A record that was partly paid cannot disappear while its payments stay behind. */
+export const mayHide = (d: OrgData, r: Row) => { if (partsTotal(d, r.id)) refuse('Catatan ini sudah dibayar sebagian. Hapus pembayarannya dulu.'); };
+
+/** What should be in the cash box. Only cash counts, and "paid" stands for the last part of a record that was paid in parts. */
 export function cashExpected(d: OrgData, row: Row, now: string): Row {
   const last = (d.cash || []).filter((c) => c.mill_id === row.mill_id && !c.deleted_at).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0];
   if (!last) return { expected_rp: null, since: null, parts: null };
   const since = last.created_at, after = (t: string | null | undefined) => t && t > since && t <= now;
-  const m = <T extends { mill_id: Id | null }>(rows: T[] | undefined): T[] => (rows || []).filter((r) => r.mill_id === row.mill_id && !(r as Row).deleted_at);
-  const sales = m(d.sales).filter((r) => r.paid && after(r.paid_at)).reduce((a, r) => a + n(r.total_rp), 0);
-  const paddy = m(d.buys).filter((r) => r.paid && after(r.paid_at)).reduce((a, r) => a + n(r.total_rp) - n(r.advance_rp), 0);
-  const expenses = m(d.expenses).filter((r) => after(r.approved_at)).reduce((a, r) => a + n(r.amount_rp), 0);
-  const adv = m(d.advances).filter((r) => after(r.approved_at));
-  const advances = adv.filter((r) => r.kind === 'give').reduce((a, r) => a + n(r.amount_rp), 0);
-  const repaid = adv.filter((r) => r.kind === 'repay').reduce((a, r) => a + n(r.amount_rp), 0);
-  const parts = { opening: n(last.counted_rp), sales, repaid, paddy, expenses, advances };
-  return { since, parts, expected_rp: parts.opening + sales + repaid - paddy - expenses - advances };
+  const cash = (rows: Row[] | undefined): Row[] => (rows || []).filter((r) => r.mill_id === row.mill_id && !r.deleted_at && (r.paid_how || r.how || 'cash') === 'cash');
+  const add = (rows: Row[], amount: (r: Row) => number) => rows.reduce((a, r) => a + amount(r), 0);
+  const paidRest = (rows: Row[] | undefined) => add(cash(rows).filter((r) => r.paid && after(r.paid_at)), (r) => dueOf(r) - partsTotal(d, r.id));
+  const rp = (r: Row) => n(r.amount_rp);
+  const pieces = cash(d.payments).filter((r) => after(r.created_at)), adv = cash(d.advances).filter((r) => after(r.approved_at));
+  const parts = {
+    opening: n(last.counted_rp),
+    sales: paidRest(d.sales) + add(pieces.filter((r) => r.sale_id), rp),
+    repaid: add(adv.filter((r) => r.kind === 'repay'), rp),
+    paddy: paidRest(d.buys) + add(pieces.filter((r) => r.purchase_id), rp),
+    expenses: add(cash(d.expenses).filter((r) => after(r.approved_at)), rp),
+    advances: add(adv.filter((r) => r.kind === 'give'), rp),
+  };
+  return { since, parts, expected_rp: parts.opening + parts.sales + parts.repaid - parts.paddy - parts.expenses - parts.advances };
 }

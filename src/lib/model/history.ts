@@ -41,6 +41,14 @@ export function historyRows(data: OrgData, kind: HistoryKind, millIds: Id[], fro
     }));
 }
 
+/** The rows with these words in the name, the weight or the price: "darto", "4820". */
+export function searchRows(rows: HistoryRow[], words: string): HistoryRow[] {
+  const find = words.trim().toLowerCase(), digits = find.replace(/[.,\s]/g, '');
+  if (!find) return rows;
+  const numbers = (r: HistoryRow) => [r.gross_kg, r.net_kg, r.kg, r.rice_kg, r.paddy_kg, r.price_per_kg, r.total].map((v) => String(Math.round(n(v))));
+  return rows.filter((r) => r.who.toLowerCase().includes(find) || (/^\d+$/.test(digits) && numbers(r).includes(digits)));
+}
+
 /** Totals of a list of history rows. */
 export function historyTotals(rows: HistoryRow[], kind: HistoryKind): HistoryTotals {
   const kg = rows.reduce((a, r) => a + n(kind === 'buys' ? r.net_kg : kind === 'runs' ? r.rice_kg : r.kg), 0);

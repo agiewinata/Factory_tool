@@ -26,12 +26,16 @@ export async function makeDemo(lang: Lang = 'id'): Promise<Id> {
   const { id: orgId }: { id: Id } = await api('company', { method: 'POST', body: { name, mill: 'Indramayu', capacity: 60 } });
   const { mills: [mill], machines } = await api<OrgData>('sync', { query: { org: orgId } });
   await change('mills', mill.id, { lat: -6.3373, lon: 108.3258 });
+  const me = (await api<OrgData>('sync', { query: { org: orgId } })).members[0];
+  await change('memberships', me.id!, { name: lang === 'id' ? 'Pak Hadi' : 'Hadi' });
   const farmers = ['Pak Darto', 'Bu Sri', 'Pak Ujang', 'Bu Narti', 'Pak Asep', 'Pak Rahmat'].map((name, i) => ({
     id: uuid(), org_id: orgId, name, village: ['Lohbener', 'Jatibarang', 'Sindang', 'Kertasemaya', 'Lelea', 'Widasari'][i],
-    quality: [64.5, 63.2, 62.6, 61.4, 59.2, 62.0][i],
+    quality: [64.5, 63.2, 62.6, 61.4, 59.2, 62.0][i], phone: i < 3 ? `0812 0000 000${i + 1}` : null,
   }));
   const buyers = [['Toko Sumber Rejeki', 'shop'], ['CV Beras Makmur', 'distributor'], ['Pasar Induk Cipinang', 'distributor']]
     .map(([name, kind]) => ({ id: uuid(), org_id: orgId, name, kind }));
+  /** Shops pay in cash, the big buyers by bank transfer. */
+  const paidBy = (buyer: Row) => ({ paid: true, paid_how: buyer.kind === 'shop' ? 'cash' : 'transfer' });
   await add('farmers', farmers.map(({ quality, ...f }) => f));
   await add('buyers', buyers);
 
@@ -59,9 +63,10 @@ export async function makeDemo(lang: Lang = 'id'): Promise<Id> {
         head_rice_pct: +between(79, 86).toFixed(1), broken_pct: +between(12, 18).toFixed(1), created_at: stamp(k, 9 + i * 3, Math.floor(r() * 60)) });
     }
     for (let i = 0; i < 1 + Math.floor(r() * 2); i++) {
-      sales.push({ mill_id: mill.id, buyer_id: pick(buyers).id, item: 'rice', kg: Math.round(between(3000, 6500)), price_per_kg: rice, paid: k > 10, created_at: stamp(k, 14 + i, Math.floor(r() * 60)) });
+      const buyer = pick(buyers);
+      sales.push({ mill_id: mill.id, buyer_id: buyer.id, item: 'rice', kg: Math.round(between(6000, 9700)), price_per_kg: rice, ...(k > 7 ? paidBy(buyer) : {}), created_at: stamp(k, 14 + i, Math.floor(r() * 60)) });
     }
-    if (r() < 0.3) sales.push({ mill_id: mill.id, buyer_id: buyers[2].id, item: 'bran', kg: Math.round(between(800, 2000)), price_per_kg: 3200, paid: true, created_at: stamp(k, 16, 10) });
+    if (r() < 0.3) sales.push({ mill_id: mill.id, buyer_id: buyers[2].id, item: 'bran', kg: Math.round(between(800, 2000)), price_per_kg: 3200, ...paidBy(buyers[2]), created_at: stamp(k, 16, 10) });
   }
   const notFuture = (x: Row) => new Date(x.created_at) <= new Date(now);
   await add('stock_adjustments', [
@@ -77,11 +82,11 @@ export async function makeDemo(lang: Lang = 'id'): Promise<Id> {
   ]);
   // Running costs, two farmer advances and two buyer orders (one of them late).
   const exp: Row[] = [];
-  for (let k = days - 1; k >= 0; k -= 7) {
-    exp.push({ mill_id: mill.id, kind: 'diesel', amount_rp: Math.round(between(1800, 2600)) * 1000, spent_on: addDays(today, -k) });
-    exp.push({ mill_id: mill.id, kind: 'wages', amount_rp: 4200000, spent_on: addDays(today, -k) });
-  }
-  for (let k = days - 1; k >= 0; k -= 30) exp.push({ mill_id: mill.id, kind: 'electricity', amount_rp: 6800000, spent_on: addDays(today, -k) });
+  // For 13 tonnes of rice a day: about Rp450 on each kilo.
+  for (let k = days - 1; k >= 0; k -= 3) exp.push({ mill_id: mill.id, kind: 'diesel', amount_rp: Math.round(between(2600, 3600)) * 1000, spent_on: addDays(today, -k), how: 'cash' });
+  for (let k = days - 1; k >= 0; k -= 7) exp.push({ mill_id: mill.id, kind: 'wages', amount_rp: 11500000, spent_on: addDays(today, -k), how: 'cash', note: lang === 'id' ? '9 orang' : '9 people' });
+  for (let k = days - 1; k >= 0; k -= 28) exp.push({ mill_id: mill.id, kind: 'electricity', amount_rp: 24600000, spent_on: addDays(today, -k), how: 'transfer' });
+  exp.push({ mill_id: mill.id, kind: 'repair', amount_rp: 3750000, spent_on: addDays(today, -9), how: 'cash', note: lang === 'id' ? 'Ganti rol karet' : 'New rubber rolls' });
   await add('expenses', exp);
   await add('advances', [
     { org_id: orgId, farmer_id: farmers[1].id, mill_id: mill.id, amount_rp: 3000000, given_on: addDays(today, -20) },
@@ -102,7 +107,7 @@ export async function makeDemo(lang: Lang = 'id'): Promise<Id> {
   await add('milling_runs', [{ mill_id: mill.id, farmer_id: f1.id, paddy_kg: 7000, rice_kg: 3850, broken_kg: 350, bran_kg: 560, husk_kg: 1400, created_at: stamp(1, 18, 30) }]);
   await add('stock_adjustments', [{ mill_id: mill.id, item: 'rice', kg: -450, note: lang === 'id' ? 'Hitung ulang gudang' : 'Warehouse recount', created_at: stamp(3, 17, 0) }]);
   await add('cash_counts', { mill_id: mill.id, counted_rp: 18500000, note: lang === 'id' ? 'Saldo kas pagi' : 'Morning cash' });
-  const s1 = { mill_id: mill.id, buyer_id: buyers[0].id, item: 'rice', kg: 400, price_per_kg: rice, paid: true };
+  const s1 = { mill_id: mill.id, buyer_id: buyers[0].id, item: 'rice', kg: 400, price_per_kg: rice, ...paidBy(buyers[0]) };
   const p1 = { mill_id: mill.id, farmer_id: farmers[0].id, gross_kg: 900, moisture_pct: 19.5, deduction_kg: 9, price_per_kg: paddy, paid: true };
   await add('sales', [s1]);
   await add('paddy_purchases', [p1]);

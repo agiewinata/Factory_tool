@@ -6,7 +6,7 @@ import type { Id } from './types';
 /** The address of each kind of record: a paddy purchase goes to /api/purchases. */
 const ROUTES = {
   gate_visits: 'gate', paddy_purchases: 'purchases', milling_runs: 'milling', sales: 'sales', stock_adjustments: 'stock',
-  farmers: 'farmers', buyers: 'buyers', expenses: 'expenses', advances: 'advances', orders: 'orders', cash_counts: 'cash', permits: 'permits',
+  farmers: 'farmers', buyers: 'buyers', expenses: 'expenses', advances: 'advances', orders: 'orders', cash_counts: 'cash', permits: 'permits', payments: 'payments',
   mills: 'mills', machines: 'machines', memberships: 'team', tax_settings: 'tax', organizations: 'company',
 } as const;
 export type Table = keyof typeof ROUTES;

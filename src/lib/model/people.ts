@@ -40,8 +40,8 @@ export function rolesFor(memberships: Rows<Membership>, email: string, orgId: Id
 }
 export const can = (roles: Role[], what: Can): boolean => roles.some((r) => CAN[what].includes(r));
 
-/** user id -> a short name (the part of their email before the @). */
+/** user id -> their name, or as long as the owner has not filled one in: the part of their email before the @. */
 export function peopleNames(data: OrgData): Map<Id, string> {
   return memo(data, 'people', () => new Map((data.people || []).concat((data.activity || []).map((a) => ({ user_id: a.user_id, email: a.email }) as Person))
-    .filter((p) => p.user_id && p.email).map((p) => [p.user_id, p.email.split('@')[0]])));
+    .filter((p) => p.user_id && p.email).reverse().map((p) => [p.user_id, p.name || p.email.split('@')[0]])));
 }

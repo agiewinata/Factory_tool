@@ -1,21 +1,28 @@
 'use client';
 
-// "Saved": the tick that draws itself, what was recorded, and the receipt to send or print.
+// "Saved": what was recorded, what happens next with it, and the receipt to send or print.
+import { closeSheet, openSheet, weighTruck } from '@/lib/actions';
+import type { SavedRecord } from '@/lib/flow-save';
 import { useApp } from '@/lib/store';
-import { closeSheet } from '@/lib/actions';
-import type { SavedRecord } from '@/lib/flow';
 import { PrintButton, WaButton } from '../shared/Receipts';
+import Icon from '../ui/Icon';
 
-export default function Saved({ message, receipt }: SavedRecord) {
-  const { t } = useApp();
+export default function Saved({ message, kind, receipt, truck }: SavedRecord) {
+  const { V, t } = useApp();
+  const unpaid = kind === 'buy' && !receipt?.r.paid, pays = V.canAt(receipt?.r.mill_id ?? null, 'payFarmer');
+  const again = () => openSheet({ kind: 'flow', flow: kind });
   return (
     <>
-      <div className="grab" />
-      <div className="okc">
-        <svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="38" /><path d="M26 43l11 11 21-23" /></svg>
-        <h2>{t('saved')}</h2><p>{message}</p>
-        {receipt && <div data-receipt><WaButton {...receipt} label={t('sendWa')} /><PrintButton {...receipt} label={t('printR')} /></div>}
-        <button className="pill o" style={{ width: '100%' }} data-close onClick={closeSheet}>{t('close')}</button>
+      <div className="sbody">
+        <div className="done okc"><Icon name="ok" /><h2>{t('saved')}</h2><p>{message}</p>{unpaid && <p className="lab">{pays ? t('unpaidNow') : t('unpaidBoss')}</p>}</div>
+        {receipt && <div className="btns two" data-receipt><WaButton {...receipt} /><PrintButton {...receipt} /></div>}
+      </div>
+      <div className="sfoot">
+        {truck && <button className="btn y wide" data-weighnow onClick={() => weighTruck(truck)}>{t('weighNow')}</button>}
+        <div className="btns two">
+          <button className="btn" data-again onClick={again}>{t('again')[kind]}</button>
+          <button className={truck ? 'btn' : 'btn k'} data-close onClick={closeSheet}>{t('doneBtn')}</button>
+        </div>
       </div>
     </>
   );

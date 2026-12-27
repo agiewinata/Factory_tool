@@ -1,5 +1,6 @@
 // Shared by the browser tests: a real browser, a test inbox, a line to the database, and the taps every test needs.
 import { chromium } from 'playwright-core';
+import assert from 'node:assert/strict';
 import pg from 'pg';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -48,7 +49,7 @@ export async function open(width = 390, height = width < 1000 ? 844 : 900, { off
   p.on('pageerror', (e) => problems.push(`${width}px: ${e.message}`));
   // Not problems: no signal when a test turns it off, and the live reload of `npm run dev`.
   p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_INTERNET_DISCONNECTED|_next\/hmr/.test(m.text())) problems.push(`${width}px console: ${m.text()}`); });
-  p.on('dialog', (d) => d.accept());
+  p.on('dialog', (d) => { problems.push(`${width}px the browser itself asked: ${d.message()}`); d.accept(); }); // the app has its own question box
   await p.exposeFunction('__blocked', (what) => problems.push(`${width}px safety rules blocked: ${what}`));
   await p.addInitScript(() => document.addEventListener('securitypolicyviolation', (e) => window.__blocked(`${e.violatedDirective} ${e.blockedURI}`)));
   return p;
@@ -84,8 +85,8 @@ export async function runAll(tests) {
 
 // ------------------------------------------------------------ taps
 
-const TABS = ['home', 'margin', 'alerts', 'menu'];
-const SETTINGS = ['mills', 'stock', 'team', 'backup', 'people', 'two-step'];
+const TABS = ['home', 'profit', 'alerts', 'menu'];
+const SETTINGS = ['mills', 'rules', 'team', 'backup', 'people', 'two-step'];
 export const isPhone = async (p) => (await p.locator('#P').count()) > 0;
 /** Opens a page the way a person does: through the menu, on the phone at the bottom, on a computer on the left. */
 export async function go(p, name) {
@@ -130,6 +131,27 @@ export async function save(p) {
   await sheet(p).locator('.okc').waitFor();
 }
 export const close = (p) => sheet(p).locator('[data-close]').first().click();
+/** Answers the question that the app asks before it deletes or throws away something. */
+export async function answer(p, yes = true) {
+  const words = await text(p, '.ask h2');
+  await p.click(yes ? '.ask [data-yes]' : '.ask [data-no]');
+  await p.locator('.ask').waitFor({ state: 'detached' });
+  return words;
+}
+/** Closes what is open without saving what was typed. */
+export async function drop(p) { await close(p); assert.match(await answer(p), /Buang catatan ini/); }
+/** Opens a form from "Record what?": an expense, an advance, an order, a cash count or a stock count. */
+export async function openForm(p, name) {
+  await p.locator('[data-add]').first().click();
+  await sheet(p).locator('[data-more]').click();
+  await sheet(p).locator(`[data-form-open=${name}]`).click();
+}
+/** Opens the farmer or buyer of this name from their list. */
+export async function openPerson(p, list, name) {
+  await go(p, list);
+  await p.locator('[data-person]', { hasText: name }).first().click();
+  await see(p, 'h1', name);
+}
 /** Fills a form on a page and sends it. */
 export async function submit(p, name, values) {
   const form = p.locator(`form[data-form=${name}]`).first();
@@ -156,12 +178,12 @@ export const waText = async (link) => decodeURIComponent((await link.getAttribut
 export async function buyUntilCheck(p, { farmer, known = false, kg, moisture, price }) {
   await add(p, 'buy');
   await sheet(p).locator('[data-who-input]').pressSequentially(farmer);
-  await sheet(p).locator(known ? '[data-fw]' : '[data-fwnew]').first().click();
-  await next(p);
+  if (known) await sheet(p).locator('[data-fw]').first().click(); // a tap on a name goes on by itself
+  else await next(p);
   await keys(p, kg);
   await next(p);
   await keys(p, moisture);
   await next(p);
-  if (price) { await clearKeys(p); await keys(p, price); }
+  if (price) await keys(p, price); // typing takes the place of the last price
   await next(p);
 }
