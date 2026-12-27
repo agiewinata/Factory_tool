@@ -3,46 +3,26 @@
 // The computer design: the menu on the left, the open page next to it, and the box for adding a record on top.
 import type { ReactNode } from 'react';
 import { closeSheet } from '@/lib/actions';
-import { useApp, type WebView } from '@/lib/store';
+import type { PageName } from '@/lib/pages';
+import { useApp } from '@/lib/store';
 import RecordSheet from '../record/RecordSheet';
-import BooksScreen from '../shared/BooksScreen';
-import HistoryScreen from '../shared/HistoryScreen';
-import LegalScreen from '../shared/LegalScreen';
-import MoneyScreen from '../shared/MoneyScreen';
-import WatchScreen from '../shared/WatchScreen';
-import AlertsPage from './AlertsPage';
-import MarginPage from './MarginPage';
-import MillPage from './MillPage';
-import Overview from './Overview';
-import SettingsPage from './SettingsPage';
 import SideMenu from './SideMenu';
 
-/** Which page belongs to which name. The names are the ones goWeb() takes. */
-const PAGES: Record<WebView, ReactNode> = {
-  overview: <Overview />,
-  mill: <MillPage />,
-  margin: <MarginPage />,
-  alerts: <AlertsPage />,
-  more: <SettingsPage />,
-  money: <MoneyScreen />,
-  history: <HistoryScreen />,
-  books: <BooksScreen />,
-  watch: <WatchScreen />,
-  legal: <LegalScreen />,
-};
+/** What both designs get: the open page (`children`), its name and address, and how it comes in. */
+export interface DesignProps { name?: PageName; address: string; how: string; children: ReactNode }
 
-export default function WebApp() {
+export default function WebApp({ name, address, children }: DesignProps) {
   const { S } = useApp();
   const on = S.sheet.on ? ' on' : '';
   return (
-    <>
-      <aside className="side" id="wside"><SideMenu /></aside>
-      {/* The key changes on every move, so each page starts at the top and slides in again. */}
-      <main className="wm reveal" id="wm" key={S.nav}>{PAGES[S.wv]}</main>
+    <div id="W">
+      <aside className="side" id="wside"><SideMenu name={name} /></aside>
+      {/* The key changes with the address, so each page starts at the top and slides in. */}
+      <main className="wm reveal" id="wm" key={address}>{children}</main>
       <div className="wdlg">
         <div className={`scrim${on}`} id="w-scrim" onClick={closeSheet} />
         <div className={`sheet${on}`} id="w-sheet" role="dialog" aria-modal="true" aria-label="Catat"><RecordSheet /></div>
       </div>
-    </>
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 // Everything the screens show, worked out from the records in one go. The sums themselves are in model.ts.
 import * as M from './model';
-import { store as saved } from './db';
+import { saved } from './storage';
 import type { Words } from './i18n';
 import type { Id, Membership, Org, OrgData, Role } from './types';
 
@@ -8,8 +8,6 @@ import type { Id, Membership, Org, OrgData, Role } from './types';
 export interface Calc { m: Id; paddy: number; yield: number; sell: number; proc: number; byp: number }
 export type CalcKey = Exclude<keyof Calc, 'm'>;
 export type MillStatus = 'run' | 'alert' | 'pause';
-export type BookTab = 'exp' | 'adv' | 'ord';
-export type WatchTab = 'ok' | 'cash' | 'sig' | 'log';
 
 export interface ViewInput {
   data: OrgData; mine: Membership[]; orgs: Org[]; email: string; orgId: Id; dismissed: Set<string>;
@@ -54,12 +52,11 @@ export function makeView(s: ViewInput, words: Words) {
       : a));
   const status = (x: M.MillSnapshot): MillStatus => (alerts.some((a) => a.mill === x.id && a.level === 'bad') ? 'alert' : x.running ? 'run' : 'pause');
   if (owner && ok.count) {
-    alerts.unshift({ id: `ok:${ok.count}:${[...ok.adv, ...ok.exp, ...ok.pay].map((r) => r.id.slice(0, 4)).join('')}`, mill: null, level: 'warn', kind: 'okWait', count: ok.count, go: 'ok' });
+    alerts.unshift({ id: `ok:${ok.count}:${[...ok.adv, ...ok.exp, ...ok.pay].map((r) => r.id.slice(0, 4)).join('')}`, mill: null, level: 'warn', kind: 'okWait', count: ok.count, go: 'approvals' });
   }
-  for (const g of sig) if (g.level === 'bad' && !s.dismissed.has(g.id)) alerts.unshift({ ...g, ...sigNames(g), sig: true, go: 'sig' });
+  for (const g of sig) if (g.level === 'bad' && !s.dismissed.has(g.id)) alerts.unshift({ ...g, ...sigNames(g), sig: true, go: 'warnings' });
 
-  const books: BookTab[] = ([['exp', 'expensesSee'], ['adv', 'advancesSee'], ['ord', 'ordersSee']] as const).filter(([, w]) => canSee(w)).map(([k]) => k);
-  const watch: WatchTab[] = ([['ok', limit || owner ? 'money' : 'approve'], ['cash', 'cashCount'], ['sig', 'signals'], ['log', 'activity']] as const).filter(([, w]) => canSee(w)).map(([k]) => k);
+  const permits = canSee('permitsSee') ? M.permitRows(d, millIds, now) : [];
 
   return {
     now, day, mills, snaps, roles, anyRoles, tax, alerts, millIds, snapOf, status, money, canSee, limit, owner, names, who, farmerName, sigNames,
@@ -78,9 +75,12 @@ export function makeView(s: ViewInput, words: Words) {
     advLeft: M.advanceLeft(d),
     orders: M.orderRows(d, millIds, now),
     exp: M.expenseSummary(d, millIds, day, 30),
-    permits: canSee('permitsSee') ? M.permitRows(d, millIds, now) : [],
-    legal: canSee('permitsSee') || !!(tax && money),
-    books, watch, ok, sig,
+    permits,
+    /** Permits that ran out, or do within 30 days. */
+    urgentPermits: permits.filter((p) => p.state === 'gone' || (p.state === 'soon' && p.daysLeft! <= 30)),
+    ok, sig,
+    /** The warning signs nobody marked as checked yet. */
+    openSigns: sig.filter((g) => !s.dismissed.has(g.id)),
     cash: canSee('cashCount') ? M.cashRows(d, millIds) : [],
   };
 }

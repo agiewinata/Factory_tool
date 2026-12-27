@@ -1,5 +1,5 @@
 // Files and receipts: the Excel download, the owner's backup, WhatsApp links, printing, and scale photos.
-import * as db from './db';
+import { loadBackup } from './load';
 import * as M from './model';
 import { makeWorkbook, makeXlsx, type Cell } from './xlsx';
 import { receiptText, waLink } from './receipt';
@@ -89,7 +89,7 @@ export function downloadHistory() {
 export async function downloadBackup() {
   const { S, t } = getApp();
   try {
-    const all: Record<string, any[]> = await db.backupOrg(S.orgId!);
+    const all: Record<string, any[]> = await loadBackup(S.orgId!);
     const cell = (v: unknown): Cell => (v == null ? null : typeof v === 'number' ? v : typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : typeof v === 'object' ? JSON.stringify(v) : String(v));
     const org = all.organizations[0];
     const now = new Date();

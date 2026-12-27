@@ -1,6 +1,7 @@
 // One record being typed in the add-a-record sheet: a truck, a purchase, a milling result or a sale.
 // Its starting values, the rules of each step, and saving it. No screens here: those are in components/record.
-import * as db from './db';
+import { queue } from './outbox';
+import { saved } from './storage';
 import { uuid } from './sync';
 import type { ReceiptKind, ReceiptRecord } from './files';
 import type { App, FlowKind } from './store';
@@ -166,13 +167,13 @@ function personId(app: App, flow: Flow): Id | null {
   const org = app.S.orgId!, name = flow.whoName.trim();
   if (!name) return null;
   const found = peopleFor(app, flow.kind).find((p) => p.name.toLowerCase() === name.toLowerCase());
-  return found ? found.id : db.queue(org, flow.kind === 'sell' ? 'buyers' : 'farmers', { org_id: org, name, phone: flow.phone.trim() || null });
+  return found ? found.id : queue(org, flow.kind === 'sell' ? 'buyers' : 'farmers', { org_id: org, name, phone: flow.phone.trim() || null });
 }
 
 function saveTruck(app: App, flow: Flow, s: MillSnapshot): Outcome {
   const { S, t } = app, plate = flow.plate.trim().toUpperCase();
   if (!plate) return { error: t('plateNeeded') };
-  db.queue(S.orgId!, 'gate_visits', { mill_id: s.id, plate, farmer_id: personId(app, flow), arrived_at: new Date().toISOString() });
+  queue(S.orgId!, 'gate_visits', { mill_id: s.id, plate, farmer_id: personId(app, flow), arrived_at: new Date().toISOString() });
   return { message: t('savedMsg').truck({ plate, mill: s.name }) };
 }
 
@@ -187,9 +188,9 @@ function saveBuy(app: App, flow: Flow, s: MillSnapshot): Outcome {
     id, mill_id: s.id, farmer_id: personId(app, flow)!, gate_visit_id: flow.gate, gross_kg: weight, moisture_pct: num(flow.moisture), deduction_kg: deduction,
     price_per_kg: Math.round(price), advance_rp: take, ...(photo ? { photo: photo.path } : {}),
   };
-  db.queue(S.orgId!, 'paddy_purchases', row, { net_kg: weight - deduction, total_rp: total, created_by: S.session?.user?.id || null }, photo ? { photo } : {});
+  queue(S.orgId!, 'paddy_purchases', row, { net_kg: weight - deduction, total_rp: total, created_by: S.user?.id || null }, photo ? { photo } : {});
   // The weighed truck leaves the queue now; the server hears about it once the purchase is sent.
-  if (flow.gate) db.store.set('giling:gatedone', [...db.store.get<Id[]>('giling:gatedone', []), flow.gate]);
+  if (flow.gate) saved.set('giling:gatedone', [...saved.get<Id[]>('giling:gatedone', []), flow.gate]);
   return {
     message: t('savedMsg').buy({ kg: weight - deduction, who: whoIs(app, flow), mill: s.name }, f),
     receipt: { kind: 'buy', r: { ...row, paid: false, created_at: new Date().toISOString() } },
@@ -201,7 +202,7 @@ function saveMilling(app: App, flow: Flow, s: MillSnapshot): Outcome {
   const byproducts = { broken_kg: num(broken), bran_kg: num(bran), husk_kg: num(husk) };
   if (rice + byproducts.broken_kg + byproducts.bran_kg + byproducts.husk_kg > paddy) return { error: isId ? 'Beras, menir, dedak dan sekam tidak boleh lebih dari gabah.' : 'Rice, broken, bran and husk cannot add up to more than the paddy.' };
   if (num(head) < 0 || num(head) > 100) return { error: isId ? 'Beras kepala antara 0 dan 100%.' : 'Head rice must be between 0 and 100%.' };
-  db.queue(S.orgId!, 'milling_runs', { mill_id: s.id, farmer_id: personId(app, flow), paddy_kg: paddy, rice_kg: rice, ...byproducts, head_rice_pct: head === '' ? null : num(head) });
+  queue(S.orgId!, 'milling_runs', { mill_id: s.id, farmer_id: personId(app, flow), paddy_kg: paddy, rice_kg: rice, ...byproducts, head_rice_pct: head === '' ? null : num(head) });
   return { message: t('savedMsg').mill({ kg: rice, y: pct, mill: s.name }, f) };
 }
 
@@ -211,7 +212,7 @@ function saveSale(app: App, flow: Flow, s: MillSnapshot): Outcome {
     mill_id: s.id, buyer_id: personId(app, flow)!, item: flow.item, kg: num(flow.kg), price_per_kg: Math.round(num(flow.price)),
     order_id: open.some((o) => o.id === order) ? order : null,
   };
-  const id = db.queue(S.orgId!, 'sales', row);
+  const id = queue(S.orgId!, 'sales', row);
   return {
     message: t('savedMsg').sell({ kg: row.kg, who: whoIs(app, flow), mill: s.name }, f),
     receipt: { kind: 'sell', r: { ...row, id, paid: false, created_at: new Date().toISOString() } },

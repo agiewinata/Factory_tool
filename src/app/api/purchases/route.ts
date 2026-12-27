@@ -1,0 +1,6 @@
+// Paddy bought from farmers: record one, mark it paid, the owner allows a big payment, or delete (hide) one.
+import { records } from '@/server/records';
+export const { POST, PATCH } = records('paddy_purchases', {
+  add: ['mill_id', 'farmer_id', 'gate_visit_id', 'gross_kg', 'moisture_pct', 'deduction_kg', 'price_per_kg', 'advance_rp', 'photo', 'paid', 'created_at'],
+  change: ['paid', 'pay_ok_at', 'deleted_at'],
+});

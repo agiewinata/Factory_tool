@@ -2,7 +2,8 @@
 
 import { useRef, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
 import { useApp } from '@/lib/store';
-import { errMsg, refresh, toast } from '@/lib/actions';
+import { errMsg, toast } from '@/lib/actions';
+import { refresh } from '@/lib/refresh';
 import type { Mill } from '@/lib/types';
 
 export type Values = Record<string, string>;

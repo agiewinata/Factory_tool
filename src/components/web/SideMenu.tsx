@@ -1,37 +1,34 @@
 'use client';
 
 // The menu on the left: the pages this person may open, their mills, the add button and the language.
-import { addKinds, goWeb, openMill, toggleAdd } from '@/lib/actions';
-import { useApp, type WebView } from '@/lib/store';
+import { Fragment } from 'react';
+import { addKinds, toggleAdd } from '@/lib/actions';
+import { GROUPS, mayOpen, PAGES, trail, type PageName } from '@/lib/pages';
+import { useApp } from '@/lib/store';
 import AddMillButton from '../shared/AddMillButton';
-import Icon, { type IconName } from '../ui/Icon';
+import Icon from '../ui/Icon';
 import LangSwitch from '../ui/Lang';
+import PageLink from '../ui/PageLink';
 import { statusClass } from '../ui/Row';
 
-interface MenuItem { page: WebView; icon: IconName; label: string; /** The letter on the keyboard that opens it. */ letter?: string }
+const FIRST: PageName[] = ['home', 'margin', 'alerts', 'history', 'settings'];
 
-export default function SideMenu() {
+/** `name`: the open page. */
+export default function SideMenu({ name }: { name?: PageName }) {
   const { S, V, t } = useApp();
-  const items: MenuItem[] = [
-    { page: 'overview', icon: 'grid', label: t('overview'), letter: 'O' },
-    ...(V.money ? [
-      { page: 'margin', icon: 'coin', label: t('nMargin'), letter: 'U' },
-      { page: 'money', icon: 'wallet', label: t('moneyT'), letter: 'B' },
-    ] as const : []),
-    ...(V.books.length ? [{ page: 'books', icon: 'book', label: t('booksT'), letter: 'K' }] as const : []),
-    ...(V.watch.length ? [{ page: 'watch', icon: 'shield', label: t('watchT'), letter: 'P' }] as const : []),
-    ...(V.legal ? [{ page: 'legal', icon: 'doc', label: t('legalT'), letter: 'L' }] as const : []),
-    { page: 'history', icon: 'list', label: t('historyT'), letter: 'R' },
-    { page: 'alerts', icon: 'bell', label: t('nAlerts') },
-    { page: 'more', icon: 'more', label: t('settings') },
-  ];
+  const open = name ? trail(name) : [];
+  const list = (pages: readonly PageName[]) => pages.filter((p) => mayOpen(V, p)).map((p) => <MenuLink key={p} to={p} on={open.includes(p) && name !== 'mill'} />);
   return (
     <>
       <div className="brand"><Icon name="mill" />Giling</div>
       {S.orgs.length > 0 && <div className="lab" style={{ padding: '0 10px 10px' }}>{V.company}</div>}
-      {items.map((x) => <PageButton key={x.page} {...x} />)}
+      {list(FIRST)}
+      {GROUPS.map(({ label, pages }) => {
+        const links = list(pages);
+        return links.length > 0 && <Fragment key={label}><div className="gl">{t(label)}</div>{links}</Fragment>;
+      })}
       <div className="gl">{t('mills')}</div>
-      <MillButtons />
+      <MillLinks on={name === 'mill'} />
       <AddMillButton />
       <div className="foot">
         {addKinds().length > 0 && <button className="pill y" data-add style={{ width: '100%' }} onClick={toggleAdd}><Icon name="plus" />{t('add')}</button>}
@@ -41,25 +38,26 @@ export default function SideMenu() {
   );
 }
 
-/** One page in the menu. "Alerts" shows how many there are, the others show their letter. */
-function PageButton({ page, icon, label, letter }: MenuItem) {
-  const { S, V } = useApp();
+/** One page in the menu, with how many things wait there, or else the letter that opens it. */
+function MenuLink({ to, on }: { to: PageName; on: boolean }) {
+  const { V, t } = useApp();
+  const { icon, letter, waiting } = PAGES[to], count = waiting?.(V) ?? 0;
   return (
-    <button className="nv" data-wv={page} aria-current={S.wv === page ? 'page' : undefined} onClick={() => goWeb(page)}>
-      <Icon name={icon} />{label}
-      {page === 'alerts' && V.alerts.length > 0 ? <span className="c">{V.alerts.length}</span> : letter && <span className="k">{letter}</span>}
-    </button>
+    <PageLink to={to} className="nv" aria-current={on ? 'page' : undefined}>
+      <Icon name={to === 'home' ? 'grid' : icon} />{t('pages')[to][0]}
+      {count > 0 ? <span className="c">{count}</span> : letter && <span className="k">{letter}</span>}
+    </PageLink>
   );
 }
 
 /** The mills, each with a coloured dot for its state. The keys 1 to 9 open the first nine. */
-function MillButtons() {
+function MillLinks({ on }: { on: boolean }) {
   const { S, V } = useApp();
   return V.snaps.map((s, i) => (
-    <button key={s.id} className="nv" data-wmill={s.id} aria-current={S.wv === 'mill' && S.mill === s.id ? 'page' : undefined} onClick={() => openMill(s.id)}>
+    <PageLink key={s.id} to="mill" query={`?id=${s.id}`} className="nv" data-wmill={s.id} aria-current={on && S.mill === s.id ? 'page' : undefined}>
       <span className={statusClass(V.status(s))} style={{ display: 'inline-flex', width: 22, justifyContent: 'center' }}><span className="dot" /></span>
       {s.name}
       {i < 9 && <span className="k">{i + 1}</span>}
-    </button>
+    </PageLink>
   ));
 }

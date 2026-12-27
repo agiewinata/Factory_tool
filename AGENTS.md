@@ -395,3 +395,11 @@ Good to know: Next.js writes small start-up scripts in the page, so the CSP need
 - Importing the mill's existing records from Excel or paper books. This needs a sample of how they keep them now.
 - Price by moisture (a price table that fills in the price at the gate). The owner skipped it for now.
 - Printing on a real Bluetooth printer is not tested. Only the bytes and a pretend printer are. Printers differ: if one doesn't work, check which service and characteristic it uses (printer.ts `SERVICES`).
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

@@ -2,6 +2,7 @@
 @layer theme, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities) source('../components');
+@source '../app/**/*.tsx';
 @import './fonts.css';
 @import './giling.css';
 

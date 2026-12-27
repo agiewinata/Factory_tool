@@ -1,36 +1,32 @@
 'use client';
 
-// The menu at the bottom of the phone, with the big + in the middle.
-import { useApp, type PhoneView } from '@/lib/store';
-import { addKinds, goPhone, toggleAdd } from '@/lib/actions';
-import Icon, { type IconName } from '../ui/Icon';
+// The menu at the bottom of the phone, with the big + in the middle. All other pages are on the menu page.
+import { addKinds, toggleAdd } from '@/lib/actions';
+import { mayOpen, PAGES, trail, type PageName } from '@/lib/pages';
+import { useApp } from '@/lib/store';
+import Icon from '../ui/Icon';
+import PageLink from '../ui/PageLink';
 
-type TabName = 'home' | 'margin' | 'alerts' | 'more';
-
-export default function PhoneNav() {
+/** `name`: the open page. The tab it belongs to lights up. */
+export default function PhoneNav({ name }: { name?: PageName }) {
   const { S, V, t } = useApp();
+  const current = name && trail(name).at(-1);
+  const tab = (to: PageName, label = t('pages')[to][0]) => {
+    if (!mayOpen(V, to)) return null;
+    const count = PAGES[to].waiting?.(V) ?? 0;
+    return (
+      <PageLink to={to} aria-current={current === to ? 'page' : undefined}>
+        <Icon name={PAGES[to].icon} />{count > 0 && <span className="n">{count}</span>}<span>{label}</span>
+      </PageLink>
+    );
+  };
   return (
     <nav className="pnav" id="pnav" aria-label="Menu">
-      <Tab name="home" icon="home" label={t('nHome')} />
-      {V.money && <Tab name="margin" icon="coin" label={t('nMargin')} />}
+      {tab('home', t('nHome'))}
+      {tab('margin')}
       {addKinds().length > 0 && <button className={`add${S.sheet.on ? ' open' : ''}`} data-add onClick={toggleAdd} aria-label={t('add')}><Icon name="plus" /></button>}
-      <Tab name="alerts" icon="bell" label={t('nAlerts')} count={V.alerts.length} />
-      <Tab name="more" icon="more" label={t('nMore')} />
+      {tab('alerts')}
+      {tab('menu')}
     </nav>
   );
-}
-
-function Tab({ name, icon, label, count = 0 }: { name: TabName; icon: IconName; label: string; count?: number }) {
-  const { S } = useApp();
-  return (
-    <button data-tab={name} aria-current={tabOf(S.pv, S.back) === name ? 'page' : undefined} onClick={() => goPhone(name)}>
-      <Icon name={icon} />{count > 0 && <span className="n">{count}</span>}<span>{label}</span>
-    </button>
-  );
-}
-
-/** Which tab lights up. A mill belongs to the home tab; payments, history and the like to the tab they were opened from. */
-function tabOf(pv: PhoneView, back: 'home' | 'more'): TabName {
-  if (pv === 'home' || pv === 'margin' || pv === 'alerts' || pv === 'more') return pv;
-  return pv === 'mill' ? 'home' : back;
 }

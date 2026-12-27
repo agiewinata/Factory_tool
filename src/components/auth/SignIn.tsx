@@ -1,25 +1,22 @@
 'use client';
 
 // Signing in, making an account, "forgot password", and typing a new password.
-import { useEffect, useState, type FormEvent } from 'react';
-import { set, useBase } from '@/lib/store';
+import { useState, type FormEvent } from 'react';
+import { useBase } from '@/lib/store';
 import { setAuthMode } from '@/lib/actions';
-import { submitAuth } from '@/lib/saves';
-import * as db from '@/lib/db';
+import { submitAuth } from '@/lib/login';
 import Icon from '../ui/Icon';
 import LangSwitch from '../ui/Lang';
 import type { Values } from '../ui/Form';
 
 export default function SignIn() {
   const { S, t } = useBase();
-  // The green line ("check your email") was written in the old language, so it goes when the language changes or this screen closes.
-  useEffect(() => () => set({ authNote: '' }), [S.lang]);
   return (
     <div className="auth">
       <div className="brand"><Icon name="mill" />Giling</div>
-      {db.configured
-        ? <><Title /><AuthForm key={`${S.authMode}:${S.lang}`} />{S.authMode !== 'newpw' && <Links />}</>
-        : <p className="ferr">{t('notConfigured')}</p>}
+      {S.notSetUp
+        ? <p className="ferr">{t('notConfigured')}</p>
+        : <><Title /><AuthForm key={`${S.authMode}:${S.lang}`} />{S.authMode !== 'newpw' && <Links />}</>}
       <LangSwitch style={{ marginTop: 28 }} />
     </div>
   );
@@ -71,7 +68,7 @@ function Links() {
       {mode !== 'in' && <button className="swap" data-authmode="in" onClick={() => setAuthMode('in')}>{t('haveAcc')}</button>}
       {mode !== 'up' && <button className="swap" data-authmode="up" onClick={() => setAuthMode('up')}>{t('noAcc')}</button>}
       {mode === 'in' && <button className="swap" data-authmode="forgot" onClick={() => setAuthMode('forgot')}>{t('forgotQ')}</button>}
-      <a className="swap" href="privasi.html" target="_blank" rel="noopener">{t('privacyL')}</a>
+      <a className="swap" href="/privasi.html" target="_blank" rel="noopener">{t('privacyL')}</a>
     </div>
   );
 }

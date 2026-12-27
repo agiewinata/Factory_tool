@@ -1,82 +1,74 @@
 'use client';
 
-// The app: which screen shows, and the things that listen in the background.
-import { useEffect } from 'react';
-import { closeSheet, goWeb, openMill, sendOutbox, setMode, start } from '@/lib/actions';
-import { getBase, mayOpen, set, useBase, type WebView } from '@/lib/store';
-import * as db from '@/lib/db';
-import SignIn from './auth/SignIn';
+// The app around every page: signing in first, then the phone or the computer design with the open page in it.
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useState, type ReactNode } from 'react';
+import { closeSheet } from '@/lib/actions';
+import { useBackground } from '@/lib/background';
+import { setRouter, swapTo } from '@/lib/nav';
+import { mayOpen, pageAt, trail } from '@/lib/pages';
+import { start } from '@/lib/session';
+import { useApp, useBase } from '@/lib/store';
 import CodeScreen from './auth/CodeScreen';
 import Setup from './auth/Setup';
+import SignIn from './auth/SignIn';
 import PhoneApp from './phone/PhoneApp';
-import WebApp from './web/WebApp';
 import PhotoViewer from './shared/PhotoViewer';
+import WebApp from './web/WebApp';
 
-// Set before the first draw, so a computer never flashes the phone design.
-setMode();
-// The browser tests look at the records through this while you run `npm run dev`; it is not in the built app.
-if (process.env.NODE_ENV === 'development') Object.assign(window, { gilingDb: db });
-
-export default function Giling() {
-  const { S, V } = useBase();
+export default function Giling({ children }: { children: ReactNode }) {
+  const { S } = useBase();
+  const router = useRouter();
+  useEffect(() => setRouter(router), [router]);
   useEffect(start, []);
   useBackground();
   useEffect(() => { document.documentElement.lang = S.lang; }, [S.lang]);
-
-  const signedIn = !!S.session;
-  const open = signedIn && !S.needCode && !S.recover && !S.setup && !!V;
   return (
     <>
-      <div id="A" hidden={open}>
-        {signedIn && S.needCode ? <CodeScreen />
-          : !signedIn || S.recover ? <SignIn />
-            : !S.orgId || S.setup ? <Setup />
-              : !open && <div className="auth"><p className="lab">…</p></div>}
-      </div>
-      <div id="P" hidden={!open || S.mode !== 'phone'}>{open && S.mode === 'phone' && <PhoneApp />}</div>
-      <div id="W" hidden={!open || S.mode !== 'web'}>{open && S.mode === 'web' && <WebApp />}</div>
-      {open && S.photo && <PhotoViewer key={S.photo.id} {...S.photo} />}
+      <Gate>{children}</Gate>
       <div className={`toast${S.toast.on ? ' on' : ''}`} id="toast" role="status">{S.toast.text}</div>
     </>
   );
 }
 
-/** Signal coming and going, a check for news every minute, the window changing size, and keyboard shortcuts. */
-function useBackground() {
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    const on = {
-      resize: () => { clearTimeout(timer); timer = setTimeout(setMode, 200); },
-      hashchange: setMode,
-      online: () => { set({ online: true }); sendOutbox(); },
-      offline: () => set({ online: false }),
-      keydown: shortcut,
-    };
-    const seen = () => { if (!document.hidden && getBase().S.session) sendOutbox({ andRefresh: true }); };
-    const every = setInterval(() => {
-      const { S } = getBase();
-      if (!document.hidden && S.session && S.orgId && !S.sheet.on) sendOutbox({ andRefresh: true });
-    }, 60000);
-    for (const [name, fn] of Object.entries(on)) addEventListener(name, fn as EventListener);
-    document.addEventListener('visibilitychange', seen);
-    return () => {
-      for (const [name, fn] of Object.entries(on)) removeEventListener(name, fn as EventListener);
-      document.removeEventListener('visibilitychange', seen);
-      clearInterval(every); clearTimeout(timer);
-    };
-  }, []);
+/** What has to be done first, whichever address was opened: sign in, type the 2-step code, or make a company. */
+function Gate({ children }: { children: ReactNode }) {
+  const { S, V } = useBase();
+  if (S.needCode) return <div id="A"><CodeScreen /></div>;
+  if (!S.user || S.resetToken) return <div id="A"><SignIn /></div>;
+  if (!S.orgId || S.setup) return <div id="A"><Setup /></div>;
+  if (!V) return <div id="A"><div className="auth"><p className="lab">…</p></div></div>;
+  return <OpenPage>{children}</OpenPage>;
 }
 
-const KEYS: Record<string, WebView> = { o: 'overview', u: 'margin', b: 'money', r: 'history', k: 'books', p: 'watch', l: 'legal' };
-/** On a computer: 1 to 9 open a mill, letters open a screen, Escape closes what is on top. */
-function shortcut(e: KeyboardEvent) {
-  const { S, V } = getBase();
-  // The photo viewer closes itself on Escape.
-  if (e.key === 'Escape') { if (!S.photo) closeSheet(); return; }
-  const el = e.target as HTMLElement;
-  if (S.mode !== 'web' || !V || S.sheet.on || S.setup || el.matches?.('input,select,textarea')) return;
-  if (e.key === 'Enter' && el.dataset?.wmill) { openMill(el.dataset.wmill); return; }
-  const k = e.key.toLowerCase();
-  if (/^[1-9]$/.test(k)) { const mill = V.snaps[+k - 1]; if (mill) openMill(mill.id); return; }
-  if (KEYS[k] && mayOpen(V, KEYS[k])) goWeb(KEYS[k]);
+/** The page at this address, in the design for this screen. A page this person may not open sends them to the first page. */
+function OpenPage({ children }: { children: ReactNode }) {
+  const { S, V, t } = useApp();
+  const path = usePathname(), query = useSearchParams().toString();
+  const address = `${path}?${query}`;
+  const name = pageAt(path); // undefined: there is no such page, and app/not-found.tsx says so
+  const allowed = !name || mayOpen(V, name);
+  const how = useDirection(address, name ? trail(name).length : 1);
+
+  useEffect(() => { if (!allowed) swapTo('home'); }, [allowed]);
+  useEffect(closeSheet, [address]);
+  const title = name ? t('pages')[name][0] : 'Giling';
+  useEffect(() => { document.title = name ? `${title} · Giling` : title; }, [name, title]);
+
+  const Design = S.mode === 'phone' ? PhoneApp : WebApp;
+  return (
+    <>
+      <Design name={name} address={address} how={how}>{allowed && children}</Design>
+      {S.photo && <PhotoViewer key={S.photo.id} {...S.photo} />}
+    </>
+  );
+}
+
+/** How a page comes in on the phone: a deeper one slides in from the right, back slides out, next to it fades. */
+function useDirection(address: string, depth: number) {
+  const [last, setLast] = useState({ address, depth, how: 'in-tab' });
+  if (last.address === address) return last.how;
+  const how = depth > last.depth ? 'in-push' : depth < last.depth ? 'in-pop' : 'in-tab';
+  setLast({ address, depth, how });
+  return how;
 }

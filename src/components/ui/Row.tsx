@@ -3,7 +3,8 @@
 // Small things that sit in a list row: "not sent yet", the delete cross, the state of a mill.
 import { useApp } from '@/lib/store';
 import { hideRecord, sendNow } from '@/lib/saves';
-import * as db from '@/lib/db';
+import { outbox } from '@/lib/outbox';
+import type { Table } from '@/lib/records';
 import type { MillStatus } from '@/lib/view';
 import Icon from './Icon';
 
@@ -14,7 +15,7 @@ export function Waiting({ r }: { r: { _pending?: boolean } }) {
 }
 
 /** The cross that deletes a record (it asks first). */
-export function HideButton({ table, id, className = 'gx', label }: { table: string; id: string; className?: 'gx' | 'hide'; label?: string }) {
+export function HideButton({ table, id, className = 'gx', label }: { table: Table; id: string; className?: 'gx' | 'hide'; label?: string }) {
   const { t } = useApp();
   return <button className={className} data-hide={`${table}:${id}`} onClick={() => hideRecord(table, id)} aria-label={label || t('hideRow')}><Icon name="x" /></button>;
 }
@@ -34,7 +35,7 @@ export function MillState({ st }: { st: MillStatus }) {
 /** The grey bar that says there is no signal, or that records still wait to be sent. */
 export function PendingBar() {
   const { S, t } = useApp();
-  const n = db.outbox().filter((x) => x.orgId === S.orgId).length;
+  const n = outbox().filter((x) => x.orgId === S.orgId).length;
   if (!n && S.online) return null;
   return (
     <div className="pbar">

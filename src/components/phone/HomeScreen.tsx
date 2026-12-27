@@ -3,10 +3,10 @@
 // The first screen on the phone: today at every mill, from top to bottom.
 import * as M from '@/lib/model';
 import { useApp } from '@/lib/store';
-import { goPhone, openMill } from '@/lib/actions';
 import { Heading } from '../ui/Layout';
 import Icon from '../ui/Icon';
 import LangSwitch from '../ui/Lang';
+import PageLink from '../ui/PageLink';
 import { MillState, PendingBar } from '../ui/Row';
 import { Roll, useGrown } from '../ui/motion';
 import AddMillButton from '../shared/AddMillButton';
@@ -78,11 +78,11 @@ function FirstAlert() {
   const words: Record<string, (a: M.Alert, fmt: typeof f) => [string, string]> = a.sig ? t('sig') : t('al');
   const more = V.alerts.length - 1;
   return (
-    <button className="alert" data-go="alerts" onClick={() => goPhone('alerts')}>
+    <PageLink to="alerts" className="alert">
       <span className="ab" />
       <p>{words[a.kind](a, f)[0]}<small>{more > 0 && (isId ? `dan ${more} hal lain` : `and ${more} more`)}</small></p>
       <Icon name="chev" className="ico " />
-    </button>
+    </PageLink>
   );
 }
 
@@ -90,7 +90,7 @@ function FirstAlert() {
 function MillRow({ s, i }: { s: M.MillSnapshot; i: number }) {
   const { V, t, f } = useApp();
   return (
-    <button className="row reveal" data-mill={s.id} style={{ animationDelay: `${0.1 + i * 0.07}s` }} onClick={() => openMill(s.id)}>
+    <PageLink to="mill" query={`?id=${s.id}`} className="row reveal" data-mill={s.id} style={{ animationDelay: `${0.1 + i * 0.07}s` }}>
       <Silo s={s} />
       <div className="main">
         <div className="t">{s.name}</div>
@@ -98,7 +98,7 @@ function MillRow({ s, i }: { s: M.MillSnapshot; i: number }) {
       </div>
       {V.money && <div className={`r ${s.margin == null ? '' : s.margin >= 0 ? 'pos' : 'neg'}`}>{f.sg(s.margin)}<small>{t('perkg')}</small></div>}
       <Icon name="chev" className="ico chev" />
-    </button>
+    </PageLink>
   );
 }
 
@@ -112,11 +112,10 @@ function BuyOrWait() {
   const at = (price: number) => `${Math.min(97, Math.max(3, ((price - 6000) / (9500 - 6000)) * 100))}%`;
   const { paddy } = S.calc;
   const hpp = V.mills[0]?.hpp_per_kg;
-  const open = () => goPhone('margin');
   return (
     <>
-      <Heading extra={<button data-go="margin" onClick={open}>{t('open')}</button>}>{t('decide')}</Heading>
-      <button className="decide" data-go="margin" onClick={open}>
+      <Heading extra={<PageLink to="margin">{t('open')}</PageLink>}>{t('decide')}</Heading>
+      <PageLink to="margin" className="decide">
         <div className="v"><b className={o.cls}>{o.v}</b><span className="lab">{o.s.name}</span></div>
         <p>{isId ? `Gabah ${f.rp(paddy)}, titik impas ${f.rp(o.b)}.` : `Paddy ${f.rp(paddy)}, break-even ${f.rp(o.b)}.`}</p>
         <div className="scale">
@@ -125,7 +124,7 @@ function BuyOrWait() {
           <span className="be" style={{ left: at(o.b) }}><span>{t('be')}</span></span>
           <span className="mk" style={{ left: grown ? at(paddy) : '3%' }} />
         </div>
-      </button>
+      </PageLink>
     </>
   );
 }

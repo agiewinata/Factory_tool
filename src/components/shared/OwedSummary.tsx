@@ -2,8 +2,8 @@
 
 // Money that is not paid yet: to farmers, and from buyers.
 import { useApp } from '@/lib/store';
-import { goPhone, goWeb } from '@/lib/actions';
 import { Heading } from '../ui/Layout';
+import PageLink from '../ui/PageLink';
 
 /** The two totals side by side. */
 export function OwedFigures() {
@@ -18,12 +18,9 @@ export function OwedFigures() {
   );
 }
 
-/** The same with a heading and a button to the payments screen. */
+/** The same with a heading and a link to the payments page. */
 export default function OwedSummary() {
-  const { S, V, t } = useApp();
+  const { V, t } = useApp();
   if (!V.owed) return null;
-  const view = S.mode === 'phone'
-    ? <button data-go="money" onClick={() => goPhone('money')}>{t('view')}</button>
-    : <button data-wv="money" onClick={() => goWeb('money')}>{t('view')}</button>;
-  return <><Heading extra={view}>{t('owedT')}</Heading><OwedFigures /></>;
+  return <><Heading extra={<PageLink to="payments">{t('view')}</PageLink>}>{t('owedT')}</Heading><OwedFigures /></>;
 }

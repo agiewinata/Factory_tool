@@ -1,17 +1,12 @@
 // What the app remembers while it is open. Screens read it with useApp(); lib/actions.ts and lib/saves.ts change it with set().
 import { useSyncExternalStore } from 'react';
-import type { Session } from '@supabase/supabase-js';
-import * as db from './db';
 import { T, type Words } from './i18n';
 import { formats, type Formats } from './format';
-import { gateDone, makeView, startCalc, type BookTab, type Calc, type View, type WatchTab } from './view';
+import { saved } from './storage';
+import { gateDone, makeView, startCalc, type Calc, type View } from './view';
 import type { HistoryKind } from './model';
-import type { Id, Lang, Membership, Org, OrgData, PermitKind } from './types';
+import type { Id, Lang, Me, Membership, Org, OrgData, PermitKind } from './types';
 
-export type PhoneView = 'home' | 'mill' | 'margin' | 'alerts' | 'more' | 'money' | 'history' | 'books' | 'watch' | 'legal';
-export type WebView = 'overview' | Exclude<PhoneView, 'home'>;
-/** How a phone screen comes in: as a tab, pushed from the right, or popped back. */
-export type How = 'in-tab' | 'in-push' | 'in-pop';
 export type AuthMode = 'in' | 'up' | 'forgot' | 'newpw';
 export type FlowKind = 'truck' | 'buy' | 'mill' | 'sell';
 export type Period = 'week' | 'month' | 'lastMonth' | '30' | '90';
@@ -21,7 +16,8 @@ export type SheetContent =
   | { kind: 'flow'; flow: FlowKind; gate?: Id; who?: Id | null; whoName?: string }
   | { kind: 'newmill' }
   | { kind: 'permit'; permit: PermitKind; renew: Id | null };
-export interface Mfa { on: { id: string } | null; enroll: { id: string; qr: string; secret: string } | null }
+/** 2-step login: is it on, and the link for the authenticator app while someone is turning it on. */
+export interface TwoStep { on: boolean; link?: string }
 
 export interface State {
   lang: Lang;
@@ -29,15 +25,16 @@ export interface State {
   mode: 'phone' | 'web';
 
   // signing in
-  session: Session | null;
+  user: Me['user'] | null; // who is signed in
   email: string;
   authMode: AuthMode;
   authNote: string; // the green line under the sign-in form
   lastEmail: string;
-  needCode: boolean; // signed in with a password, the 2-step code is still to come
-  recover: boolean; // came from the "forgot password" email
+  needCode: boolean; // the password was right, the 2-step code is still to come
+  resetToken: string; // from the "forgot password" email
+  notSetUp: boolean; // the server has no database yet
   setup: boolean; // making another company
-  mfa: Mfa | null; // null until read
+  twoStep: TwoStep | null; // null until read
 
   // the company
   orgs: Org[];
@@ -47,22 +44,14 @@ export interface State {
   data: OrgData | null; // the same plus what still waits on this phone
   online: boolean;
 
-  // where we are
-  pv: PhoneView;
-  how: How;
-  wv: WebView;
-  nav: number; // counts up on every move, so a screen starts fresh each time it is opened
-  back: 'home' | 'more';
-  mill: Id | null;
-
-  // choices made on the screens
+  // choices made on the pages (which page is open is in the address: lib/pages.ts)
+  mill: Id | null; // the mill that was opened last
   calc: Calc | null;
+  calcOpen: boolean; // the calculator page is open
   cmp: 'yield' | 'cost' | 'riceToday';
   week: number; // the day picked in the 7-day chart
   dismissed: Set<string>; // alerts and warning signs marked as done
   hist: { kind: HistoryKind; period: Period; mill: Id | 'all' };
-  book: BookTab;
-  watch: WatchTab;
   logWho: Id | '';
 
   // on top of the screen
@@ -71,20 +60,28 @@ export interface State {
   toast: { on: boolean; text: string };
 }
 
-// Read before the login library clears the address: the "forgot password" link opens the new-password form.
-const fromEmail = /type=recovery/.test(location.hash + location.search);
-
 let state: State = {
-  lang: db.store.get<Lang>('giling:lang', 'id'),
-  mode: 'phone',
-  session: null, email: '', authMode: fromEmail ? 'newpw' : 'in', authNote: '', lastEmail: '', needCode: false, recover: fromEmail,
-  setup: false, mfa: null,
-  orgs: [], mine: [], orgId: db.store.get<Id | null>('giling:org', null), raw: null, data: null, online: navigator.onLine,
-  pv: 'home', how: 'in-tab', wv: 'overview', nav: 0, back: 'home', mill: null,
-  calc: null, cmp: 'yield', week: 6, dismissed: new Set(db.store.get<string[]>('giling:dismissed', [])),
-  hist: { kind: 'buys', period: 'week', mill: 'all' }, book: 'exp', watch: 'ok', logWho: '',
+  lang: 'id', mode: 'phone',
+  user: null, email: '', authMode: 'in', authNote: '', lastEmail: '', needCode: false, resetToken: '', notSetUp: false, setup: false, twoStep: null,
+  orgs: [], mine: [], orgId: null, raw: null, data: null, online: true,
+  mill: null, calc: null, calcOpen: false, cmp: 'yield', week: 6, dismissed: new Set(),
+  hist: { kind: 'buys', period: 'week', mill: 'all' }, logWho: '',
   sheet: { on: false, n: 0, what: null }, photo: null, toast: { on: false, text: '' },
 };
+
+/** Takes over what this browser remembers, and what a link in an email says. Once, when the app opens (lib/boot.ts). */
+export function wake() {
+  const link = new URLSearchParams(location.search);
+  const resetToken = link.get('reset') || '';
+  const lang = saved.get<Lang>('giling:lang', 'id');
+  set({
+    lang, orgId: saved.get<Id | null>('giling:org', null), dismissed: new Set(saved.get<string[]>('giling:dismissed', [])), online: navigator.onLine,
+    resetToken, authMode: resetToken ? 'newpw' : 'in',
+    authNote: link.has('confirmed') ? T[lang][link.has('error') ? 'confirmOld' : 'confirmed'] : '',
+  });
+  // The link works once, so it does not stay in the address.
+  if (resetToken || link.has('confirmed')) history.replaceState(null, '', location.pathname);
+}
 
 // ------------------------------------------------------------ the worked-out view
 
@@ -101,26 +98,16 @@ function freshView(s: State): boolean {
   return true;
 }
 
-/** A person only opens the screens their role may see. */
-export function mayOpen(V: View, v: PhoneView | WebView): boolean {
-  if (v === 'margin' || v === 'money') return V.money;
-  if (v === 'books') return V.books.length > 0;
-  if (v === 'watch') return V.watch.length > 0;
-  if (v === 'legal') return V.legal;
-  if (v === 'mill') return V.mills.length > 0;
-  return true;
-}
-/** Keeps the choices right after a change: the open mill, the calculator and the screens still exist. */
+/** Keeps the choices right after a change: the open mill and the calculator's mill still exist. */
 function settle(s: State): State {
   const fresh = freshView(s);
   const V = view;
   if (!V) return s;
   const mill = V.snapOf(s.mill) ? s.mill : V.mills[0]?.id ?? null;
+  const calcMill = s.calc && V.snapOf(s.calc.m) ? s.calc.m : null;
   // The calculator starts from today's real numbers, except while someone is sliding it.
-  const onCalc = (s.mode === 'phone' ? s.pv : s.wv) === 'margin';
-  const calc = !s.calc || !V.snapOf(s.calc.m) || (fresh && !onCalc) ? startCalc(V, s.calc && V.snapOf(s.calc.m) ? s.calc.m : mill) : s.calc;
-  const pv = mayOpen(V, s.pv) ? s.pv : 'home', wv = mayOpen(V, s.wv) ? s.wv : 'overview';
-  return mill === s.mill && calc === s.calc && pv === s.pv && wv === s.wv ? s : { ...s, mill, calc, pv, wv };
+  const calc = calcMill && !(fresh && !s.calcOpen) ? s.calc : startCalc(V, calcMill ?? mill);
+  return mill === s.mill && calc === s.calc ? s : { ...s, mill, calc };
 }
 
 // ------------------------------------------------------------ reading and changing it

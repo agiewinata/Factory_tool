@@ -3,7 +3,8 @@
 // A scale photo, full screen. It shows when S.photo is set (see PhotoButton in Receipts.tsx).
 import { useCallback, useEffect, useState } from 'react';
 import { set, useApp } from '@/lib/store';
-import * as db from '@/lib/db';
+import { photoUrl } from '@/lib/records';
+import { isRetryable } from '@/lib/sync';
 import type { Id } from '@/lib/types';
 import Icon from '../ui/Icon';
 
@@ -26,13 +27,13 @@ export default function PhotoViewer({ path, id }: { path: string; id: Id }) {
     let open = true;
     const load = async () => {
       try {
-        const src = waiting || (path ? await db.photoUrl(path) : null);
+        const src = waiting || (path ? await photoUrl(path) : null);
         if (!src) throw new Error('none');
         const img = new Image();
         img.onload = () => { if (open) setPicture(src); };
         img.onerror = () => { if (open) setNote('photoErr'); };
         img.src = src;
-      } catch (e) { if (open) setNote(db.isNetErr(e) ? 'needSignal' : 'photoErr'); }
+      } catch (e) { if (open) setNote(isRetryable(e) ? 'needSignal' : 'photoErr'); }
     };
     load();
     return () => { open = false; };

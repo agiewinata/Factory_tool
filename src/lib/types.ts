@@ -1,5 +1,7 @@
-// The shape of every record, as it comes from the database (see supabase/migrations).
+// The shape of every record, as it comes from the database (the tables are in db/).
 // Numbers in weight columns can arrive as text from the database, so the sums always pass them through Number().
+
+import type { Table } from './records';
 
 export type Id = string;
 export type Lang = 'id' | 'en';
@@ -21,6 +23,9 @@ interface Base {
 
 export interface Org { id: Id; name: string; approve_over_rp?: number | null }
 export interface Membership extends Partial<Omit<Base, 'id'>> { id?: Id; org_id: Id; mill_id: Id | null; role: Role; email: string }
+
+/** Who is signed in, their companies, and what they may do there (GET /api/me). */
+export interface Me { user: { id: Id; email: string }; orgs: Org[]; mine: Membership[] }
 
 export interface Mill extends Base {
   org_id: Id; name: string; capacity_t_day: number; milling_cost_per_kg: number; byproduct_per_kg: number;
@@ -84,6 +89,6 @@ export interface OrgData {
 
 /** A new record waiting on the phone to be sent. */
 export interface OutboxItem {
-  user: string; orgId: Id; table: string; row: Record<string, any> & { id: Id }; local: Record<string, any>;
-  photo?: { path: string; data?: string }; photoSent?: boolean;
+  user: string; orgId: Id; table: Table; row: Record<string, any> & { id: Id }; local: Record<string, any>;
+  photo?: { path: string; data?: string };
 }

@@ -4,7 +4,7 @@
 import { useRef, useState } from 'react';
 import type { MillSnapshot } from '@/lib/model';
 import { useApp } from '@/lib/store';
-import { openMill } from '@/lib/actions';
+import PageLink from '../ui/PageLink';
 import { Bar, Roll, calm } from '../ui/motion';
 
 export default function MillCards() {
@@ -45,13 +45,13 @@ function Card({ s, i, front }: { s: MillSnapshot; i: number; front: boolean }) {
   const { V, t, f } = useApp();
   const st = V.status(s);
   return (
-    <button className={`mc st-${st}${front ? ' on' : ''}`} data-mill={s.id} data-ci={i} onClick={() => openMill(s.id)}>
+    <PageLink to="mill" query={`?id=${s.id}`} className={`mc st-${st}${front ? ' on' : ''}`} data-mill={s.id} data-ci={i}>
       <span className="ml">{s.name} · <span className={st === 'alert' ? 'neg' : ''}>{t(st)}</span></span>
       <Roll id={`mc-${i}`} className="mt" text={f.fmt(s.riceKg / 1000, 1) + ' t'} />
       <span className="ml">{t('of')} {f.fmt(s.cap, 0)} t{V.money && s.margin != null && <> · <span className={s.margin >= 0 ? 'pos' : 'neg'}>{f.sg(s.margin)}/kg</span></>}</span>
       <svg viewBox="0 0 200 56" preserveAspectRatio="none" aria-hidden="true"><path d={dayLine(s)} vectorEffect="non-scaling-stroke" /></svg>
       <span className="mf"><Bar w={Math.min(100, (s.riceKg / (s.cap * 1000)) * 100)} /></span>
-    </button>
+    </PageLink>
   );
 }
 

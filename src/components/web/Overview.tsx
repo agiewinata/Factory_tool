@@ -1,7 +1,6 @@
 'use client';
 
 // The first page on a computer: today at all mills together.
-import { goWeb } from '@/lib/actions';
 import { useApp } from '@/lib/store';
 import type { MillSnapshot, StockByItem } from '@/lib/model';
 import AlertList from '../shared/AlertList';
@@ -19,7 +18,9 @@ import TaxSummary from '../shared/TaxSummary';
 import Timeline from '../shared/Timeline';
 import Weather from '../shared/Weather';
 import WeekChart from '../shared/WeekChart';
-import { Heading, WebBar } from '../ui/Layout';
+import { Heading } from '../ui/Layout';
+import { WebBar } from '../ui/Page';
+import PageLink from '../ui/PageLink';
 import { Roll } from '../ui/motion';
 import { PendingBar } from '../ui/Row';
 import MillTable from './MillTable';
@@ -31,14 +32,14 @@ export default function Overview() {
   const running = V.snaps.filter((s) => V.status(s) !== 'pause').length;
   return (
     <>
-      <WebBar>{t('overview')}</WebBar>
+      <WebBar name="home" />
       <PendingBar />
       <div><PriceTicker /></div>
       <div className="wh">
         <div><h1>{t('hello')('')}</h1><p>{f.dateLong(V.day)}. {t('millsN')(running, V.snaps.length)}</p></div>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <ReportButton />
-          {calc && <button className="pill k" data-wv="margin" onClick={() => goWeb('margin')}>{t('decide')} <span style={{ opacity: 0.7 }}>{calc.v}</span></button>}
+          {calc && <PageLink to="margin" className="pill k">{t('decide')} <span style={{ opacity: 0.7 }}>{calc.v}</span></PageLink>}
         </div>
       </div>
       <TopNumbers calc={calc} />
@@ -99,7 +100,7 @@ function SideColumn() {
   const { V, t } = useApp();
   return (
     <div>
-      <Heading top={0} extra={<button data-wv="alerts" onClick={() => goWeb('alerts')}>{t('every')}</button>}>{t('aTitle')}</Heading>
+      <Heading top={0} extra={<PageLink to="alerts">{t('every')}</PageLink>}>{t('pages').alerts[0]}</Heading>
       <div className="alist"><AlertList /></div>
       <Heading>{t('today')}</Heading>
       <Timeline />

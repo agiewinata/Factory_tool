@@ -3,8 +3,9 @@
 // The first start: make a company with its first mill, or try it with sample data.
 import { useState, type FormEvent } from 'react';
 import { set, useBase } from '@/lib/store';
-import { errMsg, signOut, toast } from '@/lib/actions';
-import { startCompany, startDemo } from '@/lib/saves';
+import { errMsg, toast } from '@/lib/actions';
+import { startCompany, startDemo } from '@/lib/login';
+import { signOut } from '@/lib/session';
 import Icon from '../ui/Icon';
 import type { Values } from '../ui/Form';
 

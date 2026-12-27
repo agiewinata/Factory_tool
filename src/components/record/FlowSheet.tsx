@@ -4,8 +4,9 @@
 // It holds what was typed so far; the rules are in lib/flow.ts and each step has its own file here.
 import { useEffect, useRef, useState } from 'react';
 import { getApp, set, useApp, type SheetContent } from '@/lib/store';
-import { closeSheet, openSheet, sendOutbox, showPending } from '@/lib/actions';
+import { closeSheet, openSheet } from '@/lib/actions';
 import { checkStep, newFlow, num, numberAsked, saveFlow, stepNames, type Flow, type SavedRecord } from '@/lib/flow';
+import { sendOutbox, showPending } from '@/lib/refresh';
 import type { Id } from '@/lib/types';
 import CheckStep from './CheckStep';
 import NumberStep from './NumberStep';

@@ -1,6 +1,11 @@
-import Start from '@/components/Start';
+'use client';
 
-/** The whole app is one page: which screen shows is decided in components/Giling.tsx. */
-export default function Page() {
-  return <Start />;
+// The first page: today at every mill. The phone and the computer each have their own design for it.
+import HomeScreen from '@/components/phone/HomeScreen';
+import Overview from '@/components/web/Overview';
+import { useApp } from '@/lib/store';
+
+export default function HomePage() {
+  const { S } = useApp();
+  return S.mode === 'phone' ? <HomeScreen /> : <Overview />;
 }

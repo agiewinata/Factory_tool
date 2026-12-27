@@ -1,0 +1,74 @@
+// New records wait here, on the phone, until they are sent. So the gate clerk can keep working with no signal.
+import * as records from './records';
+import { saved } from './storage';
+import { isRetryable, uuid } from './sync';
+import type { Id, OrgData, OutboxItem } from './types';
+
+type Row = Record<string, any>;
+export interface Sent { sent: number; failed: { item: OutboxItem; error: any }[]; offline: boolean }
+
+const KEY = 'giling:outbox';
+// Records belong to the person who typed them; on a shared phone each person only sends their own.
+let me = '';
+export const setUser = (email: string): void => { me = email; };
+const everyones = () => saved.get<OutboxItem[]>(KEY, []);
+const keep = (items: OutboxItem[]) => saved.set(KEY, items);
+export const outbox = (): OutboxItem[] => everyones().filter((x) => x.user === me);
+
+/**
+ * Saves a new record on the phone, with an id made here; flush() sends it. Sending the same id twice saves it once.
+ * `local` holds extra fields only for showing it before the server has it.
+ */
+export function queue(orgId: Id, table: records.Table, row: Row, local: Row = {}, extra: Partial<OutboxItem> = {}): Id {
+  const item: OutboxItem = { user: me, orgId, table, row: { id: uuid(), ...row }, local: { created_at: new Date().toISOString(), ...local }, ...extra };
+  keep([...everyones(), item]);
+  return item.row.id;
+}
+
+/** A data: link (as kept here) back into a file. */
+export function photoFile(url: string): Blob {
+  const bytes = Uint8Array.from(atob(url.split(',')[1] || ''), (c) => c.charCodeAt(0));
+  return new Blob([bytes], { type: 'image/jpeg' });
+}
+
+/** Sends one record. A scale photo goes first: the purchase is only accepted once its photo is there. */
+async function sendOne(item: OutboxItem) {
+  if (item.photo?.data) {
+    await records.sendPhoto(item.photo.path, photoFile(item.photo.data));
+    keep(everyones().map((x) => (x.row.id === item.row.id ? { ...x, photo: { path: item.photo!.path } } : x)));
+  }
+  await records.add(item.table, item.row);
+}
+
+async function sendAll(): Promise<Sent> {
+  const result: Sent = { sent: 0, failed: [], offline: false };
+  for (let item = outbox()[0]; item; item = outbox()[0]) {
+    const error = await sendOne(item).then(() => null, (e) => e);
+    if (error && isRetryable(error)) return { ...result, offline: true };
+    // Sent, or refused for good (not allowed, a bad number): either way it leaves the phone.
+    keep(everyones().filter((x) => x.row.id !== item.row.id));
+    if (error) result.failed.push({ item, error });
+    else result.sent++;
+  }
+  return result;
+}
+let sending: Promise<Sent> | null = null;
+/** Sends what is waiting, oldest first. */
+export const flush = (): Promise<Sent> => (sending ??= sendAll().finally(() => { sending = null; }));
+
+/** Which list on screen a waiting record belongs to. */
+const LISTS: Partial<Record<records.Table, keyof OrgData>> = {
+  gate_visits: 'gate', paddy_purchases: 'buys', milling_runs: 'runs', sales: 'sales', farmers: 'farmers', buyers: 'buyers', stock_adjustments: 'adj',
+  expenses: 'expenses', advances: 'advances', orders: 'orders', cash_counts: 'cash', permits: 'permits',
+};
+/** The server's records plus the ones that still wait here, marked _pending. */
+export function withPending<T extends OrgData | null>(data: T, orgId: Id): T {
+  if (!data) return data;
+  const all: Row = { ...data };
+  for (const { table, row, local, photo, ...item } of outbox()) {
+    const list = LISTS[table];
+    if (item.orgId !== orgId || !list || all[list]?.some((r: Row) => r.id === row.id)) continue;
+    all[list] = [...(all[list] || []), { ...row, ...local, _pending: true, ...(photo?.data ? { _photo: photo.data } : {}) }];
+  }
+  return all as T;
+}

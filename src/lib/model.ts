@@ -1,5 +1,6 @@
 // All the sums live here, in one place, with no screen code, so they can be tested.
 // Input is the raw records; output is what the screens show.
+import type { PageName } from './pages';
 import type {
   Advance, CashCount, Entity, Expense, ExpenseKind, GateVisit, Id, Item, Machine, Membership, Mill, MillingRun,
   MonthTurnover, Order, OrgData, Permit, PermitKind, Person, Purchase, Regime, Role, Sale, TaxSettings,
@@ -43,7 +44,7 @@ export interface TimelineEvent {
   plate?: string; who?: string; kg?: number; yield?: number; item?: Item;
 }
 export interface Alert {
-  id: string; mill: Id | null; millName?: string; level: 'bad' | 'warn'; kind: string; go?: 'legal' | 'ok' | 'cash' | 'sig' | 'log';
+  id: string; mill: Id | null; millName?: string; level: 'bad' | 'warn'; kind: string; /** The page to look at. */ go?: PageName;
   [detail: string]: any;
 }
 export interface Signal {
@@ -491,9 +492,9 @@ export function alerts(data: OrgData, snaps: MillSnapshot[], tax: TaxMonth | nul
   for (const p of permitRows(data, snaps.map((s) => s.id), now)) {
     if (p.state !== 'gone' && p.state !== 'soon') continue;
     if (p.state === 'soon' && p.daysLeft! > 30) continue;
-    out.push({ id: `permit:${p.id}`, mill: p.mill_id, millName: snaps.find((s) => s.id === p.mill_id)?.name, level: p.daysLeft! <= 7 ? 'bad' : 'warn', kind: 'permit', name: p.name, days: p.daysLeft, go: 'legal' });
+    out.push({ id: `permit:${p.id}`, mill: p.mill_id, millName: snaps.find((s) => s.id === p.mill_id)?.name, level: p.daysLeft! <= 7 ? 'bad' : 'warn', kind: 'permit', name: p.name, days: p.daysLeft, go: 'permits' });
   }
-  if (tax?.yearly && tax.yearly.daysLeft >= 0 && tax.yearly.daysLeft <= 14) out.push({ id: `yearly:${tax.yearly.due}`, mill: null, level: tax.yearly.daysLeft <= 3 ? 'bad' : 'warn', kind: 'yearly', days: tax.yearly.daysLeft, due: tax.yearly.due, go: 'legal' });
+  if (tax?.yearly && tax.yearly.daysLeft >= 0 && tax.yearly.daysLeft <= 14) out.push({ id: `yearly:${tax.yearly.due}`, mill: null, level: tax.yearly.daysLeft <= 3 ? 'bad' : 'warn', kind: 'yearly', days: tax.yearly.daysLeft, due: tax.yearly.due, go: 'tax' });
   if (tax && tax.total > 0 && tax.daysLeft <= 5) out.push({ id: `tax:${tax.payBy}`, mill: null, level: tax.daysLeft <= 1 ? 'bad' : 'warn', kind: 'tax', days: tax.daysLeft, total: tax.total });
   const rank = { bad: 0, warn: 1 };
   return out.sort((a, b) => rank[a.level] - rank[b.level]);
