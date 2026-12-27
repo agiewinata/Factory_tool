@@ -82,7 +82,7 @@ src/server/limits.ts, mail.ts, photos.ts, photo-store.ts, errors.ts
 db/01 to 13                     the database, in order (section 5)
 scripts/db-setup.mjs            npm run db:setup. db-connect.mjs: reads .env, for scripts and tests
 scripts/finish-build.mjs        after next build: safety rules in every page, and public/sw.js from sw.template.js
-scripts/demo.mjs, preview-data.mjs   npm run demo; making preview/preview-data.json again. ts-hooks.js: src/ in plain Node
+scripts/demo.mjs, preview-data.mjs   npm run demo; making preview/preview-data.json again. ts-hooks.js: src/ in plain Node, for this and for a unit test
 public/                         privasi.html (id + en), panduan.html (staff guide, id), pages.css, icons
 next.config.ts                  safety headers, demo folder, Wi-Fi addresses that may open the dev server
 ```

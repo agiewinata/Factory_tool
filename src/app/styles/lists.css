@@ -53,6 +53,7 @@
 .note>div{flex:1;display:grid;gap:4px}
 .note .btns{margin-top:8px}
 .hint+.note{margin-top:12px}
+.fld>.note{margin-top:12px}
 .note.warn{background:var(--warn-bg)}.note.warn>.ico{color:var(--warn)}
 .note.bad{background:var(--bad-bg)}.note.bad>.ico{color:var(--bad)}
 .note.good{background:var(--good-bg);color:inherit;font-weight:400}.note.good>.ico{color:var(--good)}

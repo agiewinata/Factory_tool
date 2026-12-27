@@ -52,6 +52,7 @@ export default function FlowSheet({ start }: { start: Start }) {
 
   const s = V.snapOf(flow.mill), gone = !s && !saved;
   useEffect(() => { if (gone) closeSheet(); }, [gone]);
+  useEnter(step === last && !saved && !gone && !busy, () => save());
   if (saved) return <Saved {...saved} />;
   if (!s) return null;
 
@@ -86,7 +87,6 @@ export default function FlowSheet({ start }: { start: Start }) {
   const props = { flow, s, change };
   const odd = atEnd ? oddities(app, flow, s) : [];
   const ready = asked ? num(flow[asked]) > 0 : step > 1 || (!whoOpen(flow) && (kind === 'mill' || !!flow.whoName.trim()));
-  useEnter(atEnd && !busy, save);
   return (
     <>
       <FlowHead flow={flow} onBack={step > 1 || flow.hop ? back : fix ? () => openRecord(fix.table, fix.id) : () => openSheet({ kind: 'menu' })} />
