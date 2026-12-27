@@ -66,6 +66,6 @@ export default async function login() {
     await signOut(p);
     const left = () => p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('giling:data:') || k === 'giling:me'));
     assert.deepEqual(await left(), [], 'sign-out leaves company data on the phone');
-    assert.equal(await p.evaluate(async () => (await fetch('/api/me')).status), 401, 'the login is over on the server too');
+    await p.waitForFunction(async () => (await fetch('/api/me')).status === 401); // the login is over on the server too
   });
 }

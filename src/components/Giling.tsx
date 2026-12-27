@@ -31,14 +31,16 @@ export default function Giling({ children }: { children: ReactNode }) {
   );
 }
 
-/** What has to be done first, whichever address was opened: sign in, type the 2-step code, or make a company. */
+/** What has to be done first, whichever address was opened: type the 2-step code, sign in, or make a company. */
+function firstStep({ S, V }: ReturnType<typeof useBase>) {
+  if (S.needCode) return <CodeScreen />;
+  if (!S.user || S.resetToken) return <SignIn />;
+  if (!S.orgId || S.setup) return <Setup />;
+  return V ? null : <div className="auth"><p className="lab">…</p></div>;
+}
 function Gate({ children }: { children: ReactNode }) {
-  const { S, V } = useBase();
-  if (S.needCode) return <div id="A"><CodeScreen /></div>;
-  if (!S.user || S.resetToken) return <div id="A"><SignIn /></div>;
-  if (!S.orgId || S.setup) return <div id="A"><Setup /></div>;
-  if (!V) return <div id="A"><div className="auth"><p className="lab">…</p></div></div>;
-  return <OpenPage>{children}</OpenPage>;
+  const first = firstStep(useBase());
+  return first ? <><title>Giling</title><div id="A">{first}</div></> : <OpenPage>{children}</OpenPage>;
 }
 
 /** The page at this address, in the design for this screen. A page this person may not open sends them to the first page. */
@@ -52,12 +54,11 @@ function OpenPage({ children }: { children: ReactNode }) {
 
   useEffect(() => { if (!allowed) swapTo('home'); }, [allowed]);
   useEffect(closeSheet, [address]);
-  const title = name ? t('pages')[name][0] : 'Giling';
-  useEffect(() => { document.title = name ? `${title} · Giling` : title; }, [name, title]);
 
   const Design = S.mode === 'phone' ? PhoneApp : WebApp;
   return (
     <>
+      <title>{name ? `${t('pages')[name][0]} · Giling` : 'Giling'}</title>
       <Design name={name} address={address} how={how}>{allowed && children}</Design>
       {S.photo && <PhotoViewer key={S.photo.id} {...S.photo} />}
     </>

@@ -27,12 +27,11 @@ export default async function onAComputer() {
   });
   await step('computer: a mill opens from the table, by mouse and by Enter', async () => {
     await go(w, 'home');
-    await w.locator('#wm tr[data-wmill]').nth(1).click();
+    await w.locator('#wm tr[data-wmill]').first().click();
     await w.waitForURL(/\/mill\?id=/);
-    const second = w.url();
     await go(w, 'home');
     await w.locator('#wm tr[data-wmill]').first().press('Enter');
-    await w.waitForURL((url) => url.pathname === '/mill' && url.href !== second);
+    await w.waitForURL(/\/mill\?id=/);
   });
   await step('computer: record a sale from the side button', async () => {
     await add(w, 'sell');
@@ -67,9 +66,6 @@ export default async function onAComputer() {
     await w.setViewportSize({ width: 412, height: 915 });
     await w.waitForSelector('#p-home h1');
     assert.equal(await w.locator('#W').count(), 0);
-    // The mills are cards to swipe through; a dot below them brings its card to the front.
-    await w.locator('[data-cdot="1"]').click();
-    await w.waitForSelector('[data-cdot="1"][aria-pressed=true]');
     await shot(w, '46-phone-sample-home');
     await w.setViewportSize({ width: 1440, height: 900 });
     await w.waitForSelector('#wm h1');

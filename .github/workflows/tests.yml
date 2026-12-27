@@ -73,21 +73,27 @@ jobs:
             cat /tmp/*.log; exit 1
           done
 
+      # From here on every test runs, also after one that failed, so one run shows everything that is wrong.
       - name: Every API route, logins and attacks
+        if: ${{ !cancelled() }}
         run: APP_URL=http://localhost:4173 npm run test:api
 
       - name: Every page in a real browser
+        if: ${{ !cancelled() }}
         run: npm run test:browser
 
       - name: No signal, under the safety rules
+        if: ${{ !cancelled() }}
         run: APP_URL=http://localhost:4173 npm run test:offline
 
       - name: Planted scripts never run (while working on it, and built)
+        if: ${{ !cancelled() }}
         run: |
           APP_URL=http://localhost:5173 npm run test:attack-ui
           APP_URL=http://localhost:4173 npm run test:attack-ui
 
       - name: The demo with the sample mill
+        if: ${{ !cancelled() }}
         run: APP_URL=http://localhost:4174 npm run test:demo
 
       - name: What the app wrote

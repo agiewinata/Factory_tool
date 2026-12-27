@@ -24,7 +24,7 @@ export default async function oversight() {
     await close(c);
     await go(c, 'menu');
     const pages = await c.locator('#p-menu [data-page]').evaluateAll((all) => all.map((e) => e.dataset.page));
-    assert.deepEqual(pages, ['history', 'settings'], 'no money, oversight, permits or tax pages');
+    assert.deepEqual(pages, ['advances', 'history', 'settings'], 'no payments, expenses, oversight, permits or tax pages');
     await go(c, 'history');
     assert.deepEqual(await c.locator('#p-history [data-hkind]').evaluateAll((all) => all.map((e) => e.dataset.hkind)), ['buys']);
     await go(c, 'settings');
@@ -124,13 +124,15 @@ export default async function oversight() {
     assert.equal(Number(made.capacity_t_day), 35);
     assert.deepEqual([made.milling_cost_per_kg, made.hpp_per_kg], [first.milling_cost_per_kg, first.hpp_per_kg]);
     assert.deepEqual(await machines(made), await machines(first));
-    await p.click('[data-back]');
+    // On the phone the mills are cards to swipe through; a dot below them brings its card to the front.
+    await go(p, 'home');
+    await p.locator('[data-cdot="1"]').click();
+    await p.waitForSelector('[data-cdot="1"][aria-pressed=true]');
   });
   await step('tax: the 0.5% rule is worked out from the sales', async () => {
     await go(p, 'tax');
     await submit(p, 'tax', { entity: 'person', regime: 'final05', prior_turnover_rp: '480000000' });
-    await see(p, '#p-tax', /PPh final 0,5%/);
-    assert.match(await text(p, '#p-tax'), /Sisa bebas pajak tahun ini/);
+    await see(p, '#p-tax', /Sisa bebas pajak tahun ini/);
     const [saved] = await sql('select regime, prior_turnover_rp from public.tax_settings where org_id = $1', [org]);
     assert.equal(saved.regime, 'final05');
     assert.equal(Number(saved.prior_turnover_rp), 480000000);

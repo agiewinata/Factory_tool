@@ -21,5 +21,5 @@ export default function Start({ children }: { children: ReactNode }) {
     boot().then(() => setReady(true), (e) => setFailed(`Giling could not start: ${e.message}`));
   }, []);
   if (failed) return <p>{failed}</p>;
-  return ready ? <Giling>{children}</Giling> : null;
+  return ready ? <Giling>{children}</Giling> : <title>Giling</title>;
 }

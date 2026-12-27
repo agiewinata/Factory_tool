@@ -27,6 +27,14 @@ export default async function pages() {
       assert.deepEqual(wrong, []);
     });
   }
+  await step('the measuring itself notices two tiles next to each other', async () => {
+    await w.setViewportSize({ width: 1440, height: 900 });
+    await w.goto(APP);
+    await w.waitForSelector('#wm .kpis');
+    await w.addStyleTag({ content: '.kpis{grid-template-columns:1fr 1fr!important}' });
+    assert.match((await layoutProblems(w)).join(), /kpis/);
+    await w.setViewportSize({ width: 390, height: 844 });
+  });
   await step('every page has a name of its own', () => assert.equal(titles.size, Object.keys(PAGES).length, [...titles].join(', ')));
   await step('back and forward go through the pages, and a refresh stays on the page', async () => {
     await go(w, 'home');
@@ -45,6 +53,7 @@ export default async function pages() {
   });
   await step('the back arrow of a page that was opened directly goes to the page above it', async () => {
     const p = await w.context().newPage();
+    await p.setViewportSize({ width: 390, height: 844 });
     await p.goto(`${APP}/settings/team`);
     await p.locator('#p-team [data-back]').click();
     await p.waitForURL(`${APP}/settings`);
