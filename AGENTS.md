@@ -270,7 +270,7 @@ Everything must pass before you push. **Never point the tests at the real databa
 **Waiting on the owner:** the Neon project (Singapore), an email sender, a host with https, their word on the pull request, whether the example company name on the start page should change, and whether `privasi.html` says the right things about their mill.
 
 **Not tried yet:**
-- Neon itself, its pooled address (PgBouncer), and real object storage. Tests ran on a normal Postgres 16 and a stand-in for S3.
+- Neon itself and real object storage. Tests ran on a normal Postgres 16 and a stand-in for S3. Neon's pooled address works with PgBouncer in transaction mode: all API tests also passed through PgBouncer 1.22 in that mode, with 3 connections (Dec 28, 2026).
 - Any host, Vercel included. After the first time online, check that the page source has the Content-Security-Policy tag and that `/sw.js` opens: both are made after `next build`, and a host that copies the build earlier would miss them. If every save says "needs signal", look for 403 `other_site`: the host does not pass on the right address, and `APP_URL` has to say it.
 - Real emails, real WhatsApp, the real weather service, a real Bluetooth printer (other printers: `SERVICES` in printer.ts), and a phone with an older version updating itself.
 
