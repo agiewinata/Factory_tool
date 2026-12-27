@@ -90,7 +90,7 @@ export const id = {
   expKinds: { diesel: 'Solar', electricity: 'Listrik', wages: 'Upah', repair: 'Perbaikan', transport: 'Angkut', other: 'Lainnya' } satisfies Record<ExpenseKind, string>,
   advTotal: 'Sisa kasbon semua petani', advN: (k: number) => `${k} petani`, advLast: (d: string) => `terakhir pinjam ${d}`, advNone: 'Tidak ada petani yang masih punya kasbon.', advHist: 'Dipinjam dan dibayar',
   advHow: 'Kasbon dipotong dari pembelian gabah berikutnya. Jumlah potongannya bisa diubah saat menimbang.', advKept: (x: string) => `Ditambah ${x} yang dipotong dari pembelian gabah 90 hari terakhir.`,
-  advRepaid: 'bayar kasbon', advGiven: 'kasbon', advRepaidL: 'Dibayar kembali', advGivenL: 'Dipinjam', advLeftL: 'Sisa kasbon', advTake: 'Potong kasbon', toPay: 'Dibayar ke petani', kasbonOf: (x: string) => `kasbon ${x}`,
+  advRepaid: 'bayar kasbon', advGiven: 'kasbon', advRepaidL: 'Dibayar kembali', advGivenL: 'Dipinjam', advLeftL: 'Sisa kasbon', advTake: 'Potong kasbon', toPay: 'Untuk petani', kasbonOf: (x: string) => `kasbon ${x}`,
   toDeliver: 'Belum dikirim', ordersN: (k: number, late: number) => `${k} pesanan${late ? `, ${late} terlambat` : ''}`, ordNone: 'Tidak ada pesanan yang harus dikirim.', ordDone: 'Sudah selesai', ordIsDone: 'selesai', noDue: 'tanpa tanggal',
   dueL: (d: string, k: number) => (k < 0 ? `terlambat ${-k} hari` : k === 0 ? 'hari ini' : k === 1 ? 'besok' : `${d}, ${k} hari lagi`),
   stillOpen: 'Belum dibayar', allPaid: 'Semua sudah lunas.', oldest: (k: number) => (k === 0 ? 'hari ini' : `paling lama ${k} hari`),

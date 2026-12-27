@@ -8,10 +8,11 @@ Under 1000 pixels wide it shows the phone design. Wider than that it shows the c
 
 - **Daily records:** trucks at the gate, paddy bought (weight, moisture, deduction, price), milling results, and sales of rice, broken rice, bran and husk.
 - **Stock and profit:** stock is added up from the records. You also see profit per kg, break-even, charts, the best farmers, machine service and drying weather.
-- **Money:** who still has to be paid, expenses, farmer advances (kasbon) that come off the next purchase by themselves, and orders from buyers.
+- **Money:** who still has to be paid, paying in cash or by transfer, all at once or in parts, expenses, farmer advances (kasbon) that come off the next purchase by themselves, and orders from buyers.
 - **Receipts and reports:** a receipt or the day's report by WhatsApp, a receipt on a small Bluetooth printer, and Excel files.
 - **Keeping it honest:** photos of the scale, the owner's yes above a limit, a daily cash count, warning signs, and a list of who changed what.
 - **Permits and tax:** a warning before a permit ends, and help with the 0.5% income tax.
+- **Mistakes:** every record opens with a tap and can be put right or deleted. A number that looks odd is asked about before it is saved.
 - **Teams:** more than one mill, and six roles: owner, manager, gate clerk, operator, accountant, view only.
 - **No signal:** new records wait on the phone and are sent later. Every page opens with no signal once the app has been opened before.
 
@@ -19,33 +20,35 @@ Not built yet: sensors, live dryer readings, prices from other regions, and char
 
 ## The pages
 
-Each page is its own file: `src/app/expenses/page.tsx` is the page `/expenses`. On a computer, press the letter to open it.
+Each page is its own file: `src/app/expenses/page.tsx` is the page `/expenses`.
 
-| Page | Address | Letter | What it is for |
-|---|---|---|---|
-| Ringkasan (overview) | `/` | O | Today at every mill |
-| Pabrik (mill) | `/mill?id=...` | 1 to 9 | One mill: today, quality, machines, stock |
-| Untung (profit) | `/margin` | U | Buy paddy now, or wait? |
-| Peringatan (alerts) | `/alerts` | A | What needs a look, most urgent first |
-| Riwayat (history) | `/history` | R | Every record of up to 90 days, with an Excel download |
-| Lainnya (more) | `/menu` | | The phone's way to all other pages |
-| Bayar & tagih (payments) | `/payments` | B | Receipts that are not paid yet |
-| Pengeluaran (expenses) | `/expenses` | E | Diesel, electricity, wages, repairs, transport |
-| Kasbon (advances) | `/advances` | K | Money lent to farmers |
-| Pesanan (orders) | `/orders` | S | What buyers ordered, and what is left to deliver |
-| Persetujuan (approvals) | `/approvals` | P | What waits for the owner's yes, the limit, and the photo rule |
-| Kas (cash) | `/cash` | C | Count the cash and compare it with the records |
-| Tanda bahaya (warning signs) | `/warnings` | W | Records that look odd |
-| Riwayat ubah (changes) | `/changes` | G | Who deleted, paid or changed what |
-| Izin usaha (permits) | `/permits` | L | Permits and when they end |
-| Pajak (tax) | `/tax` | X | This month's tax and how it is worked out |
-| Pengaturan (settings) | `/settings` | | Company, language, help, signing out |
-| Pengaturan pabrik (mills) | `/settings/mills` | | Size, costs, prices and place of each mill |
-| Stok awal (stock) | `/settings/stock` | | Opening stock and recounts |
-| Tim (team) | `/settings/team` | | Who may use the app, and their role |
-| Cadangan data (backup) | `/settings/backup` | | Every record in one Excel file |
-| Data pribadi (people) | `/settings/people` | | Erase a phone number or village |
-| Login 2 langkah (2-step login) | `/settings/two-step` | | A code from your phone, besides the password |
+| Page | Address | What it is for |
+|---|---|---|
+| Beranda (home) | `/` | Today: the profit so far, what needs a look, trucks, unpaid money, today's records |
+| Untung (profit) | `/profit` | The profit of a day, a week or a month, how it is worked out, and a calendar |
+| Peringatan (alerts) | `/alerts` | What needs a look, most urgent first, each with the button for what to do |
+| Lainnya (more) | `/menu` | The phone's way to all other pages |
+| Pabrik (mill) | `/mill?id=...` | One mill: today, money per kg, stock, machines, quality |
+| Catatan (records) | `/history` | Find any purchase, milling result or sale of up to 90 days, with an Excel download |
+| Stok gudang (stock) | `/stock` | What is in the warehouse, and counting it again |
+| Siapa mengubah (changes) | `/changes` | Who deleted, paid or changed what |
+| Bayar & tagih (payments) | `/payments` | Who still has to be paid, and who still has to pay |
+| Pengeluaran (expenses) | `/expenses` | Diesel, electricity, wages, repairs, transport |
+| Uang kas (cash) | `/cash` | Count the cash and compare it with the records |
+| Kasbon petani (advances) | `/advances` | Money lent to farmers |
+| Hitung harga beli (highest price) | `/margin` | The most you can pay for paddy without a loss |
+| Persetujuan (approvals) | `/approvals` | What waits for the owner's yes |
+| Petani, Pembeli (farmers, buyers) | `/farmers`, `/buyers` | Everyone, and with a tap one person: money, advances, records, phone number |
+| Pesanan (orders) | `/orders` | What buyers ordered, and what is left to deliver |
+| Izin usaha (permits) | `/permits` | Permits and when they end |
+| Pajak (tax) | `/tax` | This month's tax and how it is worked out |
+| Pengaturan (settings) | `/settings` | Company, language, size of the letters, help, signing out |
+| Pabrik (mills) | `/settings/mills` | Size, costs, prices and place of each mill |
+| Aturan pemilik (rules) | `/settings/rules` | The limit for the owner's yes, and the scale photo |
+| Tim (team) | `/settings/team` | Who may use the app, and their role |
+| Cadangan data (backup) | `/settings/backup` | Every record in one Excel file |
+| Data pribadi (people) | `/settings/people` | Erase a phone number or village |
+| Login 2 langkah (2-step login) | `/settings/two-step` | A code from your phone, besides the password |
 
 The staff guide is at `/panduan.html` and the privacy notice at `/privasi.html`.
 
@@ -59,12 +62,13 @@ The pages ask our own API. The API asks the database as the person who is signed
 | `GET /api/me` | Who is signed in, their companies and their roles |
 | `GET /api/sync?org=` | Everything a company needs on screen. After the first time, only what changed |
 | `GET /api/backup?org=` | Every record, deleted ones too. Only for the owner |
-| `POST`, `PATCH /api/company` | Start a company, or set the limit for the owner's yes |
+| `POST`, `PATCH /api/company` | Start a company, change its name, or set the limit for the owner's yes |
 | `POST`, `PATCH` on `/api/gate`, `purchases`, `milling`, `sales`, `stock` | Add a daily record, mark it paid or done, or delete it |
 | `POST`, `PATCH` on `/api/expenses`, `advances`, `orders`, `cash`, `permits` | The same for money and papers |
+| `POST`, `PATCH /api/payments` | A part of a purchase or sale that was paid |
 | `POST`, `PATCH` on `/api/farmers`, `buyers`, `mills`, `machines` | Add one, or change some of its details |
 | `PATCH /api/tax?org=` | Tax details |
-| `POST`, `DELETE /api/team` | Add someone to the team, or take them off |
+| `POST`, `PATCH`, `DELETE /api/team` | Add someone to the team, change their name, or take them off |
 | `PUT`, `GET /api/photos/<mill>/<purchase>.jpg` | Send or show a photo of the scale |
 
 `POST` adds one. `PATCH ...?id=` changes one. Deleting a record only hides it.
@@ -72,7 +76,7 @@ The pages ask our own API. The API asks the database as the person who is signed
 ## The folders
 
 ```
-src/app/          the pages, one folder for each, and api/ with the routes. giling.css is the look
+src/app/          the pages, one folder for each, and api/ with the routes. styles/ is the look
 src/components/   the parts the pages are made of: phone/, web/, shared/, record/ (adding a record), auth/, ui/
 src/lib/          everything in the browser that is not a screen. model/ has all the sums, words/ every word,
                   pages.ts the list of pages
@@ -89,7 +93,7 @@ It is made with [Next.js](https://nextjs.org), React and TypeScript. To change a
 
 ## Just looking
 
-You need [Node.js](https://nodejs.org) 22.18 or newer. This version is on the branch `nextjs-screens`, so if you are not on it yet, first type `git switch nextjs-screens`. Then, in this folder:
+You need [Node.js](https://nodejs.org) 22.18 or newer. This version is on the branch `sharper-screens`, so if you are not on it yet, first type `git fetch` and then `git switch sharper-screens`. Then, in this folder:
 
 ```
 git pull
@@ -130,9 +134,9 @@ npm run db:setup
 npm run dev
 ```
 
-`db:setup` makes the tables and adds a secret key for logins to `.env`. It is safe to run again.
+`db:setup` makes the tables and adds a secret key for logins to `.env`. It is safe to run again, and you have to run it again after an update that brings new files in `db/`.
 
-Open http://localhost:5173 and press **Daftar**. There is no email sender yet, so the link to confirm your email shows in the terminal. Open it, then sign in. Make your company, or press **Coba dengan contoh data** to try a sample first.
+Open http://localhost:5173 and press **Belum punya akun? Buat akun**. There is no email sender yet, so the link to confirm your email shows in the terminal. Open it, then sign in. Make your company, or press **Coba dulu dengan contoh** to try a sample first.
 
 To see it on your phone, use the same Wi-Fi and open the **Network** address that the terminal shows.
 
@@ -180,7 +184,7 @@ It is tested on a normal Postgres 16 on a computer and on GitHub. It has not run
 
 ### Adding staff
 
-Open **Lainnya > Pengaturan > Tim** and add the person's email and role. Pick a mill if they should see only that one. They sign up with the same email, confirm it, and see the company.
+Open **Lainnya > Pengaturan > Tim**, press **Tambah orang** and fill in their name, email and role. Pick a mill if they should see only that one. Then press **Kirim undangan WhatsApp**: it tells them what to do. They sign up with the same email, confirm it, and see the company.
 
 ## Keeping it safe
 
@@ -188,7 +192,7 @@ The database checks every record itself, so even someone who takes the app apart
 
 - With no login you get nothing. A company sees only its own data.
 - Each role does only its own job. The clerk records trucks and paddy at their own mill. The operator records milling. The accountant marks sales as paid and does tax and expenses. Only owners and managers delete money and stock records or pay farmers. Only the owner changes mills, prices and staff.
-- Records are never rewritten and never really gone. A mistake is hidden and written down again. Every change is kept in a list that nobody can edit.
+- Records are never rewritten and never really gone. Putting a mistake right hides the old record and writes a new one. Every change is kept in a list that nobody can edit.
 - Staff cannot use old or future dates. Only owners and managers may enter older records.
 - Only the first person, or someone who already owns a company, can start a company. A stranger who signs up gets nothing.
 - There are limits on how much one login can add and how often a password can be tried.
@@ -231,7 +235,8 @@ There are three more: `test:offline` (no signal), `test:demo` (the demo) and `te
 ## Numbers and rules worth knowing
 
 - Profit per kg of rice = selling price + by-products − paddy price ÷ yield − milling cost. Prices and yield are averages of your own last 30 days.
-- The milling cost is your real expenses divided by the rice you milled, over 30 days. With no expenses recorded, it is the number in the mill's settings.
+- The milling cost is your real expenses divided by the rice you milled, over 30 days, once you have recorded expenses for 28 days. Until then it is the number in the mill's settings.
+- Only cash counts for the cash box. A payment by transfer closes a receipt, but does not change the cash.
 - Days are counted in Jakarta time.
 - The phone keeps 90 days of records, and everything that is not paid yet, however old.
 - **Tax is a helper sum, not advice. Check it with a tax adviser.** The 0.5% tax (PP 55/2022, changed by PP 20/2026) comes from the sales you record. For a person, the first Rp500 million of each year are free. Companies may use it for only a few years. The app warns above Rp4.8 billion a year.

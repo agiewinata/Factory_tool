@@ -65,6 +65,34 @@ test('staff: add, see their own mill, remove', async () => {
   assert.deepEqual((await clerk.sync(c.org)).data.mills, []);
 });
 
+test('names: of a person in the team, and of the company', async () => {
+  const clerk = await staff(c, 'clerk');
+  assert.equal((await c.owner.patch(`/api/team?id=${clerk.job}`, { name: 'Bu Rina' })).data.name, 'Bu Rina');
+  assert.equal((await c.owner.sync(c.org)).data.people.find((p) => p.user_id === clerk.id).name, 'Bu Rina');
+  assert.equal((await clerk.patch(`/api/team?id=${clerk.job}`, { name: 'Bos' })).status, 403);
+  assert.equal((await c.owner.patch(`/api/company?id=${c.org}`, { name: 'PB Maju Jaya' })).data.name, 'PB Maju Jaya');
+  assert.equal((await clerk.patch(`/api/company?id=${c.org}`, { name: 'Milik saya' })).status, 403);
+  assert.equal((await c.owner.patch(`/api/company?id=${c.org}`, { name: '' })).status, 400);
+});
+
+test('payments in parts: by transfer and in cash, never more than what is due, and the rest closes the receipt', async () => {
+  const kg = { ...samples(c).purchases, gross_kg: 1000, deduction_kg: 0, price_per_kg: 7000 }; // 7.000.000
+  const buy = await save('purchases', kg), part = (more) => c.owner.post('/api/payments', { id: uuid(), mill_id: c.mill, purchase_id: buy.id, ...more });
+  await save('cash', { mill_id: c.mill, counted_rp: 90000000 });
+  assert.equal((await part({ amount_rp: 7000000, how: 'cash' })).status, 400, 'all of it is no part: then the receipt is marked paid');
+  assert.equal((await part({ amount_rp: 5000000, how: 'transfer' })).status, 200);
+  assert.equal((await part({ amount_rp: 500000, how: 'cash' })).status, 200);
+  const now = async () => (await c.owner.sync(c.org)).data.buys.find((r) => r.id === buy.id);
+  assert.equal((await now()).paid, false);
+  assert.equal((await part({ amount_rp: 1600000, how: 'cash' })).status, 400, 'more than what is left');
+  assert.equal((await staff(c, 'clerk').then((clerk) => clerk.post('/api/payments', { id: uuid(), mill_id: c.mill, purchase_id: buy.id, amount_rp: 1, how: 'cash' }))).status, 403);
+  const { data } = await c.owner.patch(`/api/purchases?id=${buy.id}`, { paid: true, paid_how: 'cash' });
+  assert.deepEqual([data.paid, data.paid_how, (await now()).paid], [true, 'cash', true]);
+  // Only the cash left the cash box: 500.000, and the rest of 1.500.000.
+  assert.equal((await save('cash', { mill_id: c.mill, counted_rp: 0 })).expected_rp, 88000000);
+  assert.equal((await part({ amount_rp: 1, how: 'cash' })).status, 400, 'nothing is left to pay');
+});
+
 test('tax details', async () => {
   const { status, data } = await c.owner.patch(`/api/tax?org=${c.org}`, { entity: 'pt', regime: 'normal', registered_on: '2020-05-01', prior_turnover_rp: 900000000, pph21_monthly: 6200000 });
   assert.deepEqual([status, data.entity, data.registered_on, data.prior_turnover_rp], [200, 'pt', '2020-05-01', 900000000]);
@@ -75,13 +103,13 @@ test('sync: everything first, then only what changed', async () => {
   await save('purchases', samples(c).purchases);
   const sale = await save('sales', samples(c).sales), order = await save('orders', samples(c).orders);
   const full = (await c.owner.sync(c.org)).data;
-  assert.deepEqual(Object.keys(full).sort(), ['activity', 'adj', 'advBal', 'advances', 'buyers', 'buys', 'cash', 'expenses', 'farmers', 'gate', 'machines', 'members', 'mills', 'more', 'orderStatus', 'orders', 'owedBuys', 'owedSales', 'people', 'permits', 'runs', 'sales', 'stock', 'tax', 'turnover']);
+  assert.deepEqual(Object.keys(full).sort(), ['activity', 'adj', 'advBal', 'advances', 'buyers', 'buys', 'cash', 'expenses', 'farmers', 'gate', 'machines', 'members', 'mills', 'more', 'orderStatus', 'orders', 'owedBuys', 'owedSales', 'payments', 'people', 'permits', 'runs', 'sales', 'stock', 'tax', 'turnover']);
   const row = full.sales.find((r) => r.id === sale.id);
   assert.deepEqual([row.kg, row.total_rp, row.paid], [100, 1290000, false], 'numbers are numbers');
   assert.match(row.created_at, /^\d{4}-\d\d-\d\dT[\d:.]+\+00:00$/);
   assert.ok(full.owedSales.some((r) => r.id === sale.id));
   assert.ok(full.orderStatus.some((s) => s.order_id === order.id && s.delivered_kg === 0));
-  assert.equal(full.people[0].email, c.owner.email);
+  assert.ok(full.people.some((p) => p.email === c.owner.email));
   assert.deepEqual(full.more, {});
 
   await new Promise((r) => setTimeout(r, 5));
@@ -124,7 +152,7 @@ test('sync: big lists come in pages', async () => {
 test('backup: every record, hidden ones too, only for the owner', async () => {
   const { status, data } = await c.owner.get(`/api/backup?org=${c.org}`);
   assert.equal(status, 200);
-  assert.equal(Object.keys(data).length, 17);
+  assert.equal(Object.keys(data).length, 18);
   assert.ok(data.sales.some((r) => r.deleted_at));
   assert.equal(data.organizations[0].id, c.org);
   assert.equal((await (await staff(c, 'manager')).get(`/api/backup?org=${c.org}`)).status, 403);
