@@ -276,6 +276,7 @@ Everything must pass before you push. **Never point the tests at the real databa
 
 **Known gaps:**
 - Photos have no daily limit, and neither do purchases, milling results and sales. A stolen staff login could fill the free database.
+- A login keeps the internet address and browser name of the phone (`auth.sessions`), and `privasi.html` does not say so yet.
 - Photos are not in the backup file, and there is no tool to move them from the database to a bucket (both kinds do open side by side).
 - There is no tool to bring data over from a Supabase project. None was known to be in use.
 
