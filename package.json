@@ -7,6 +7,7 @@
     "dev": "next dev -p 5173",
     "build": "next build && node scripts/finish-build.mjs",
     "build:preview": "node scripts/build-preview.mjs",
+    "demo": "npm run build:preview && node scripts/serve.mjs dist-preview 4174",
     "preview": "node scripts/serve.mjs",
     "db:start": "supabase start -x studio,imgproxy,vector,logflare,edge-runtime,realtime,postgres-meta,supavisor",
     "db:stop": "supabase stop",

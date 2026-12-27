@@ -69,6 +69,15 @@ To change a screen: run `npm run dev`, open the file with that screen's name, sa
 
 You need [Node.js](https://nodejs.org) 22.18 or newer (`node --version` shows yours).
 
+### Just looking: the sample mill, no database
+
+```
+npm install
+npm run demo
+```
+
+Open http://localhost:4174. It is the whole app with a sample mill, already signed in. What you record there stays in that browser only.
+
 ### Option A: with a free Supabase project (easiest)
 
 1. Go to [supabase.com](https://supabase.com), sign up, and create a new project. Pick the **Southeast Asia (Singapore)** region. The free plan is enough.

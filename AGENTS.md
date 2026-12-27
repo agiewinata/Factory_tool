@@ -286,7 +286,7 @@ Every test must pass before you push:
 
 ## 6b. The stand-alone preview
 
-`npm run build:preview` builds `dist-preview/`: the app with no server, for showing on a phone (for example as a claude.ai artifact).
+`npm run demo` builds it and opens it on http://localhost:4174. `npm run build:preview` only builds `dist-preview/`: the app with no server, for showing on a phone (for example as a claude.ai artifact).
 - `scripts/build-preview.mjs` runs `next build` with `GILING_PREVIEW=1`. `next.config.ts` then uses a server address that does not exist, relative paths and `dist-preview/`. The script adds the Google Fonts link and a `claude:search` meta tag.
 - `Start.tsx` then runs `preview-start.ts` first, which puts `preview/preview-data.json` (dates moved forward to today, by whole days) and a made-up session for `pemilik@contoh.id` into localStorage (or memory, if storage is blocked), then starts the app. The frame refusal and the offline copy are left out there only.
 - In db.ts, `PREVIEW` makes myOrgs, loadOrg, flush, update, insert and remove work on the saved copy: `preview.apply` and `preview.change` do what the triggers and views would (net_kg, total_rp, the advance cap, approvals, paid times, expected cash, stock, advance and order totals). Downloads and printing do nothing inside a viewer's frame.
