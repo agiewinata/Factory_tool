@@ -55,11 +55,29 @@ export default async function onAComputer() {
     assert.match(await text(w, '#wm'), /Penjualan/);
     await shot(w, '45-web-history');
   });
-  await step('computer: the menu lights up the page that is open', async () => {
-    for (const page of ['alerts', 'settings', 'approvals']) {
-      await go(w, page);
-      assert.deepEqual(await w.locator('#wside [aria-current=page]').evaluateAll((all) => all.map((e) => e.dataset.page)), [page]);
+  await step('computer: every line of the menu opens its page, and only that line lights up', async () => {
+    const lines = (where) => w.locator(`#wside a${where}`).evaluateAll((all) => all.map((a) => a.getAttribute('href')));
+    const all = await lines('');
+    assert.equal(new Set(all).size, all.length, 'no page is in the menu twice');
+    for (const name of ['', 'alerts', 'warnings', 'history', 'settings/stock', 'changes', 'payments', 'expenses', 'cash', 'advances', 'margin', 'orders', 'approvals', 'permits', 'tax', 'settings']) assert.ok(all.includes(`/${name}`), `/${name} is in the menu`);
+    for (const line of all) {
+      await w.locator(`#wside a[href="${line}"]`).click();
+      await w.waitForURL((url) => url.pathname + url.search === line);
+      await w.waitForSelector(`#wside a[href="${line}"][aria-current=page]`);
+      assert.deepEqual(await lines('[aria-current=page]'), [line]);
     }
+    await go(w, 'team'); // it has no line of its own, so the one above it lights up
+    assert.deepEqual(await lines('[aria-current=page]'), ['/settings']);
+    await shot(w, '47-web-menu');
+  });
+  await step('computer: the menu in English, and the owner adds a mill from it', async () => {
+    await w.click('#wside [data-lang=en]');
+    await see(w, '#wside', /Records & stock/);
+    await w.click('#wside [data-lang=id]');
+    await see(w, '#wside', /Catatan & stok/);
+    await w.click('#wside [data-newmill]');
+    await sheet(w).locator('form[data-form=newmill]').waitFor();
+    await close(w);
   });
   await step('a phone-sized window shows the same company in the phone design', async () => {
     await go(w, 'home');

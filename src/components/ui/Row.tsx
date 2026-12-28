@@ -25,7 +25,7 @@ export function millPrefix(V: ReturnType<typeof useApp>['V'], id?: string | null
   return V.snaps.length > 1 && id ? `${V.snapOf(id)?.name || ''} · ` : '';
 }
 
-export const statusClass = (st: MillStatus) => (st === 'run' ? 'pos live' : st === 'alert' ? 'neg live' : '');
+const statusClass = (st: MillStatus) => (st === 'run' ? 'pos live' : st === 'alert' ? 'neg live' : '');
 /** A dot and a word: running, needs a look or stopped. */
 export function MillState({ st }: { st: MillStatus }) {
   const { t } = useApp();

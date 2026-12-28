@@ -22,7 +22,12 @@ export const id = {
     team: ['Tim', 'Siapa yang boleh memakai aplikasi, dan perannya.'], backup: ['Cadangan data', 'Semua catatan dalam satu file Excel.'],
     people: ['Data pribadi petani dan pembeli', 'Hapus nomor HP dan desa jika orangnya meminta.'], 'two-step': ['Login 2 langkah', 'Kode dari HP Anda, selain kata sandi.'],
   } satisfies Record<PageName, [string, string]>,
-  moneyG: 'Uang',
+  booksG: 'Catatan & stok', moneyG: 'Uang',
+  /** The menu on the left of the computer design. A page that is not in `names` goes by its own name. */
+  side: {
+    add: 'Catat',
+    names: { home: 'Beranda', history: 'Catatan', stock: 'Hitung stok', changes: 'Siapa mengubah', cash: 'Uang kas', advances: 'Kasbon petani', margin: 'Hitung harga beli' },
+  },
   mills: 'Pabrik', of: 'dari', profit: 'Untung hari ini', paddyIn: 'Gabah masuk', perkg: 'per kg',
   run: 'Jalan', alert: 'Perlu dicek', pause: 'Berhenti', decide: 'Beli gabah?', open: 'Hitung',
   buy: 'Beli.', wait: 'Tunggu.', even: 'Impas.', noData: 'Belum cukup data.',

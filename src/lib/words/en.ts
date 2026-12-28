@@ -20,7 +20,11 @@ export const en: Words = {
     team: ['Team', 'Who may use the app, and their role.'], backup: ['Data backup', 'Every record in one Excel file.'],
     people: ['Personal details of farmers and buyers', 'Erase a phone number and village when the person asks.'], 'two-step': ['2-step login', 'A code from your phone, besides the password.'],
   },
-  moneyG: 'Money',
+  booksG: 'Records & stock', moneyG: 'Money',
+  side: {
+    add: 'Record',
+    names: { home: 'Home', history: 'Records', stock: 'Count stock', changes: 'Who changed what', cash: 'Cash box', advances: 'Farmer advances', margin: 'Buying price' },
+  },
   mills: 'Mills', of: 'of', profit: 'Profit today', paddyIn: 'Paddy in', perkg: 'per kg',
   run: 'Running', alert: 'Needs a look', pause: 'Stopped', decide: 'Buy paddy?', open: 'Work it out',
   buy: 'Buy.', wait: 'Wait.', even: 'Break-even.', noData: 'Not enough data yet.',

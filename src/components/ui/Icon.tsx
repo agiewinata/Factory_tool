@@ -9,7 +9,6 @@ const PATHS = {
   back: <path d="M15 5l-7 7 7 7" />,
   chev: <path d="M9 6l6 6-6 6" />,
   mill: <><path d="M4 20V9l5 3V9l5 3V6h6v14z" /><path d="M8 16h2M13 16h2" /></>,
-  grid: <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />,
   scale: <path d="M3 19h18M5.5 19l1.8-8h9.4l1.8 8M9 11V7h6v4" />,
   gear: <><circle cx="12" cy="12" r="3" /><circle cx="12" cy="12" r="7.5" /></>,
   truck: <><path d="M2.5 6.5h11v9h-11zM13.5 10h4l3.5 3.5v2h-7.5" /><circle cx="6.5" cy="17.5" r="1.8" /><circle cx="17" cy="17.5" r="1.8" /></>,

@@ -20,6 +20,7 @@ People record the day (trucks, paddy bought, milling results, sales, stock count
 - Indonesian first, English as well.
 
 **Approved design (do not change without asking):** black text on white. Colour only for profit, loss and warnings. The mills are swipe cards on the phone.
+**The menu on the left is the only part they kept of a redesign (Dec 28, 2026: "the only thing i like about the ui is the sidebar ... return the ui/ux into the previous version ... but keep the sidebar"):** it comes from the branch `sharper-screens` and has its own colours, letters (Golos Text), drawings and page names. Don't spread its look to the pages, and don't bring other parts of that branch over without asking.
 **The owner's rule for the computer (Dec 27, 2026: "for the website dont use side by side card, instead just make all the card vertically"):** everything stands in ONE column. Never put cards, blocks or big-number tiles next to each other; a new block goes below the last one. Tables, charts, the side menu, and a label with its value on one line keep their shape.
 
 ## 2. How it is built
@@ -29,8 +30,8 @@ People record the day (trucks, paddy bought, milling results, sales, stock count
 - **API** routes in `src/app/api`, shared code in `src/server`. They talk to any Postgres 16 or newer through `pg` (made for Neon's pooled address).
 - **The rules live in the database:** each request runs as the signed-in person in one transaction, so row-level security, triggers and limits in `db/*.sql` decide everything. A mistake in a route cannot show one company's data to another.
 - **Logins:** Better Auth inside the app. **Emails:** `nodemailer` through `SMTP_URL`. **Photos:** in the database, or in S3-style storage through `aws4fetch`.
-- **Look:** plain CSS in `src/app/giling.css` (the approved design). Tailwind 4 is there for new work, without its reset and in a lower layer, so `giling.css` always wins.
-- Others: `@fontsource-variable/geist` (fonts bundled), `fflate` (zips .xlsx files). `npm audit` was at 0 on Dec 27, 2026.
+- **Look:** plain CSS in `src/app/giling.css` (the approved design) and `src/app/side-menu.css` (the menu on the left; every rule starts with `.side`). Tailwind 4 is there for new work, without its reset and in a lower layer, so these two always win.
+- Others: `@fontsource-variable/geist` (fonts bundled; the menu's Golos Text is a file in `src/app/fonts`), `fflate` (zips .xlsx files). `npm audit` was at 0 on Dec 27, 2026.
 
 ### File map
 
@@ -38,7 +39,7 @@ People record the day (trucks, paddy bought, milling results, sales, stock count
 src/app/layout.tsx              around every page: components/Start.tsx. manifest.ts, not-found.tsx
 src/app/<address>/page.tsx      one file per page (23). page.tsx itself is "/"
 src/app/api/<feature>/route.ts  one small file per feature: the table, and the columns that may be sent
-src/app/giling.css              the design; fonts.css; globals.css joins them with Tailwind
+src/app/giling.css              the design; side-menu.css: the menu on the left; fonts.css; globals.css joins them with Tailwind
 src/components/Start.tsx        first thing that runs: refuses frames, registers sw.js, runs lib/boot.ts, then Giling
 src/components/Giling.tsx       sign-in gates, then PhoneApp or WebApp with the page inside; toast; photo viewer
 src/components/phone/, web/     the two designs around a page, and the first page of each (HomeScreen, Overview)
@@ -86,14 +87,14 @@ next.config.ts                  safety headers, demo folder, Wi-Fi addresses tha
 
 - **Opening:** layout → `Start` (nothing is drawn on the server) → `boot()` (demo answers, language, phone or computer) → `Giling`. Its `Gate` shows what comes first, whatever address was opened: the 2-step code, signing in or a new password, starting a company, then the page.
 - **`OpenPage`** looks the address up in `pages.ts`. Someone who may not open a page goes to `/`. This is only for the screen; the database decides what they can read.
-- The phone has four tabs (`/`, `/margin`, `/alerts`, `/menu`) and the + button. `/menu` is only for the phone; the computer has the side menu. Both read `GROUPS`.
+- The phone has four tabs (`/`, `/margin`, `/alerts`, `/menu`) and the + button. `/menu` is only for the phone and reads `GROUPS`. The computer has the menu on the left, `web/SideMenu.tsx`, with groups of its own, its drawings in `SideIcon.tsx` and its page names under `side` in the words. The letters on the keyboard still open pages; the menu doesn't show them.
 - **One store.** Change `S` only through `set()` and the functions around it. A component reads `useApp()` (`{ S, V, data, t, f, isId }`), or `useBase()` before a company is open. Don't work the same thing out again in a component. Which page is open is in the address, never in `S`.
 - **Links:** `<PageLink to="expenses">` in a component, `goTo()` from other code. Never write an address by hand.
 - **Forms:** `SaveForm` with `Field` and `Pick`. Inputs are uncontrolled, so a refresh in the background never wipes what someone is typing. A second tap while saving is ignored.
 - **Tests find things** by `data-...` attributes and ids (`data-page`, `data-flow`, `data-save`, `form[data-form=...]`, `#p-<page name>`, `#wm`). Keep them.
 - `style={{...}}` on an element is fine. A `<style>` tag, a style string or an inline script is blocked in the built app.
 
-**Adding a page:** 1. `src/app/<address>/page.tsx`: `'use client'`, one line of comment, `<Page name="...">` with the content. 2. Its name in `PageName` and a line in `PAGES` (and in `GROUPS` or `SETTINGS`) in `lib/pages.ts`. 3. Its name and line under `pages` in both languages. TypeScript complains until all are there. The offline copy picks it up by itself.
+**Adding a page:** 1. `src/app/<address>/page.tsx`: `'use client'`, one line of comment, `<Page name="...">` with the content. 2. Its name in `PageName` and a line in `PAGES` (and in `GROUPS` or `SETTINGS`) in `lib/pages.ts`; for the computer also in the groups of `web/SideMenu.tsx`, with a drawing in `SideIcon.tsx`. 3. Its name and line under `pages` in both languages. TypeScript complains until all are there. The offline copy picks it up by itself.
 
 ## 4. The API
 
