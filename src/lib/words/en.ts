@@ -23,7 +23,7 @@ export const en: Words = {
   booksG: 'Records & stock', moneyG: 'Money',
   side: {
     add: 'Record',
-    names: { home: 'Home', history: 'Records', stock: 'Count stock', changes: 'Who changed what', cash: 'Cash box', advances: 'Farmer advances', margin: 'Buying price' },
+    names: { home: 'Home', history: 'Records', stock: 'Adjust stock', changes: 'Who changed what', cash: 'Cash box', advances: 'Farmer advances', margin: 'Buying price' },
   },
   mills: 'Mills', of: 'of', profit: 'Profit today', paddyIn: 'Paddy in', perkg: 'per kg',
   run: 'Running', alert: 'Needs a look', pause: 'Stopped', decide: 'Buy paddy?', open: 'Work it out',

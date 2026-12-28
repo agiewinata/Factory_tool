@@ -26,7 +26,7 @@ export const id = {
   /** The menu on the left of the computer design. A page that is not in `names` goes by its own name. */
   side: {
     add: 'Catat',
-    names: { home: 'Beranda', history: 'Catatan', stock: 'Hitung stok', changes: 'Siapa mengubah', cash: 'Uang kas', advances: 'Kasbon petani', margin: 'Hitung harga beli' },
+    names: { home: 'Beranda', history: 'Catatan', stock: 'Ubah stok', changes: 'Siapa mengubah', cash: 'Uang kas', advances: 'Kasbon petani', margin: 'Hitung harga beli' },
   },
   mills: 'Pabrik', of: 'dari', profit: 'Untung hari ini', paddyIn: 'Gabah masuk', perkg: 'per kg',
   run: 'Jalan', alert: 'Perlu dicek', pause: 'Berhenti', decide: 'Beli gabah?', open: 'Hitung',
