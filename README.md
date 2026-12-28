@@ -36,12 +36,12 @@ Each page is its own file: `src/app/expenses/page.tsx` is the page `/expenses`. 
 | Persetujuan (approvals) | `/approvals` | P | What waits for the owner's yes, the limit, and the photo rule |
 | Kas (cash) | `/cash` | C | Count the cash and compare it with the records |
 | Tanda bahaya (warning signs) | `/warnings` | W | Records that look odd |
-| Riwayat ubah (changes) | `/changes` | G | Who deleted, paid or changed what |
+| Riwayat ubah (changes) | `/changes` | G | Who deleted, corrected, paid or changed what |
 | Izin usaha (permits) | `/permits` | L | Permits and when they end |
 | Pajak (tax) | `/tax` | X | This month's tax and how it is worked out |
 | Pengaturan (settings) | `/settings` | | Company, language, help, signing out |
 | Pengaturan pabrik (mills) | `/settings/mills` | | Size, costs, prices and place of each mill |
-| Stok awal (stock) | `/settings/stock` | | Opening stock and recounts |
+| Hitung stok (stock) | `/settings/stock` | | Type what is really in the warehouse, also on the first day |
 | Tim (team) | `/settings/team` | | Who may use the app, and their role |
 | Cadangan data (backup) | `/settings/backup` | | Every record in one Excel file |
 | Data pribadi (people) | `/settings/people` | | Erase a phone number or village |
@@ -188,7 +188,7 @@ The database checks every record itself, so even someone who takes the app apart
 
 - With no login you get nothing. A company sees only its own data.
 - Each role does only its own job. The clerk records trucks and paddy at their own mill. The operator records milling. The accountant marks sales as paid and does tax and expenses. Only owners and managers delete money and stock records or pay farmers. Only the owner changes mills, prices and staff.
-- Records are never rewritten and never really gone. A mistake is hidden and written down again. Every change is kept in a list that nobody can edit.
+- Records are never rewritten and never really gone. A mistake is hidden and written down again (**Perbaiki** in the history does both), by the owner or a manager. Every change is kept in a list that nobody can edit.
 - Staff cannot use old or future dates. Only owners and managers may enter older records.
 - Only the first person, or someone who already owns a company, can start a company. A stranger who signs up gets nothing.
 - There are limits on how much one login can add and how often a password can be tried.
@@ -231,7 +231,8 @@ There are three more: `test:offline` (no signal), `test:demo` (the demo) and `te
 ## Numbers and rules worth knowing
 
 - Profit per kg of rice = selling price + by-products − paddy price ÷ yield − milling cost. Prices and yield are averages of your own last 30 days.
-- The milling cost is your real expenses divided by the rice you milled, over 30 days. With no expenses recorded, it is the number in the mill's settings.
+- The milling cost is the number in the mill's settings. Once expenses were recorded in each of the last four weeks, it is your real expenses divided by the rice you milled, over 30 days.
+- The cash box counts only what was paid in cash. Every payment says whether it was cash or a bank transfer.
 - Days are counted in Jakarta time.
 - The phone keeps 90 days of records, and everything that is not paid yet, however old.
 - **Tax is a helper sum, not advice. Check it with a tax adviser.** The 0.5% tax (PP 55/2022, changed by PP 20/2026) comes from the sales you record. For a person, the first Rp500 million of each year are free. Companies may use it for only a few years. The app warns above Rp4.8 billion a year.

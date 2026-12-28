@@ -23,9 +23,21 @@ test('without expenses the milling cost per kg is the one typed in settings', ()
   assert.equal(t.procReal, false);
 });
 
-test('with expenses the milling cost per kg is the real one, and profit follows it', () => {
+test('one diesel receipt is not the whole milling cost: until expenses are recorded every week, the typed one stays', () => {
+  const spent = (...days) => ({ ...base(), expenses: days.map((spent_on, i) => ({ id: `e${i}`, mill_id: 'm1', kind: 'diesel', amount_rp: 700000, spent_on })) });
+  const cost = (d, day = '2026-12-24') => { const { proc, procReal } = M.millTerms(d, mill, day); return [proc, procReal]; };
+  assert.deepEqual(cost(spent('2026-12-24')), [450, false]);
+  assert.deepEqual(cost(spent('2026-11-26')), [450, false], 'also not when that one receipt is four weeks old');
+  assert.deepEqual(cost(spent('2026-12-24', '2026-12-15', '2026-12-08')), [450, false], 'three weeks');
+  assert.deepEqual(cost(spent('2026-12-24', '2026-12-15', '2026-12-08', '2026-12-01')), [2800000 / 6600, true], 'four weeks in a row');
+});
+
+test('with expenses in every week the milling cost per kg is the real one, and profit follows it', () => {
   const d = { ...base(), expenses: [
-    { id: 'e1', mill_id: 'm1', kind: 'diesel', amount_rp: 2000000, spent_on: '2026-12-21' },
+    { id: 'e1', mill_id: 'm1', kind: 'diesel', amount_rp: 1500000, spent_on: '2026-12-21' },
+    { id: 'e5', mill_id: 'm1', kind: 'diesel', amount_rp: 200000, spent_on: '2026-12-14' },
+    { id: 'e6', mill_id: 'm1', kind: 'diesel', amount_rp: 200000, spent_on: '2026-12-07' },
+    { id: 'e7', mill_id: 'm1', kind: 'diesel', amount_rp: 100000, spent_on: '2026-11-30' },
     { id: 'e2', mill_id: 'm1', kind: 'wages', amount_rp: 1300000, spent_on: '2026-12-23' },
     { id: 'e3', mill_id: 'm1', kind: 'repair', amount_rp: 999999, spent_on: '2026-12-23', deleted_at: '2026-12-23T10:00:00Z' },
     { id: 'e4', mill_id: 'm1', kind: 'other', amount_rp: 5000000, spent_on: '2026-10-01' }, // too old
@@ -37,7 +49,7 @@ test('with expenses the milling cost per kg is the real one, and profit follows 
   assert.equal(s.total, 3300000);
   assert.equal(s.byKind.diesel, 2000000);
   assert.equal(s.byKind.wages, 1300000);
-  assert.equal(s.rows.length, 2);
+  assert.equal(s.rows.length, 5);
   assert.equal(s.perKg, 500);
   assert.equal(s.rows[0].id, 'e2', 'newest first');
   // profit per kg goes down by the difference between the real cost and the typed one

@@ -1,11 +1,11 @@
 'use client';
 
-// Advances to farmers (kasbon): who still owes how much, paying back in cash, giving a new one, and the latest 30.
+// Advances to farmers (kasbon): who still owes how much, paying back, giving a new one, and the latest 30.
 import { Fragment, useState } from 'react';
 import { useApp } from '@/lib/store';
 import { giveAdvance, repayAdvance, today } from '@/lib/saves';
 import type { Id } from '@/lib/types';
-import { Field, MillPick, SaveForm } from '@/components/ui/Form';
+import { Field, HowPick, MillPick, SaveForm } from '@/components/ui/Form';
 import { Empty, Heading } from '@/components/ui/Layout';
 import { HideButton, Waiting } from '@/components/ui/Row';
 import Page from '@/components/ui/Page';
@@ -32,7 +32,7 @@ export default function AdvancesPage() {
   );
 }
 
-/** The farmers with an advance to pay back. The cash form opens under the farmer who pays. */
+/** The farmers with an advance to pay back. The form opens under the farmer who pays. */
 function OwingFarmers({ owing, names, mayAdd }: { owing: [Id, { left: number; lastGiven: string | null }][]; names: Map<Id, string>; mayAdd: boolean }) {
   const { t, f } = useApp();
   const [paying, setPaying] = useState<Id | null>(null);
@@ -52,12 +52,14 @@ function OwingFarmers({ owing, names, mayAdd }: { owing: [Id, { left: number; la
   ));
 }
 
-/** How much a farmer paid back in cash; it starts with everything that is left. */
+/** How much a farmer paid back; it starts with everything that is left. */
 function RepayForm({ farmerId, left, onClose }: { farmerId: Id; left: number; onClose: () => void }) {
-  const { t, f } = useApp();
+  const { V, t, f } = useApp();
   return (
     <SaveForm name="repay" data={{ 'data-fid': farmerId }} style={{ border: 0, padding: '4px 0 14px' }} onSave={async (v) => { await repayAdvance(farmerId, v); onClose(); }}>
       <Field name="amount_rp" className="fld sm" label={t('repayQ')(f.rp(left))} type="number" required min={1} max={left} value={left} autoFocus />
+      <MillPick mills={V.millsWhere('advancesAdd')} />
+      <HowPick />
       <button className="pill k" type="submit">{t('save')}</button>{' '}
       <button className="swap" type="button" data-repay="" onClick={onClose}>{t('cancel')}</button>
     </SaveForm>
@@ -75,6 +77,7 @@ function AdvanceForm() {
         <Field name="amount_rp" label={t('amountRp')} type="number" required min={1} max={10000000000} />
         <Field name="given_on" label={t('dateL')} type="date" required max={today()} value={today()} />
         <MillPick mills={V.millsWhere('advancesAdd')} optional />
+        <HowPick />
         <Field name="note" label={t('note')} maxLength={200} />
         <p className="lab">{t('advHint')}</p>
         <button className="pill k" type="submit">{t('advGive')}</button>
@@ -97,7 +100,7 @@ function LatestAdvances({ names, mayAdd }: { names: Map<Id, string>; mayAdd: boo
           <div key={r.id} className="row">
             <div className="main">
               <div className="t" style={{ fontSize: 16 }}>{names.get(r.farmer_id) || '–'}</div>
-              <div className="s">{f.dateShort(String(r.given_on || today()).slice(0, 10))} · {repaid ? t('advRepaid') : t('advGiven')}{r.note ? ` · ${r.note}` : ''}<Waiting r={r} /></div>
+              <div className="s">{f.dateShort(String(r.given_on || today()).slice(0, 10))} · {repaid ? t('advRepaid') : t('advGiven')}{r.how === 'transfer' ? ` · ${t('hows').transfer}` : ''}{r.note ? ` · ${r.note}` : ''}<Waiting r={r} /></div>
             </div>
             <div className={`r ${repaid ? 'pos' : ''}`}>{repaid ? '−' : ''}{f.rp(Number(r.amount_rp))}</div>
             {mayAdd && !r._pending && <HideButton table="advances" id={r.id} />}

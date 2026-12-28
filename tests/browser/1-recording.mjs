@@ -140,10 +140,14 @@ export default async function recording() {
     await settle(p);
     assert.equal(await p.locator('#p-alerts [data-done]').count(), before - 1);
   });
-  await step('settings, each on its own page: opening stock, tax, team, mill location', async () => {
+  await step('settings, each on its own page: counting stock, tax, team, mill location', async () => {
     await go(p, 'stock');
+    assert.match(await text(p, '#p-stock [data-known]'), /Menurut catatan: [-−]3\.000 kg/);
+    await p.fill('#p-stock [name=kg]', '10000');
+    await see(p, '#p-stock [data-known]', /Selisih dengan catatan: \+13\.000 kg/);
     await submit(p, 'adjust', { kg: '10000', note: 'Stok awal' });
-    await see(p, '#toast', /Disimpan/);
+    await see(p, '#toast', /disamakan dengan hitungan/);
+    await see(p, '#p-stock [data-known]', /Menurut catatan: 10\.000 kg/); // what was counted, not 10.000 more than before
     await go(p, 'tax');
     await submit(p, 'tax', { regime: 'normal', pph25_monthly: '5000000' });
     await see(p, '#p-tax', /Rp5,0 jt/);
@@ -174,6 +178,8 @@ export default async function recording() {
     await next(p);
     await keys(p, '20');
     await next(p);
+    assert.equal(await sheet(p).locator('#ro').innerText(), '0', 'the only purchase was deleted, so no price is made up');
+    await keys(p, '7600');
     await next(p);
     await save(p);
     await close(p);

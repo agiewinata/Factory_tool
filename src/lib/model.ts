@@ -11,6 +11,7 @@ export * from './model/alerts.ts';
 export * from './model/people.ts';
 export * from './model/money.ts';
 export * from './model/history.ts';
+export * from './model/changes.ts';
 export * from './model/orders.ts';
 export * from './model/report.ts';
 export * from './model/approvals.ts';

@@ -55,9 +55,15 @@ export function Pick({ label, options, value, className = 'fld', ...select }: { 
   );
 }
 
-/** Which mill: a list when there are several (or none is allowed too), otherwise filled in by itself. */
-export function MillPick({ mills, optional = false }: { mills: Mill[]; optional?: boolean }) {
+/** Cash or bank transfer. Only cash goes through the cash box. */
+export function HowPick() {
   const { t } = useApp();
-  if (mills.length < 2 && !optional) return <input type="hidden" name="mill_id" value={mills[0]?.id || ''} />;
-  return <Pick name="mill_id" label={t('mills')} options={[...(optional ? [['', t('anyMill')] as const] : []), ...mills.map((m) => [m.id, m.name] as const)]} />;
+  return <Pick name="how" label={t('howL')} options={Object.entries(t('hows'))} />;
+}
+
+/** Which mill, starting with the one that was open: its cash box is the one that changes. With only one mill it is filled in by itself. */
+export function MillPick({ mills, optional = false }: { mills: Mill[]; optional?: boolean }) {
+  const { S, t } = useApp();
+  if (mills.length < 2) return <input type="hidden" name="mill_id" value={mills[0]?.id || ''} />;
+  return <Pick name="mill_id" label={t('mills')} value={mills.find((m) => m.id === S.mill)?.id} options={[...mills.map((m) => [m.id, m.name] as const), ...(optional ? [['', t('anyMill')] as const] : [])]} />;
 }

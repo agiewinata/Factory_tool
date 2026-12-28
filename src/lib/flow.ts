@@ -1,12 +1,9 @@
 // One record being typed in the add-a-record sheet: a truck, a purchase, a milling result or a sale.
-// Its starting values, the rules of each step, and saving it. No screens here: those are in components/record.
-import { queue } from './outbox';
-import { saved } from './storage';
-import { uuid } from './sync';
-import type { ReceiptKind, ReceiptRecord } from './files';
+// Its steps, its starting values and the typing. The sums and rules are in flow-check.ts, saving is in flow-save.ts,
+// and the screens are in components/record.
 import type { App, FlowKind } from './store';
-import type { Buyer, Farmer, Id, Item, Lang } from './types';
-import type { Can, MillSnapshot, OrderRow } from './model';
+import type { Buyer, Farmer, How, Id, Item, Lang } from './types';
+import type { Can, HistoryRow, MillSnapshot } from './model';
 
 /** The numbers that are typed on the keypad, one per step. */
 export type NumberKey = 'kg' | 'moisture' | 'rice' | 'price';
@@ -28,12 +25,18 @@ export interface Flow {
   moisture: string;
   rice: string;
   price: string;
+  /** Numbers that were filled in to begin with, like the last price: the first number typed replaces them. */
+  suggested: NumberKey[];
   extra: Record<ExtraKey, string>;
   advance: string | null; // kept back for the farmer's advance; null: as much as possible
   order: Id | '' | undefined; // undefined: the first open order; '': not for an order
   photo: string;
   photoBusy: boolean;
   err: string; // the red line above the button
+  hop: boolean; // only this one step is being changed; after it comes the last step again
+  /** The saved record that was typed wrongly: this one takes its place. */
+  wrong: HistoryRow | null;
+  paid: How | null; // only for a saved record: how it was paid, or null when it is not paid yet
 }
 /** What every step gets: what was typed, the mill's numbers of today, and how to change what was typed. */
 export interface StepProps { flow: Flow; s: MillSnapshot; change: (patch: Partial<Flow>) => void }
@@ -51,25 +54,53 @@ export const stepNames = (kind: FlowKind, lang: Lang) => STEPS[lang][kind];
 const NUMBERS: Record<FlowKind, NumberKey[]> = { truck: [], buy: ['kg', 'moisture', 'price'], mill: ['kg', 'rice'], sell: ['kg', 'price'] };
 /** The number this step asks for, if it asks for one. */
 export const numberAsked = (flow: Flow): NumberKey | undefined => NUMBERS[flow.kind][flow.step - 2];
+/** The step where a number is typed. */
+export const stepOf = (kind: FlowKind, key: NumberKey) => NUMBERS[kind].indexOf(key) + 2;
+export const lastStep = (kind: FlowKind) => STEPS.id[kind].length;
+/** On to the next step, or back to the last one when only this step was being changed. */
+export const onward = ({ kind, step, hop }: Flow): Partial<Flow> => ({ step: hop ? lastStep(kind) : step + 1, hop: false });
 
 /** What someone must be allowed to do at a mill to record this. */
 const NEEDS: Record<FlowKind, Can> = { truck: 'buy', buy: 'buy', mill: 'mill', sell: 'sell' };
 export const millsFor = ({ V }: App, kind: FlowKind) => V.millsWhere(NEEDS[kind]);
 
+// ------------------------------------------------------------ the starting values
+
 /** A new, empty record. `keep` holds what is already known, like the truck that is weighed. */
 export function newFlow(app: App, kind: FlowKind, keep: Partial<Flow> = {}): Flow {
-  const { S, V, data } = app;
-  const mills = millsFor(app, kind);
+  const { S } = app, mills = millsFor(app, kind);
   const mill = mills.some((m) => m.id === S.mill) ? S.mill! : mills[0]?.id;
-  const terms = V.snapOf(mill)?.terms;
-  const lastPrice = (rows: { mill_id: Id; created_at: string; price_per_kg: number }[]) =>
-    rows.filter((r) => r.mill_id === mill).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0]?.price_per_kg;
-  const price = kind === 'buy' ? String(lastPrice(data.buys) || Math.round(terms?.paddy || 7500))
-    : kind === 'sell' ? String(lastPrice(data.sales.filter((r) => (r.item || 'rice') === 'rice')) || Math.round(terms?.sell || 12900)) : '';
-  return {
-    kind, step: 1, mill, who: null, whoName: '', phone: '', plate: '', gate: null, item: 'rice', kg: '', moisture: '', rice: '', price,
-    extra: { deduction: '', broken: '', bran: '', husk: '', head: '' }, advance: null, order: undefined, photo: '', photoBusy: false, err: '', ...keep,
-  };
+  return withPrice(app, {
+    kind, step: 1, mill, who: null, whoName: '', phone: '', plate: '', gate: null, item: 'rice', kg: '', moisture: '', rice: '', price: '', suggested: ['price'],
+    extra: NO_EXTRA, advance: null, order: undefined, photo: '', photoBusy: false, err: '', hop: false, wrong: null, paid: null, ...keep,
+  });
+}
+/** The last price per kg here of the same thing: what was sold to this buyer first, then to anyone. Paddy has one price for all farmers. */
+export function lastPrice({ data }: App, { kind, item, mill, who, wrong }: Flow): number | undefined {
+  type Priced = { id: Id; mill_id: Id; created_at: string; price_per_kg: number; deleted_at?: string | null; item?: Item; buyer_id?: Id };
+  const all: Priced[] = kind === 'buy' ? data.buys : data.sales;
+  const rows = all.filter((r) => !r.deleted_at && r.mill_id === mill && r.id !== wrong?.id && (kind === 'buy' || (r.item || 'rice') === item))
+    .sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+  return (rows.find((r) => who && r.buyer_id === who) ?? rows[0])?.price_per_kg;
+}
+/** Fills in the last price until someone types one. Never sold or bought before: the box stays empty, because a made-up price would look like a real one. */
+export function withPrice(app: App, flow: Flow): Flow {
+  if (flow.wrong || !flow.suggested.includes('price')) return flow;
+  const last = lastPrice(app, flow);
+  return { ...flow, price: last ? String(Math.round(Number(last))) : '' };
+}
+
+const NO_EXTRA: Flow['extra'] = { deduction: '', broken: '', bran: '', husk: '', head: '' };
+const typed = (v: unknown) => (Number(v) ? String(Number(v)).replace('.', ',') : '');
+/** A saved record that was typed wrongly, back in the sheet: it opens on the last step, with everything that was typed. */
+export function fixFlow(app: App, kind: FlowKind, r: HistoryRow): Flow {
+  return newFlow(app, kind, {
+    wrong: r, mill: r.mill_id, step: lastStep(kind), suggested: ['kg', 'moisture', 'rice', 'price'],
+    who: (kind === 'sell' ? r.buyer_id : r.farmer_id) ?? null, whoName: r.who, gate: r.gate_visit_id ?? null, item: r.item || 'rice',
+    kg: typed(r.gross_kg ?? r.paddy_kg ?? r.kg), moisture: typed(r.moisture_pct), rice: typed(r.rice_kg), price: typed(r.price_per_kg),
+    extra: { deduction: typed(r.deduction_kg), broken: typed(r.broken_kg), bran: typed(r.bran_kg), husk: typed(r.husk_kg), head: typed(r.head_rice_pct) },
+    advance: String(Number(r.advance_rp || 0)), order: r.order_id || '', paid: r.paid ? r.paid_how || 'cash' : null,
+  });
 }
 
 // ------------------------------------------------------------ typing
@@ -81,12 +112,12 @@ export const num = (s: string | null | undefined) => parseFloat(String(s ?? '').
 export function typeKey(flow: Flow, key: string): Flow {
   const asked = numberAsked(flow);
   if (!asked) return flow;
-  const decimal = asked === 'moisture';
-  let v = flow[asked];
+  const decimal = asked === 'moisture', fresh = flow.suggested.includes(asked) && key !== '⌫';
+  let v = fresh ? '' : flow[asked];
   if (key === '⌫') v = v.slice(0, -1);
   else if (key === ',') { if (!v.includes(',')) v = (v || '0') + ','; }
   else if (!(decimal && v.includes(',') && v.split(',')[1].length >= 1) && v.replace(',', '').length < (decimal ? 3 : 7)) v = (v === '0' ? '' : v) + key;
-  return { ...flow, err: '', [asked]: v };
+  return { ...flow, err: '', [asked]: v, suggested: flow.suggested.filter((k) => k !== asked) };
 }
 
 /** The people to pick from: buyers for a sale, farmers for the rest. */
@@ -104,117 +135,3 @@ export function pickTruck({ V, data }: App, flow: Flow, id: Id): Partial<Flow> {
 }
 /** The farmer's or buyer's name for the last step and the "saved" line. */
 export const whoIs = (app: App, flow: Flow) => (flow.who ? peopleFor(app, flow.kind).find((p) => p.id === flow.who)?.name || '' : flow.whoName.trim());
-
-// ------------------------------------------------------------ the sums on the last step
-
-/** How much of a purchase goes to pay off the farmer's advance: what was typed, or all it can. */
-export function advTake(typed: string | null, left: number, total: number) {
-  const want = typed == null || typed === '' ? left : Math.round(num(typed));
-  return Math.max(0, Math.min(left, total, want));
-}
-/** A purchase in numbers. `left` is what the farmer still owes on advances, `take` the part this purchase pays off. */
-export function buySums({ V }: App, flow: Flow) {
-  const weight = num(flow.kg), deduction = num(flow.extra.deduction), price = num(flow.price);
-  const total = Math.round((weight - deduction) * price);
-  const left = flow.who ? V.advLeft.get(flow.who)?.left || 0 : 0;
-  return { weight, deduction, price, total, left, take: advTake(flow.advance, left, total) };
-}
-/** Rice out of paddy in percent, and whether that is about as good as this mill usually does. */
-export function yieldOf(flow: Flow, usual: number | null) {
-  const paddy = num(flow.kg), rice = num(flow.rice), pct = paddy ? (rice / paddy) * 100 : 0;
-  return { paddy, rice, pct, good: usual == null || pct >= usual - 0.5 };
-}
-/** Open orders of the buyer and item being sold, at this mill. */
-export const openOrdersFor = ({ V }: App, flow: Flow): OrderRow[] =>
-  (flow.who ? V.orders.filter((o) => !o.done && o.mill_id === flow.mill && o.buyer_id === flow.who && o.item === flow.item) : []);
-/** The order this sale counts for: the first open one until someone picks another. '' means none. */
-export const orderPicked = (flow: Flow, open: OrderRow[]): Id | '' => (flow.order === undefined ? open[0]?.id || '' : flow.order);
-export const orderLabel = ({ f, isId }: App, o: OrderRow) =>
-  `${o.due_on ? f.dateShort(String(o.due_on).slice(0, 10)) + ' · ' : ''}${f.fmt(o.leftKg)} kg ${isId ? 'lagi' : 'left'}`;
-
-// ------------------------------------------------------------ the rules
-
-/** Checks a step before moving on. Returns what is wrong, or ''. */
-export function checkStep({ V, t, isId }: App, flow: Flow): string {
-  const { kind } = flow, asked = numberAsked(flow), kg = num(flow.kg), moisture = num(flow.moisture);
-  if (flow.step === 1 && kind !== 'mill' && !flow.who && !flow.whoName.trim()) return t('nameNeeded');
-  if (asked === 'kg') {
-    if (kind === 'sell' && kg > Math.max(0, V.snapOf(flow.mill)?.stock[flow.item] ?? 0) + 0.05) return t('stockLow');
-    if (kg > (kind === 'buy' ? 100000 : 200000)) return t('tooBig');
-  }
-  if (asked === 'moisture' && (moisture <= 0 || moisture > 40)) return isId ? 'Kadar air harus antara 0 dan 40%.' : 'Moisture must be between 0 and 40%.';
-  if (asked === 'rice' && num(flow.rice) > kg) return t('riceMore');
-  if (asked === 'price' && num(flow.price) > 100000) return t('tooBig');
-  return '';
-}
-
-// ------------------------------------------------------------ saving
-
-/** A saved record: the sentence for the "saved" screen, and its receipt when it has one. */
-export interface SavedRecord { message: string; receipt?: { kind: ReceiptKind; r: ReceiptRecord } }
-type Outcome = SavedRecord | { error: string };
-
-/** Puts the record in the outbox on this phone, or says what is wrong with it. */
-export function saveFlow(app: App, flow: Flow): Outcome {
-  const s = app.V.snapOf(flow.mill);
-  if (!s) return { error: app.t('noPermission') };
-  return { truck: saveTruck, buy: saveBuy, mill: saveMilling, sell: saveSale }[flow.kind](app, flow, s);
-}
-
-/** Makes the farmer or buyer first when the name is new. Returns their id. */
-function personId(app: App, flow: Flow): Id | null {
-  if (flow.who) return flow.who;
-  const org = app.S.orgId!, name = flow.whoName.trim();
-  if (!name) return null;
-  const found = peopleFor(app, flow.kind).find((p) => p.name.toLowerCase() === name.toLowerCase());
-  return found ? found.id : queue(org, flow.kind === 'sell' ? 'buyers' : 'farmers', { org_id: org, name, phone: flow.phone.trim() || null });
-}
-
-function saveTruck(app: App, flow: Flow, s: MillSnapshot): Outcome {
-  const { S, t } = app, plate = flow.plate.trim().toUpperCase();
-  if (!plate) return { error: t('plateNeeded') };
-  queue(S.orgId!, 'gate_visits', { mill_id: s.id, plate, farmer_id: personId(app, flow), arrived_at: new Date().toISOString() });
-  return { message: t('savedMsg').truck({ plate, mill: s.name }) };
-}
-
-function saveBuy(app: App, flow: Flow, s: MillSnapshot): Outcome {
-  const { S, t, f, isId } = app, { weight, deduction, price, total, left, take } = buySums(app, flow);
-  if (deduction < 0 || deduction >= weight) return { error: isId ? 'Potongan harus kurang dari berat.' : 'The deduction must be less than the weight.' };
-  if (left > 0 && num(flow.advance) < 0) return { error: t('badValue') };
-  if (flow.photoBusy) return { error: t('loading') };
-  if (!flow.photo && s.mill.need_photo) return { error: t('photoNeed') };
-  const id = uuid(), photo = flow.photo ? { path: `${s.id}/${id}.jpg`, data: flow.photo } : null;
-  const row = {
-    id, mill_id: s.id, farmer_id: personId(app, flow)!, gate_visit_id: flow.gate, gross_kg: weight, moisture_pct: num(flow.moisture), deduction_kg: deduction,
-    price_per_kg: Math.round(price), advance_rp: take, ...(photo ? { photo: photo.path } : {}),
-  };
-  queue(S.orgId!, 'paddy_purchases', row, { net_kg: weight - deduction, total_rp: total, created_by: S.user?.id || null }, photo ? { photo } : {});
-  // The weighed truck leaves the queue now; the server hears about it once the purchase is sent.
-  if (flow.gate) saved.set('giling:gatedone', [...saved.get<Id[]>('giling:gatedone', []), flow.gate]);
-  return {
-    message: t('savedMsg').buy({ kg: weight - deduction, who: whoIs(app, flow), mill: s.name }, f),
-    receipt: { kind: 'buy', r: { ...row, paid: false, created_at: new Date().toISOString() } },
-  };
-}
-
-function saveMilling(app: App, flow: Flow, s: MillSnapshot): Outcome {
-  const { S, t, f, isId } = app, { paddy, rice, pct } = yieldOf(flow, null), { broken, bran, husk, head } = flow.extra;
-  const byproducts = { broken_kg: num(broken), bran_kg: num(bran), husk_kg: num(husk) };
-  if (rice + byproducts.broken_kg + byproducts.bran_kg + byproducts.husk_kg > paddy) return { error: isId ? 'Beras, menir, dedak dan sekam tidak boleh lebih dari gabah.' : 'Rice, broken, bran and husk cannot add up to more than the paddy.' };
-  if (num(head) < 0 || num(head) > 100) return { error: isId ? 'Beras kepala antara 0 dan 100%.' : 'Head rice must be between 0 and 100%.' };
-  queue(S.orgId!, 'milling_runs', { mill_id: s.id, farmer_id: personId(app, flow), paddy_kg: paddy, rice_kg: rice, ...byproducts, head_rice_pct: head === '' ? null : num(head) });
-  return { message: t('savedMsg').mill({ kg: rice, y: pct, mill: s.name }, f) };
-}
-
-function saveSale(app: App, flow: Flow, s: MillSnapshot): Outcome {
-  const { S, t, f } = app, open = openOrdersFor(app, flow), order = orderPicked(flow, open);
-  const row = {
-    mill_id: s.id, buyer_id: personId(app, flow)!, item: flow.item, kg: num(flow.kg), price_per_kg: Math.round(num(flow.price)),
-    order_id: open.some((o) => o.id === order) ? order : null,
-  };
-  const id = queue(S.orgId!, 'sales', row);
-  return {
-    message: t('savedMsg').sell({ kg: row.kg, who: whoIs(app, flow), mill: s.name }, f),
-    receipt: { kind: 'sell', r: { ...row, id, paid: false, created_at: new Date().toISOString() } },
-  };
-}

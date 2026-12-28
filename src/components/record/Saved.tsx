@@ -3,7 +3,7 @@
 // "Saved": the tick that draws itself, what was recorded, and the receipt to send or print.
 import { useApp } from '@/lib/store';
 import { closeSheet } from '@/lib/actions';
-import type { SavedRecord } from '@/lib/flow';
+import type { SavedRecord } from '@/lib/flow-save';
 import { PrintButton, WaButton } from '../shared/Receipts';
 
 export default function Saved({ message, receipt }: SavedRecord) {

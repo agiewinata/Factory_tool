@@ -5,7 +5,7 @@ import * as M from '@/lib/model';
 import { useApp } from '@/lib/store';
 import { addExpense, today } from '@/lib/saves';
 import type { Expense } from '@/lib/types';
-import { Field, MillPick, Pick, SaveForm } from '@/components/ui/Form';
+import { Field, HowPick, MillPick, Pick, SaveForm } from '@/components/ui/Form';
 import { Empty, Heading } from '@/components/ui/Layout';
 import { Bar } from '@/components/ui/motion';
 import { HideButton, Waiting, millPrefix } from '@/components/ui/Row';
@@ -64,6 +64,7 @@ function ExpenseForm() {
         <Pick name="kind" label={t('expKind')} options={M.EXPENSE_KINDS.map((k) => [k, t('expKinds')[k]] as const)} />
         <Field name="amount_rp" label={t('amountRp')} type="number" required min={1} max={100000000000} />
         <Field name="spent_on" label={t('dateL')} type="date" required max={today()} value={today()} />
+        <HowPick />
         <Field name="note" label={t('note')} maxLength={200} />
         <button className="pill k" type="submit">{t('save')}</button>
       </SaveForm>
@@ -77,7 +78,7 @@ function ExpenseRow({ r }: { r: Expense }) {
     <div className="row">
       <div className="main">
         <div className="t" style={{ fontSize: 16 }}>{t('expKinds')[r.kind] || r.kind}</div>
-        <div className="s">{millPrefix(V, r.mill_id)}{f.dateShort(String(r.spent_on).slice(0, 10))}{r.note ? ` · ${r.note}` : ''}<Waiting r={r} /></div>
+        <div className="s">{millPrefix(V, r.mill_id)}{f.dateShort(String(r.spent_on).slice(0, 10))}{r.how === 'transfer' ? ` · ${t('hows').transfer}` : ''}{r.note ? ` · ${r.note}` : ''}<Waiting r={r} /></div>
       </div>
       <div className="r">{f.rp(Number(r.amount_rp))}</div>
       {!r._pending && V.canAt(r.mill_id, 'hide') && <HideButton table="expenses" id={r.id} />}

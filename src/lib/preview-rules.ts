@@ -42,11 +42,13 @@ export function effects(d: OrgData, table: string, r: Row, sign: 1 | -1): void {
     advMove(d, r.org_id, r.farmer_id, sign * (r.kind === 'repay' ? -n(r.amount_rp) : n(r.amount_rp)), r.given_on);
   }
 }
+/** Only cash goes through the cash box, not a bank transfer. */
+const inCash = (r: Row) => (r.paid_how ?? r.how ?? 'cash') === 'cash';
 export function cashExpected(d: OrgData, row: Row, now: string): Row {
   const last = (d.cash || []).filter((c) => c.mill_id === row.mill_id && !c.deleted_at).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0];
   if (!last) return { expected_rp: null, since: null, parts: null };
   const since = last.created_at, after = (t: string | null | undefined) => t && t > since && t <= now;
-  const m = <T extends { mill_id: Id | null }>(rows: T[] | undefined): T[] => (rows || []).filter((r) => r.mill_id === row.mill_id && !(r as Row).deleted_at);
+  const m = <T extends { mill_id: Id | null }>(rows: T[] | undefined): T[] => (rows || []).filter((r) => r.mill_id === row.mill_id && !(r as Row).deleted_at && inCash(r));
   const sales = m(d.sales).filter((r) => r.paid && after(r.paid_at)).reduce((a, r) => a + n(r.total_rp), 0);
   const paddy = m(d.buys).filter((r) => r.paid && after(r.paid_at)).reduce((a, r) => a + n(r.total_rp) - n(r.advance_rp), 0);
   const expenses = m(d.expenses).filter((r) => after(r.approved_at)).reduce((a, r) => a + n(r.amount_rp), 0);

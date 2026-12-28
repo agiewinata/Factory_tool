@@ -30,7 +30,7 @@ export default function StepHead({ flow, onBack }: { flow: Flow; onBack: () => v
       <div className="grab" />
       <div className="shd">
         <button data-sback onClick={onBack} aria-label={isId ? 'Kembali' : 'Back'}><Icon name="back" /></button>
-        <Stepper flow={flow} />
+        {flow.wrong ? <span style={{ flex: 1 }} /> : <Stepper flow={flow} />}
         <CloseButton />
       </div>
     </>

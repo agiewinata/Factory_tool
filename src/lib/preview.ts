@@ -2,7 +2,7 @@
 // from this browser, the way the database would. What someone records stays in this browser only.
 // None of this is in the real app: it is only loaded when NEXT_PUBLIC_PREVIEW is set.
 import { PREVIEW, problem, type Answerer, type Ask } from './api';
-import { photoFile } from './outbox';
+import { photoFile, photoText } from './outbox';
 import { cashExpected, effects, n, type Row } from './preview-rules';
 import { saved } from './storage';
 import type { Id, Me, OrgData } from './types';
@@ -53,7 +53,8 @@ const RECORDS: Record<string, [table: string, list: string]> = {
 const me = () => demo.me.user.id;
 const isOwner = () => demo.me.mine[0]?.role === 'owner';
 const limit = () => demo.me.orgs[0]?.approve_over_rp;
-const paidNow = (r: Row, now: string) => ({ paid: !!r.paid, paid_at: r.paid ? now : null });
+/** Paid when it was written down, or (`paid_at`) already before it was written down again. */
+const paidNow = (r: Row, now: string) => ({ paid: !!r.paid, paid_at: r.paid ? r.paid_at || now : null, paid_how: r.paid ? r.paid_how || 'cash' : null });
 /** An amount above the limit waits for the owner's yes. */
 const approval = (r: Row, now: string) => {
   const waits = !!limit() && !isOwner() && n(r.amount_rp) > limit()! && r.kind !== 'repay';
@@ -72,12 +73,18 @@ const FILL_IN: Record<string, (r: Row, now: string) => Row> = {
   cash: (r, now) => cashExpected(demo.data, r, now),
 };
 
+/** A record that is written down again: the wrong one is put away, and the right one keeps its time and the time it was paid. */
+function takePlace(name: string, { replaces }: Row, now: string): Row {
+  if (!replaces) return {};
+  const { created_at, paid_at } = changeRecord(name, replaces, { deleted_at: now });
+  return { created_at, paid_at };
+}
 function addRecord(name: string, sent: Row): Row {
   const [table, list] = RECORDS[name], rows = (lists()[list] ||= []);
   const known = rows.find((r) => r.id === sent.id);
   if (known) return known;
   const now = new Date().toISOString();
-  const row: Row = { id: crypto.randomUUID(), created_at: now, ...sent, created_by: me(), updated_at: now };
+  const row: Row = { id: crypto.randomUUID(), created_at: now, ...sent, ...takePlace(name, sent, now), created_by: me(), updated_at: now };
   Object.assign(row, FILL_IN[name]?.(row, now));
   rows.push(row);
   effects(demo.data, table, row, 1);
@@ -86,7 +93,7 @@ function addRecord(name: string, sent: Row): Row {
 
 /** Times and names that the server sets itself, whatever was sent. */
 const setByServer = (sent: Row, now: string): Row => ({
-  ...(sent.paid ? { paid_at: now } : {}),
+  ...(sent.paid ? { paid_at: now, paid_how: sent.paid_how || 'cash' } : {}),
   ...('approved_at' in sent ? { approved_at: now, approved_by: me() } : {}),
   ...('pay_ok_at' in sent ? { pay_ok_at: now, pay_ok_by: me() } : {}),
 });
@@ -118,14 +125,13 @@ function sync(since: Record<string, number> = {}): Row {
 }
 const backup = () => ({ organizations: demo.me.orgs, tax_settings: [demo.data.tax], ...Object.fromEntries(Object.values(RECORDS).map(([table, list]) => [table, lists()[list] || []])) });
 
-const asText = (photo: Blob) => new Promise<string>((done) => { const r = new FileReader(); r.onload = () => done(String(r.result)); r.readAsDataURL(photo); });
 type Route = (sent: any, query: Record<string, string | undefined>, rest: string) => unknown;
 const ROUTES: Record<string, Route> = {
   'GET me': () => demo.me,
   'GET sync': (_, { since }) => sync(since ? JSON.parse(since) : {}),
   'GET backup': backup,
   'GET photos': (_, __, path) => photoFile(demo.photos?.[path] || ''),
-  'PUT photos': async (photo: Blob, _, path) => { demo.photos = { ...demo.photos, [path]: await asText(photo) }; return { path }; },
+  'PUT photos': async (photo: Blob, _, path) => { demo.photos = { ...demo.photos, [path]: await photoText(photo) }; return { path }; },
   'PATCH tax': (sent) => Object.assign(demo.data.tax!, sent),
   'PATCH company': (sent) => Object.assign(demo.me.orgs[0], sent),
   'DELETE team': (_, { id }) => { demo.data.members = demo.data.members.filter((m) => m.id !== id); return { id }; },

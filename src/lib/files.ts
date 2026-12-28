@@ -77,7 +77,7 @@ export function downloadHistory() {
   const head = { buys: t('xBuys'), runs: t('xRuns'), sales: t('xSales') }[h.kind];
   const rows = h.rows.map((r): Cell[] => {
     const first: Cell[] = [r.day, M.clock(r.created_at), r.mill, r.who];
-    const no = String(r.id).replace(/-/g, '').slice(0, 8).toUpperCase(), paid = r.paid ? t('paidL') : t('unpaidL');
+    const no = String(r.id).replace(/-/g, '').slice(0, 8).toUpperCase(), paid = r.paid ? `${t('paidL')}, ${t('hows')[r.paid_how || 'cash'].toLowerCase()}` : t('unpaidL');
     if (h.kind === 'buys') return [...first, one(r.gross_kg), one(r.deduction_kg), one(r.net_kg), one(r.moisture_pct), Number(r.price_per_kg), r.total, paid, no];
     if (h.kind === 'runs') return [...first, one(r.paddy_kg), one(r.rice_kg), one(r.yield), one(r.broken_kg), one(r.bran_kg), one(r.husk_kg), one(r.head_rice_pct), no];
     return [...first, t('items')[r.item || 'rice'], one(r.kg), Number(r.price_per_kg), r.total, paid, no];

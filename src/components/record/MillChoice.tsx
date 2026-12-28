@@ -1,6 +1,6 @@
 'use client';
 
-// "Which mill?": only shows when this person may record at more than one.
+// "Which mill?": only shows when this person may record at more than one. A saved record stays at its mill.
 import { useApp } from '@/lib/store';
 import { millsFor, type Flow } from '@/lib/flow';
 import type { Id } from '@/lib/types';
@@ -9,7 +9,7 @@ export default function MillChoice({ flow, pickMill }: { flow: Flow; pickMill: (
   const app = useApp();
   const { V, t, f, isId } = app;
   const mills = millsFor(app, flow.kind);
-  if (mills.length < 2) return null;
+  if (mills.length < 2 || flow.wrong) return null;
   const today = (id: Id) => {
     const s = V.snapOf(id)!;
     return flow.kind === 'sell' ? `${f.tn(s.stock.rice)} ${isId ? 'beras di gudang' : 'rice in stock'}` : `${f.tn(s.paddyInKg)} ${isId ? 'masuk hari ini' : 'in today'}`;

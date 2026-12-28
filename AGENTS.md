@@ -20,7 +20,8 @@ People record the day (trucks, paddy bought, milling results, sales, stock count
 - Indonesian first, English as well.
 
 **Approved design (do not change without asking):** black text on white. Colour only for profit, loss and warnings. The mills are swipe cards on the phone.
-**The menu on the left is the only part they kept of a redesign (Dec 28, 2026: "the only thing i like about the ui is the sidebar ... return the ui/ux into the previous version ... but keep the sidebar"):** it comes from the branch `sharper-screens` and has its own colours, letters (Golos Text), drawings and page names. Don't spread its look to the pages, and don't bring other parts of that branch over without asking.
+**The menu on the left (Dec 28, 2026):** of a whole redesign (branch `sharper-screens`) the owner kept only this menu: its groups, order, names, counts and the record button at the top. Then they asked for it "in the same style with a premium look as the rest of the webapp". So it is drawn with the colours, Geist, `.ico`, `.pill` and thin lines of the pages. Keep it that way, give it no palette or letters of its own, and don't bring other parts of that branch over without asking.
+**From the same branch came five money fixes ("yes", Dec 28, 2026):** cash or transfer, the milling cost, counting stock, odd prices, and putting old records right. Its pages for farmers, buyers, stock and monthly profit, and paying in parts, stayed out.
 **The owner's rule for the computer (Dec 27, 2026: "for the website dont use side by side card, instead just make all the card vertically"):** everything stands in ONE column. Never put cards, blocks or big-number tiles next to each other; a new block goes below the last one. Tables, charts, the side menu, and a label with its value on one line keep their shape.
 
 ## 2. How it is built
@@ -31,7 +32,7 @@ People record the day (trucks, paddy bought, milling results, sales, stock count
 - **The rules live in the database:** each request runs as the signed-in person in one transaction, so row-level security, triggers and limits in `db/*.sql` decide everything. A mistake in a route cannot show one company's data to another.
 - **Logins:** Better Auth inside the app. **Emails:** `nodemailer` through `SMTP_URL`. **Photos:** in the database, or in S3-style storage through `aws4fetch`.
 - **Look:** plain CSS in `src/app/giling.css` (the approved design) and `src/app/side-menu.css` (the menu on the left; every rule starts with `.side`). Tailwind 4 is there for new work, without its reset and in a lower layer, so these two always win.
-- Others: `@fontsource-variable/geist` (fonts bundled; the menu's Golos Text is a file in `src/app/fonts`), `fflate` (zips .xlsx files). `npm audit` was at 0 on Dec 27, 2026.
+- Others: `@fontsource-variable/geist` (fonts bundled), `fflate` (zips .xlsx files). `npm audit` was at 0 on Dec 27, 2026.
 
 ### File map
 
@@ -53,7 +54,8 @@ src/lib/store.ts, view.ts       all state in one object S; V = makeView(S): ever
 src/lib/model.ts, model/        every sum, one file per subject. Pure functions, no DOM. The roles table CAN is in people.ts
                                 (screen only). model.ts only passes them on; basics.ts and daily.ts are shared inside
 src/lib/actions.ts, saves.ts    small taps, toasts and the sheet; everything that writes a record
-src/lib/flow.ts                 one record being typed in the sheet: steps, checks, saving
+src/lib/flow.ts                 one record being typed in the sheet: its steps, starting values and typing. flow-check.ts: the sums,
+                                the rules and the odd price. flow-save.ts: saving it, or putting it in the place of a wrong one
 src/lib/session.ts, login.ts    who is signed in, opening and signing out; the sign-in, 2-step and company forms
 src/lib/api.ts, records.ts      every request goes through api(); the route of each table, photos
 src/lib/load.ts, sync.ts        loading a company (all, then only changes); uuid, isRetryable, mergeRows, newestChange
@@ -68,7 +70,7 @@ src/server/sync.ts, sync-parts.ts   GET /api/sync as one SQL question. me.ts, ba
 src/server/login.ts, login-rules.ts, auth-route.ts   Better Auth, our rules on top, which login routes are open
 src/server/limits.ts, mail.ts, photos.ts, photo-store.ts, errors.ts
 
-db/01 to 10                     the database, in order (section 5)
+db/01 to 11                     the database, in order (section 5)
 scripts/db-setup.mjs            npm run db:setup. db-connect.mjs: reads .env, for scripts and tests
 scripts/finish-build.mjs        after next build: safety rules in every page, and public/sw.js from sw.template.js
 scripts/demo.mjs, preview-data.mjs   npm run demo; making preview/preview-data.json again. ts-hooks.js: src/ in plain Node
@@ -87,14 +89,14 @@ next.config.ts                  safety headers, demo folder, Wi-Fi addresses tha
 
 - **Opening:** layout → `Start` (nothing is drawn on the server) → `boot()` (demo answers, language, phone or computer) → `Giling`. Its `Gate` shows what comes first, whatever address was opened: the 2-step code, signing in or a new password, starting a company, then the page.
 - **`OpenPage`** looks the address up in `pages.ts`. Someone who may not open a page goes to `/`. This is only for the screen; the database decides what they can read.
-- The phone has four tabs (`/`, `/margin`, `/alerts`, `/menu`) and the + button. `/menu` is only for the phone and reads `GROUPS`. The computer has the menu on the left, `web/SideMenu.tsx`, with groups of its own, its drawings in `SideIcon.tsx` and its page names under `side` in the words. The letters on the keyboard still open pages; the menu doesn't show them.
+- The phone has four tabs (`/`, `/margin`, `/alerts`, `/menu`) and the + button. `/menu` is only for the phone and reads `GROUPS`. The computer has the menu on the left, `web/SideMenu.tsx`, with groups of its own, `ICONS` for the lines that need another drawing than in `pages.ts`, and page names under `side` in the words. The letters on the keyboard still open pages; the menu doesn't show them.
 - **One store.** Change `S` only through `set()` and the functions around it. A component reads `useApp()` (`{ S, V, data, t, f, isId }`), or `useBase()` before a company is open. Don't work the same thing out again in a component. Which page is open is in the address, never in `S`.
 - **Links:** `<PageLink to="expenses">` in a component, `goTo()` from other code. Never write an address by hand.
 - **Forms:** `SaveForm` with `Field` and `Pick`. Inputs are uncontrolled, so a refresh in the background never wipes what someone is typing. A second tap while saving is ignored.
 - **Tests find things** by `data-...` attributes and ids (`data-page`, `data-flow`, `data-save`, `form[data-form=...]`, `#p-<page name>`, `#wm`). Keep them.
 - `style={{...}}` on an element is fine. A `<style>` tag, a style string or an inline script is blocked in the built app.
 
-**Adding a page:** 1. `src/app/<address>/page.tsx`: `'use client'`, one line of comment, `<Page name="...">` with the content. 2. Its name in `PageName` and a line in `PAGES` (and in `GROUPS` or `SETTINGS`) in `lib/pages.ts`; for the computer also in the groups of `web/SideMenu.tsx`, with a drawing in `SideIcon.tsx`. 3. Its name and line under `pages` in both languages. TypeScript complains until all are there. The offline copy picks it up by itself.
+**Adding a page:** 1. `src/app/<address>/page.tsx`: `'use client'`, one line of comment, `<Page name="...">` with the content. 2. Its name in `PageName` and a line in `PAGES` (and in `GROUPS` or `SETTINGS`) in `lib/pages.ts`; for the computer also in the groups of `web/SideMenu.tsx`. 3. Its name and line under `pages` in both languages. TypeScript complains until all are there. The offline copy picks it up by itself.
 
 ## 4. The API
 
@@ -116,14 +118,14 @@ next.config.ts                  safety headers, demo folder, Wi-Fi addresses tha
 - **Errors:** `{ code, message, hint? }`. 42501 → 403; 23505, 23503 → 409; P0001, 22xxx, 23xxx → 400; `no_login` 401; `bad_request` 400; `other_site` 403; `too_big` 413; `too_many` 429; no database 503; anything else 500 `server` without details. Only messages our own rules raise are passed on. The browser translates by hint, then code (`WORDS` in actions.ts and login.ts).
 
 **Adding a feature with its own table:**
-1. `db/11_<name>.sql`: table, `enable row level security`, grants to `app_user`, policies with `my_mill_ids` or `my_org_ids`, and its triggers (stamp, z_touch, audit, guard, locked, guard_new, limits, links).
+1. `db/12_<name>.sql`: table, `enable row level security`, grants to `app_user`, policies with `my_mill_ids` or `my_org_ids`, and its triggers (stamp, z_touch, audit, guard, locked, guard_new, limits, links).
 2. `src/app/api/<name>/route.ts` with `records(...)`, and its line in `ROUTES` (lib/records.ts).
 3. For the screens: `types.ts`, `sync-parts.ts` + `sync.ts`, `CHANGING` in load.ts, `LISTS` in outbox.ts, `TABLES` in backup.ts, `RECORDS` in preview.ts.
 4. Tests: `samples` and `changes` in tests/api/api-help.js, `MAY` in attack-every-table.test.js, `TABLES` in attack.test.js, and attacks of its own.
 
 ## 5. Database
 
-`npm run db:setup` runs `db/*.sql` in name order, each once, completely or not at all, and remembers them in `public.db_files`. **Never edit a file that ran on a real database: add `11_...sql`.** Use `NOT VALID` for new checks on tables that have rows.
+`npm run db:setup` runs `db/*.sql` in name order, each once, completely or not at all, and remembers them in `public.db_files`. **Never edit a file that ran on a real database: add `12_...sql`.** Use `NOT VALID` for new checks on tables that have rows.
 
 | File | What is in it |
 |---|---|
@@ -137,18 +139,20 @@ next.config.ts                  safety headers, demo folder, Wi-Fi addresses tha
 | 08_photos_history | photo rules, `check_photo`, `write_audit` |
 | 09_totals | views: mill_stock, advance_balance, order_status, monthly_turnover, activity, org_people |
 | 10_triggers | one table: which check runs on which table, and when |
+| 11_money_fixes | `paid_how` and `how` (cash or transfer), `replaces` with `replace_wrong`, `stamp_paid_how`; newer versions of `only_hide_or_pay` and `cash_expected`; its own triggers |
 
 - **Roles:** the app connects as the database's owner (on Neon not a superuser) and turns into `app_user` (nologin) per request. `app_user` gets only what the files grant. New functions are closed to everyone by default; grant each one by name.
 - **Only the login code, the try limits and `db:setup` work as the owner.** Everything about records must go through `asPerson`.
 - **People** belong to a company by confirmed email (`memberships.email`, lower case). `mill_id` null means all mills; owners always have null. `my_email()` answers only for a confirmed, not banned person, and every rule goes through it.
-- **Records are never edited or deleted for good.** A mistake is hidden (`deleted_at`) and recorded again, so two phones never overwrite each other. Stock is the sum of the moves, never typed in.
+- **Records are never edited or deleted for good.** A mistake is hidden (`deleted_at`) and recorded again, so two phones never overwrite each other. Stock is the sum of the moves, never typed in: a stock count saves the difference.
+- **Putting a purchase, milling result or sale right** is one insert with `replaces` = the wrong record (owner and managers). `replace_wrong` hides the wrong one in the same step, so there is never both or neither, and the right one keeps its time and the time it was paid. It is sent straight to the server, never through the outbox. A photo is sent again under the new id.
 - Money is whole rupiah, weight kg, times UTC. `net_kg` and `total_rp` are generated columns, so they are empty inside BEFORE triggers.
-- **Triggers at the same moment run by name:** `gone_order` before `links`, `locked` before `money`, `z_touch` last.
+- **Triggers at the same moment run by name:** `a_replace` first, `gone_order` before `links`, `locked` before `money`, `money` before `paid_how`, `z_touch` last.
 - **`from_app()` is always false inside a SECURITY DEFINER function.** Those read `current_setting('role', true) = 'app_user'` instead.
 - Limits per day count by `updated_at`, which the server sets, so a backdated record cannot dodge them.
 - The views (except `mill_stock`) run with the owner's rights and filter themselves with `my_org_ids` / `my_mill_ids`, `security_barrier` on. So a gate clerk sees a farmer's whole advance, and the operator sees deliveries without reading sales.
 - Advances: `cap_advance` lowers what a purchase keeps back to what is still owed, so no purchase is refused or lost. It, repayments, hiding and approving take the same lock (`'advance:' || farmer_id`). Advances that wait for the owner do not count.
-- Cash: expected = last count + paid sales + repayments − paid purchases (without the part kept back) − approved expenses − approved advances at that mill since then. The first count has nothing to compare with.
+- Cash: expected = last count + paid sales + repayments − paid purchases (without the part kept back) − approved expenses − approved advances at that mill since then, only what was paid in cash. The first count has nothing to compare with. An advance without a mill is in no cash box, so the forms start with the open mill.
 
 ### Who may do what (the database decides; `CAN` in lib/model/people.ts only hides buttons)
 
@@ -215,7 +219,7 @@ Someone with one mill gets all of this for that mill only. Everyone reads their 
 - **`refresh()`** runs one at a time and redraws only when records changed. News is checked every minute and when the app comes back in view. On Neon this keeps the database awake while any screen is open, which uses its monthly hours.
 - **sw.js** keeps every page, its Next.js content (the `RSC` requests) and every file, never an API answer. Its address must stay `/sw.js` and the app's address must stay the same, or phones lose records that were not sent. A new version takes over and reloads the page. It is off under `npm run dev` and in the demo, and needs https or localhost.
 - **Speed:** Jakarta is a fixed UTC+7 in `dayKey` (Intl per row once took minutes). `MEMO` in model/basics.ts and the view in store.ts remember results per data object: never change what they return, make a new object. Policies use `in (select my_mill_ids(...))`, worked out once per request instead of per row.
-- **Costs:** `millTerms` uses expenses ÷ rice over 30 days when there are both, else the mill's setting. **Tax:** the numbers of the 0.5% rule are in `M.TAX`; if the law changes, change those (model/tax.ts) and `taxWhy`, `taxPerson` in words/id-legal.ts and en-legal.ts.
+- **Costs:** `millTerms` uses expenses ÷ rice over 30 days once there are expenses in every one of the last four weeks, else the mill's setting. One diesel receipt must never replace the whole milling cost. **Tax:** the numbers of the 0.5% rule are in `M.TAX`; if the law changes, change those (model/tax.ts) and `taxWhy`, `taxPerson` in words/id-legal.ts and en-legal.ts.
 
 ## 8. Running and testing
 
@@ -256,13 +260,14 @@ Everything must pass before you push. **Never point the tests at the real databa
 - **Lost or stuck records:** a login that ran out dropped records (401 is retryable); one refused record blocked all others; refusals showed as "needs signal" because the error had no status; `randomUUID` missing on plain http.
 - **Forms:** a background refresh wiped what someone typed; every button was `type=submit`; whole-number steps blocked decimals like 35.5.
 - **Rules that had holes:** a truck re-linked to another company's farmer; clerks recording a purchase as paid or backdated; the accountant deleting sales; a daily cap that never fired because of `from_app()` in a SECURITY DEFINER function; a cap dodged by backdating; a new mill failing its own read rule (`can_see_mill` reads only memberships for that reason); removing a mill for good was blocked by `locked` through `advances.mill_id`.
-- **Look:** long toasts cut off on phones; icons shrinking without `flex:none`; Rp0 shown as "Rp0,0 jt"; class names that clash in `giling.css` (search before you add one).
+- **Look:** long toasts cut off on phones; icons shrinking without `flex:none`; Rp0 shown as "Rp0,0 jt", and Rp350.000 as "Rp0,4 jt" (`jt` writes less than a million in full); class names that clash in `giling.css` (search before you add one).
+- **Money:** a bank transfer counted as cash; a stock count added to the old stock; bran and husk starting at the price of rice, and a price with a zero too many saved without a word (`oddPrice`); a photo read with `fetch()` from a `blob:` link, which the safety rules block (use `loadPhoto`).
 - **Dates:** the yearly return pointed at a day already gone. KBLI 10611 is not rice in KBLI 2025; rice milling is 10631.
 - **Next.js:** it writes small start-up scripts in every page, so the safety rules need their fingerprints; it asks for page content with an `RSC` header, so the offline copy needs that too.
 
 ## 10. Git
 
-- Repo `agiewinata/factory_tool`, public. There is no `main`: `git remote show origin` names the default branch, which still holds the version from before React. The work is on `nextjs-screens`.
+- Repo `agiewinata/factory_tool`, public. There is no `main`: `git remote show origin` names the default branch, which still holds the version from before React. The work is on `old-look-new-sidebar`, which goes on from `nextjs-screens`.
 - Do not open or merge a pull request until the owner says so.
 - Never commit keys, `.env` or personal data. `public/sw.js`, `.next` and `.next-demo` are made by the build and stay out.
 

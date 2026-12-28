@@ -16,8 +16,8 @@ function make(lang: Lang) {
   };
   /** Rp12.500 */
   const rp = (v: number | null | undefined) => (v == null ? '–' : (v < 0 ? '−' : '') + 'Rp' + fmt(Math.abs(Math.round(v))));
-  /** Rp12,5 jt (millions) */
-  const jt = (v: number | null | undefined) => (v == null ? '–' : Math.round(v) === 0 ? 'Rp0' : (v < 0 ? '−' : '') + 'Rp' + fmt(Math.abs(v) / 1e6, 1) + (isId ? ' jt' : 'M'));
+  /** Rp12,5 jt (millions). Under a million in full, because Rp350.000 is not Rp0,4 jt. */
+  const jt = (v: number | null | undefined) => (v == null || Math.abs(Math.round(v)) < 1e6 ? rp(v) : (v < 0 ? '−' : '') + 'Rp' + fmt(Math.abs(v) / 1e6, 1) + (isId ? ' jt' : 'M'));
   /** +Rp250 or −Rp250 */
   const sg = (v: number | null | undefined) => (v == null ? '–' : (v >= 0 ? '+' : '−') + 'Rp' + fmt(Math.abs(Math.round(v))));
   /** Tonnes from kilos: 1,2 t */

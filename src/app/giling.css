@@ -453,3 +453,8 @@ code.sec-key{font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-
 .how .e-tr b.k{font-weight:600}
 .e-note.wrn{color:var(--warn)}
 .row .pls{display:inline-flex;width:28px;justify-content:center;flex:none}
+/* paying a receipt in cash or by transfer; a price that looks wrong; putting a saved record right */
+.payhow{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:14px 0;border-bottom:1px solid var(--line)}.payhow>span{flex:1 0 100%;font-size:15px;color:var(--ink2)}.payhow .swap{margin-left:auto}
+.odd{align-items:flex-start;margin-top:10px;border-top:1px solid var(--line)}.odd .dot{margin-top:9px;color:var(--warn)}.odd .swap{color:var(--ink)}.odd .s{display:block}
+.review b{margin-left:auto;text-align:right}.review .swap{min-height:0;padding:12px 0;margin:-12px 0}
+.row .s .swap{min-height:0;padding:12px 0;margin:-12px 0}.swap.neg{color:var(--bad)}

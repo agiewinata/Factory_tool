@@ -15,10 +15,10 @@ export const watch: typeof id = {
   okSent: 'This advance waits for the owner to approve it.', needsOkErr: 'A payment above the limit needs the owner to approve it first.', payNeedsOk: 'Needs owner OK',
   cashLast: 'Last count', cashNone: 'No cash counts yet.', cashShortT: 'Short in the cash box', cashShortS: 'at each mill\'s last count',
   cashCountT: 'Count the cash', cashCountL: 'Cash in the box now (Rp)', cashSave: 'Save count',
-  cashHint: 'Count the cash in the box and type the amount. The app works out what should be there: the last count, plus paid sales and advances paid back, minus payments to farmers, expenses and advances given.',
+  cashHint: 'Count the cash in the box and type the amount. The app works out what should be there: the last count, plus paid sales and advances paid back, minus payments to farmers, expenses and advances given. What was paid by bank transfer is left out.',
   cashFirst: 'first count', cashExact: 'exact', cashNear: (x: string) => `off by ${x}`, cashShortL: (x: string) => `${x} short`, cashOverL: (x: string) => `${x} over`, cashShould: (x: string) => `should be ${x}`,
   partsT: 'How it adds up', cashShouldL: 'Should be there', cashAll: 'All counts',
-  cashParts: { opening: 'Last count', sales: 'Paid sales', repaid: 'Advances paid back in cash', paddy: 'Paid to farmers', expenses: 'Expenses', advances: 'Advances given' },
+  cashParts: { opening: 'Last count', sales: 'Sales, cash', repaid: 'Advances paid back, cash', paddy: 'Paid to farmers, cash', expenses: 'Expenses, cash', advances: 'Advances given, cash' },
   sigOpen: 'To check', sigWeek: 'last 7 days', sigChecked: 'Checked', sigCheckedS: 'marked as checked', sigDone: 'Checked',
   sigHint: 'A warning sign is not proof of cheating. Check the record first, then ask the person kindly.', sigOpenL: 'To check', sigSeenL: 'Checked', sigNone: 'No warning signs. Everything looks normal.',
   sig: {
@@ -33,6 +33,6 @@ export const watch: typeof id = {
   logN: 'Changes', log30: 'last 30 days', logHides: 'Records deleted', logList: 'Who changed what', logWhoL: 'Person', logAll: 'Everyone', logNone: 'No changes in the last 30 days.',
   logHint: 'Deletions, payments, approvals and other changes. New records are not listed here, because each record already keeps who made it.',
   logVerb: { deleted_at: 'deleted', DELETE: 'removed for good', paid: 'marked paid', approved_at: 'approved', pay_ok_at: 'cleared to pay', closed_at: 'closed', done_at: 'sent off', last_service_on: 'serviced', other: 'changed' },
-  logThing: { paddy_purchases: 'a paddy purchase', milling_runs: 'a milling result', sales: 'a sale', stock_adjustments: 'a stock adjustment', gate_visits: 'a truck', expenses: 'an expense', advances: 'an advance', orders: 'an order', cash_counts: 'a cash count', permits: 'a permit', tax_settings: 'the tax details', machines: 'a machine', mills: 'a mill', farmers: 'a farmer', buyers: 'a buyer', memberships: 'a team member', organizations: 'the company' },
+  logThing: { paddy_purchases: 'a paddy purchase', milling_runs: 'a milling result', sales: 'a sale', stock_adjustments: 'a stock count', gate_visits: 'a truck', expenses: 'an expense', advances: 'an advance', orders: 'an order', cash_counts: 'a cash count', permits: 'a permit', tax_settings: 'the tax details', machines: 'a machine', mills: 'a mill', farmers: 'a farmer', buyers: 'a buyer', memberships: 'a team member', organizations: 'the company' },
   logField: { name: 'name', role: 'role', phone: 'phone', village: 'village', need_photo: 'photo rule', approve_over_rp: 'approval limit', milling_cost_per_kg: 'milling cost', byproduct_per_kg: 'by-products', hpp_per_kg: 'cost price', het_per_kg: 'top price', capacity_t_day: 'capacity', service_every_days: 'service schedule' },
 };

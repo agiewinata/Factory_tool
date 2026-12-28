@@ -1,6 +1,6 @@
 // Watching over the mill: what the gate clerk may see, approvals, scale photos, cash counts, warning signs, permits and tax.
 import assert from 'node:assert/strict';
-import { buyUntilCheck, close, go, mail, save, see, settle, sheet, shot, signUp, sql, step, submit, text } from './helpers.mjs';
+import { buyUntilCheck, close, go, keys, mail, next, save, see, settle, sheet, shot, signUp, sql, step, submit, text } from './helpers.mjs';
 import { clerksPhone, ownersPhone } from './people.mjs';
 
 const day = (plus) => new Date(Date.now() + 7 * 3600000 + plus * 864e5).toISOString().slice(0, 10);
@@ -80,10 +80,30 @@ export default async function oversight() {
     const [{ pay_ok_at }] = await sql('select pay_ok_at from public.paddy_purchases where id = $1', [purchase.id]);
     assert.ok(pay_ok_at, 'payment cleared');
   });
-  await step('cash count: a short count shows as a warning sign with the amount', async () => {
+  await step('a purchase that is put right keeps its scale photo', async () => {
+    await go(p, 'history');
+    await p.locator(`[data-fix="${purchase.id}"]`).click();
+    await sheet(p).locator('.pp img').waitFor();
+    await sheet(p).locator('.review [data-edit]').nth(1).click(); // the weight
+    await keys(p, '810');
+    await next(p);
+    await save(p);
+    await close(p);
+    const [right] = await sql('select id, photo from public.paddy_purchases where replaces = $1', [purchase.id]);
+    assert.equal(right.photo, `${purchase.mill_id}/${right.id}.jpg`);
+    const sizes = await p.evaluate((paths) => Promise.all(paths.map(async (path) => (await (await fetch(`/api/photos/${path}`)).blob()).size)), [purchase.photo, right.photo]);
+    assert.equal(sizes[0], sizes[1], 'the same picture');
+  });
+  await step('cash count: a transfer is not in the box, and a short count shows as a warning sign with the amount', async () => {
     await go(p, 'cash');
     await submit(p, 'cash', { counted_rp: '2000000' });
     await see(p, '#p-cash .row', /Rp2\.000\.000/);
+    await go(p, 'payments');
+    const sold = p.locator('#p-payments [data-pay^="sales:"]'), open = await sold.count();
+    await sold.first().click();
+    await p.click('#p-payments [data-how=transfer]');
+    await p.waitForFunction((n) => document.querySelectorAll('#p-payments [data-pay^="sales:"]').length === n, open - 1);
+    await go(p, 'cash');
     await submit(p, 'cash', { counted_rp: '1800000' });
     await see(p, '#p-cash .row', /kurang Rp200\.000/);
     await p.locator('#p-cash details.parts summary').first().click();
@@ -98,6 +118,7 @@ export default async function oversight() {
     await go(p, 'changes');
     await see(p, '#p-changes', /mengizinkan bayar pembelian gabah 800 kg/);
     assert.match(await text(p, '#p-changes'), /menghapus pembelian gabah/);
+    assert.match(await text(p, '#p-changes'), /memperbaiki pembelian gabah 810 kg/);
     await shot(p, '36-phone-changes');
     // The rules go off again for the rest of the tests.
     await go(p, 'approvals');

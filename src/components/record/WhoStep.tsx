@@ -14,7 +14,7 @@ export default function WhoStep({ flow, change, pickMill }: StepProps & { pickMi
   return (
     <>
       <MillChoice flow={flow} pickMill={pickMill} />
-      {flow.kind === 'buy' && <WaitingTrucks flow={flow} change={change} />}
+      {flow.kind === 'buy' && !flow.wrong && <WaitingTrucks flow={flow} change={change} />}
       <h2>{selling ? t('toWho') : t('who')}</h2>
       <PeoplePicker flow={flow} change={change} />
       {selling && (

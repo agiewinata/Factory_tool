@@ -4,7 +4,7 @@ import { T, type Words } from './i18n';
 import { formats, type Formats } from './format';
 import { saved } from './storage';
 import { gateDone, makeView, startCalc, type Calc, type View } from './view';
-import type { HistoryKind } from './model';
+import type { HistoryKind, HistoryRow } from './model';
 import type { Id, Lang, Me, Membership, Org, OrgData, PermitKind } from './types';
 
 export type AuthMode = 'in' | 'up' | 'forgot' | 'newpw';
@@ -13,7 +13,8 @@ export type Period = 'week' | 'month' | 'lastMonth' | '30' | '90';
 /** What the add-a-record sheet shows. */
 export type SheetContent =
   | { kind: 'menu' }
-  | { kind: 'flow'; flow: FlowKind; gate?: Id; who?: Id | null; whoName?: string }
+  /** `wrong`: a saved record that is put right. */
+  | { kind: 'flow'; flow: FlowKind; gate?: Id; who?: Id | null; whoName?: string; wrong?: HistoryRow }
   | { kind: 'newmill' }
   | { kind: 'permit'; permit: PermitKind; renew: Id | null };
 /** 2-step login: is it on, and the link for the authenticator app while someone is turning it on. */

@@ -21,15 +21,17 @@ export const remove = (table: Table, id: Id): Promise<any> => api(ROUTES[table],
 
 export const sendPhoto = (path: string, photo: Blob): Promise<any> => api(`photos/${path}`, { method: 'PUT', body: photo });
 
+export async function loadPhoto(path: string): Promise<Blob> {
+  const photo = await api<Blob>(`photos/${path}`);
+  if (!(photo instanceof Blob)) throw problem(0);
+  return photo;
+}
 const photos = new Map<string, Promise<string>>();
 /** A scale photo as a link the page can show; kept while the app is open. */
 export function photoUrl(path: string): Promise<string> {
   const known = photos.get(path);
   if (known) return known;
-  const loading = api<Blob>(`photos/${path}`).then((photo) => {
-    if (!(photo instanceof Blob)) throw problem(0);
-    return URL.createObjectURL(photo);
-  });
+  const loading = loadPhoto(path).then((photo) => URL.createObjectURL(photo));
   photos.set(path, loading);
   loading.catch(() => photos.delete(path));
   return loading;

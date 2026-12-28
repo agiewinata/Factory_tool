@@ -3,7 +3,8 @@
 // A step that asks one number: the weight, the moisture, the rice that came out, or the price.
 import { useState } from 'react';
 import { useApp } from '@/lib/store';
-import { num, typeKey, yieldOf, type NumberKey, type StepProps } from '@/lib/flow';
+import { num, typeKey, type NumberKey, type StepProps } from '@/lib/flow';
+import { yieldOf } from '@/lib/flow-check';
 import Keypad from './Keypad';
 
 const UNITS: Record<NumberKey, string> = { kg: 'kg', moisture: '%', rice: 'kg', price: 'Rp/kg' };

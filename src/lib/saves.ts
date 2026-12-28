@@ -9,7 +9,7 @@ import * as records from './records';
 import { refresh, sendOutbox, showPending } from './refresh';
 import { getApp, getBase, set } from './store';
 import type { Values } from '@/components/ui/Form';
-import type { Id, Machine, Mill } from './types';
+import type { How, Id, Item, Machine, Mill } from './types';
 
 const t: ReturnType<typeof getBase>['t'] = (k) => getBase().t(k);
 const num = (x: string | null | undefined) => (x === '' || x == null ? null : Number(x));
@@ -28,24 +28,21 @@ function savedHere(message: string = t('setSaved')): 'queued' {
   return 'queued';
 }
 
-/** A change to a saved record, with the message to show. Says why when it is refused. */
-async function change(table: records.Table, id: Id, values: Record<string, unknown>, done: string, force = true) {
+/** A change to a saved record, with the message to show. Says why when it is refused, and gives back whether it was done. */
+async function change(table: records.Table, id: Id, values: Record<string, unknown>, done: string, force = true): Promise<boolean> {
   try {
     await records.change(table, id, values);
     toast(done);
     await refresh({ force });
-  } catch (e) { toast(errMsg(e)); }
+    return true;
+  } catch (e) { toast(errMsg(e)); return false; }
 }
 
 // ------------------------------------------------------------ one tap
 
 /** Deletes a record (it is hidden, never removed for good). */
-export async function hideRecord(table: records.Table, id: Id) {
-  if (confirm(t('hideQ'))) await change(table, id, { deleted_at: nowIso() }, t('hidden'), false);
-}
-export async function markPaid(table: 'paddy_purchases' | 'sales', id: Id) {
-  if (confirm(t('payQ'))) await change(table, id, { paid: true }, t('paidOk'), false);
-}
+export const hideRecord = async (table: records.Table, id: Id) => confirm(t('hideQ')) && change(table, id, { deleted_at: nowIso() }, t('hidden'), false);
+export const markPaid = (table: 'paddy_purchases' | 'sales', id: Id, how: How) => change(table, id, { paid: true, paid_how: how }, t('paidOk'), false);
 export const markServiced = (machineId: Id) => change('machines', machineId, { last_service_on: getApp().V.day }, t('servicedOk'), false);
 export async function closeOrder(id: Id) {
   if (confirm(t('closeQ'))) await change('orders', id, { closed_at: nowIso() }, t('closed'));
@@ -100,11 +97,14 @@ export async function addMillLike(v: Values): Promise<'done'> {
   goTo('mill', `?id=${m.id}`);
   return 'done';
 }
-/** Opening stock, or the difference found at a recount. */
-export async function adjustStock(v: Values) {
-  if (!num(v.kg)) throw refuse(t('mustPos'));
-  queue(org(), 'stock_adjustments', { mill_id: v.mill_id, item: v.item, kg: num(v.kg), note: v.note || null });
-  return savedHere();
+/** What was counted in the warehouse. The difference with the records is what is saved, so the stock becomes what was counted. */
+export async function countStock(v: Values) {
+  const counted = num(v.kg), known = getApp().V.snapOf(v.mill_id)?.stock[v.item as Item] ?? 0;
+  if (counted == null || !(counted >= 0)) throw refuse(t('badValue'));
+  const kg = Math.round((counted - known) * 10) / 10;
+  if (!kg) { toast(t('stockSame')); return 'queued'; }
+  queue(org(), 'stock_adjustments', { mill_id: v.mill_id, item: v.item, kg, note: v.note || null });
+  return savedHere(t('stockSaved'));
 }
 export async function addMember(v: Values) {
   await records.add('memberships', { org_id: org(), email: v.email.trim().toLowerCase(), role: v.role, mill_id: v.role === 'owner' ? null : v.mill_id || null });
@@ -121,7 +121,7 @@ export async function addExpense(v: Values) {
   const amount = num(v.amount_rp)!;
   if (!(amount > 0)) throw refuse(t('mustPos'));
   if (v.spent_on > today()) throw refuse(t('noFuture'));
-  queue(org(), 'expenses', { mill_id: v.mill_id, kind: v.kind, amount_rp: Math.round(amount), spent_on: v.spent_on, note: v.note.trim() || null }, waitsFor(amount));
+  queue(org(), 'expenses', { mill_id: v.mill_id, kind: v.kind, amount_rp: Math.round(amount), spent_on: v.spent_on, how: v.how, note: v.note.trim() || null }, waitsFor(amount));
   return savedHere();
 }
 export async function giveAdvance(v: Values) {
@@ -133,13 +133,13 @@ export async function giveAdvance(v: Values) {
   if (!name) throw refuse(t('nameNeeded'));
   const found = data.farmers.find((x) => x.name.toLowerCase() === name.toLowerCase());
   const farmer = found ? found.id : queue(org(), 'farmers', { org_id: org(), name });
-  queue(org(), 'advances', { org_id: org(), farmer_id: farmer, mill_id: v.mill_id || null, kind: 'give', amount_rp: Math.round(amount), given_on: v.given_on, note: v.note.trim() || null }, waitsFor(amount));
+  queue(org(), 'advances', { org_id: org(), farmer_id: farmer, mill_id: v.mill_id || null, kind: 'give', amount_rp: Math.round(amount), given_on: v.given_on, how: v.how, note: v.note.trim() || null }, waitsFor(amount));
   return savedHere(V.limit && !V.owner && amount > V.limit ? t('okSent') : undefined);
 }
 export async function repayAdvance(farmerId: Id, v: Values) {
   const left = getApp().V.advLeft.get(farmerId)?.left || 0, amount = Math.round(num(v.amount_rp)!);
   if (!(amount > 0) || amount > left) throw refuse(t('repayBad'));
-  queue(org(), 'advances', { org_id: org(), farmer_id: farmerId, kind: 'repay', amount_rp: amount, given_on: today() });
+  queue(org(), 'advances', { org_id: org(), farmer_id: farmerId, mill_id: v.mill_id || null, kind: 'repay', amount_rp: amount, given_on: today(), how: v.how });
   return savedHere();
 }
 export async function addOrder(v: Values) {

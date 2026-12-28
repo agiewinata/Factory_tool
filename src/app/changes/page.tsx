@@ -14,7 +14,7 @@ export default function ChangesPage() {
   const { S, data, t, f } = useApp();
   const rows = data.activity || [];
   const shown = rows.filter((a) => !S.logWho || a.user_id === S.logWho).slice(0, 200);
-  const deleted = rows.filter((a) => (a.changed || []).includes('deleted_at')).length;
+  const deleted = rows.filter((a) => M.isDelete(data, a)).length;
   return (
     <Page name="changes">
       <TwoFigures figures={[
@@ -48,16 +48,18 @@ function PersonPick({ rows }: { rows: Activity[] }) {
   );
 }
 
-/** One change: who did what, when, and the amount when there is one. */
+/** One change: who did what, when, and the amount when there is one. A record that was put right also says what it was before. */
 function Change({ a }: { a: Activity }) {
-  const { V, t, f } = useApp();
-  const { who, text, amount, bad } = describe(a, t, f);
+  const { V, data, t, f } = useApp();
+  const fixed = M.fixOf(data, a);
+  const { who, text, amount, bad } = describe(a, fixed, t, f);
   const mill = a.fields?.mill_id && V.snaps.length > 1 ? ` · ${V.snapOf(a.fields.mill_id)?.name || ''}` : '';
   return (
     <div className="row log">
       <span className={bad ? 'dot neg' : 'dot'} style={{ color: bad ? 'var(--bad)' : 'var(--ink3)' }} />
       <div className="main">
         <div className="s" style={{ display: 'block', color: 'var(--ink)', fontSize: 15 }}><b>{who}</b> {text}</div>
+        {fixed && <div className="s">{t('logFrom')([kgOf(a.fields || {}, f), a.fields?.price_per_kg && `${f.rp(Number(a.fields.price_per_kg))}/kg`].filter(Boolean).join(', '))}</div>}
         <div className="s">{M.clock(a.at)}{mill}</div>
       </div>
       {amount != null && <div className="r" style={{ fontSize: 15 }}>{f.rp(Number(amount))}</div>}
@@ -67,19 +69,20 @@ function Change({ a }: { a: Activity }) {
 
 /** The changes with a verb of their own ("deleted", "marked paid"); the first one that fits is used, any other says "changed". */
 const VERBS = ['deleted_at', 'pay_ok_at', 'approved_at', 'paid', 'closed_at', 'done_at', 'last_service_on'] as const;
+type Fields = Record<string, any>;
+const kgOf = (r: Fields, f: App['f']) => { const kg = r.gross_kg ?? r.kg ?? r.rice_kg; return kg != null ? `${f.fmt(Number(kg))} kg` : ''; };
 
-/** A change in words: "budi" + "deleted a paddy purchase 1.250 kg". */
-function describe(a: Activity, t: App['t'], f: App['f']) {
-  const changed = a.changed || [], r = a.fields || {};
+/** A change in words: "budi" + "deleted a paddy purchase 1.250 kg". A record that was put right goes by its right numbers. */
+function describe(a: Activity, fixed: M.Fixed | undefined, t: App['t'], f: App['f']) {
+  const changed = a.changed || [], r: Fields = fixed || a.fields || {};
   const verb = a.action === 'DELETE' ? 'DELETE' : VERBS.find((x) => changed.includes(x)) || 'other';
   const thing = t('logThing')[a.table_name as keyof Words['logThing']] || a.table_name;
-  const kg = r.gross_kg ?? r.kg ?? r.rice_kg;
-  const what = kg != null ? `${f.fmt(Number(kg))} kg` : r.name || r.plate || r.email || '';
+  const what = kgOf(r, f) || r.name || r.plate || r.email || '';
   const parts = verb === 'other' && changed.length ? ` (${changed.map((c) => t('logField')[c as keyof Words['logField']] || c).join(', ')})` : '';
   return {
     who: a.email ? a.email.split('@')[0] : t('someone'),
-    text: `${t('logVerb')[verb]} ${thing}${what ? ` ${what}` : ''}${parts}`,
+    text: `${fixed ? t('logFixed') : t('logVerb')[verb]} ${thing}${what ? ` ${what}` : ''}${parts}`,
     amount: r.amount_rp ?? (r.total_rp != null ? Number(r.total_rp) - Number(r.advance_rp || 0) : null) ?? r.counted_rp,
-    bad: verb === 'deleted_at' || verb === 'DELETE',
+    bad: !fixed && (verb === 'deleted_at' || verb === 'DELETE'),
   };
 }

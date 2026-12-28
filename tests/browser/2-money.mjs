@@ -1,9 +1,9 @@
 // The owner's phone: receipts, what is owed, history, the backup, expenses, advances, orders, the daily report and the printer.
 import assert from 'node:assert/strict';
-import { add, APP, buyUntilCheck, clearKeys, close, downloadExcel, go, keys, next, open, save, see, settle, sheet, shot, signIn, step, submit, text, waText } from './helpers.mjs';
+import { add, APP, buyUntilCheck, clearKeys, close, downloadExcel, go, keys, mail, next, open, save, see, settle, sheet, shot, signIn, sql, step, submit, text, waText } from './helpers.mjs';
 import { ownersPhone } from './people.mjs';
 
-const today = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+const today = (plus = 0) => new Date(Date.now() + 7 * 3600000 + plus * 864e5).toISOString().slice(0, 10);
 
 export default async function money() {
   const p = await ownersPhone();
@@ -41,6 +41,9 @@ export default async function money() {
     assert.ok(before >= 2, 'two unpaid purchases');
     assert.match(await text(p, '#p-payments'), /Pak Wahyu/);
     await unpaid.first().click();
+    await see(p, '#p-payments .payhow', /Dibayar dengan apa\?/);
+    await shot(p, '21-phone-pay-how');
+    await p.click('#p-payments [data-how=transfer]');
     await p.waitForFunction((n) => document.querySelectorAll('#p-payments [data-pay^="paddy_purchases:"]').length === n, before - 1);
     await p.click('#p-payments [data-back]');
     await p.waitForSelector('#p-home h1');
@@ -51,7 +54,7 @@ export default async function money() {
     await shot(p, '22-phone-history');
     const words = await text(p, '#p-history');
     assert.match(words, /Pak Wahyu/);
-    assert.match(words, /Lunas/);
+    assert.match(words, /Lunas, transfer/);
     const { name, sheets } = await downloadExcel(p, '#p-history [data-xlsx]', 'history');
     assert.match(name, /^giling-pembelian-\d{4}-\d{2}-\d{2}-\d{4}-\d{2}-\d{2}\.xlsx$/);
     const [rows] = Object.values(sheets);
@@ -63,6 +66,70 @@ export default async function money() {
     assert.match(await text(p, '#p-history'), /Rendemen/);
     await p.click('#p-history [data-back]');
     await p.waitForSelector('#p-menu h1');
+  });
+  await step('a price with a zero too many is asked about, and the first number typed replaces the last price', async () => {
+    await go(p, 'home');
+    await add(p, 'buy');
+    await sheet(p).locator('[data-who-input]').pressSequentially('Pak Wahyu');
+    await next(p);
+    await keys(p, '90');
+    await next(p);
+    await keys(p, '20');
+    await next(p);
+    await keys(p, '75000');
+    assert.equal(await sheet(p).locator('#ro').innerText(), '75.000');
+    await next(p);
+    await see(p, '.sheet.on [role=alert]', /Rp75\.000 per kg, sudah benar\?[\s\S]*Biasanya sekitar Rp7/);
+    assert.equal(await sheet(p).locator('[data-save]').innerText(), 'Harga sudah benar, simpan');
+    await shot(p, '22-phone-odd-price');
+    await sheet(p).locator('[data-oddprice]').click();
+    await keys(p, '⌫');
+    await next(p);
+    await sheet(p).locator('[data-save]', { hasText: /^Simpan$/ }).waitFor();
+    assert.equal(await sheet(p).locator('[role=alert]').count(), 0);
+    await close(p);
+  });
+  await step('selling bran for the first time does not start at the price of rice', async () => {
+    await add(p, 'sell');
+    await sheet(p).locator('[data-who-input]').pressSequentially('Toko Maju');
+    await sheet(p).locator('[data-fitem=bran]').click();
+    await next(p);
+    await keys(p, '50');
+    await next(p);
+    assert.equal(await sheet(p).locator('#ro').innerText(), '0');
+    assert.ok(await sheet(p).locator('[data-nx]').isDisabled());
+    await close(p);
+  });
+  await step('a wrong purchase of ten days ago is put right, and another one deleted', async () => {
+    const [mill] = await sql('select id, org_id from public.mills where org_id = (select org_id from public.memberships where email = $1) limit 1', [mail('owner')]);
+    const [farmer] = await sql("select id from public.farmers where org_id = $1 and name = 'Pak Wahyu'", [mill.org_id]);
+    const old = { mill_id: mill.id, farmer_id: farmer.id, moisture_pct: 21, price_per_kg: 75000, paid: true, paid_how: 'cash', created_at: new Date(Date.now() - 10 * 864e5).toISOString() };
+    const [wrong, extra] = await p.evaluate(async (rows) => (await fetch('/api/purchases', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(rows) })).json(), [{ ...old, gross_kg: 611 }, { ...old, gross_kg: 622 }]);
+    await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await go(p, 'history');
+    await p.click('#p-history [data-hkind=buys]');
+    await p.click('#p-history [data-hper="30"]');
+    await p.locator(`[data-fix="${wrong.id}"]`).click();
+    await see(p, '.sheet.on', /Perbaiki catatan[\s\S]*611 kg[\s\S]*Rp45\.825\.000/);
+    assert.equal(await sheet(p).locator('[data-fpaid]').inputValue(), 'cash');
+    await shot(p, '22-phone-fix');
+    await sheet(p).locator('[data-oddprice]').click();
+    await keys(p, '7500');
+    await next(p);
+    await see(p, '.sheet.on', /Rp4\.582\.500/);
+    await save(p);
+    await close(p);
+    await see(p, '#p-history .row', /Pak Wahyu[\s\S]*611 kg[\s\S]*Rp4\.582\.500[\s\S]*Lunas/);
+    assert.doesNotMatch(await text(p, '#p-history'), /Rp45\.825\.000/);
+    const [right] = await sql('select created_at, paid_at, replaces from public.paddy_purchases where gross_kg = 611 and deleted_at is null');
+    assert.deepEqual([right.replaces, right.created_at.toISOString(), right.paid_at.toISOString()], [wrong.id, new Date(wrong.created_at).toISOString(), new Date(wrong.paid_at).toISOString()]);
+    await p.locator(`[data-fix="${extra.id}"]`).click();
+    await sheet(p).locator('[data-hide]').click();
+    await p.locator(`[data-fix="${extra.id}"]`).waitFor({ state: 'detached' });
+    assert.doesNotMatch(await text(p, '#p-history'), /622 kg/);
+    await go(p, 'changes');
+    await see(p, '#p-changes .row', /memperbaiki pembelian gabah 611 kg[\s\S]*Sebelumnya 611 kg, Rp75\.000\/kg[\s\S]*Rp4\.582\.500/);
+    await see(p, '#p-changes .row', /menghapus pembelian gabah 622 kg/);
   });
   await step('backup: the owner downloads every record, deleted ones too, as one Excel file', async () => {
     await go(p, 'backup');
@@ -92,7 +159,7 @@ export default async function money() {
     assert.match(await text(reader, 'main'), /Tidak ada sinyal/);
     await reader.context().close();
   });
-  await step('expenses: recording diesel makes profit use the real milling cost', async () => {
+  await step('expenses: one diesel receipt does not replace the milling cost of the settings; expenses in every week do', async () => {
     await go(p, 'expenses');
     assert.match(await text(p, '#p-expenses'), /masih memakai biaya giling di Pengaturan/);
     await submit(p, 'expense', { kind: 'diesel', amount_rp: '500000', note: '200 liter' });
@@ -100,7 +167,12 @@ export default async function money() {
     const words = await text(p, '#p-expenses');
     assert.match(words, /Solar/);
     assert.match(words, /Rp500\.000/);
-    assert.match(words, /biaya giling nyata/);
+    assert.match(words, /masih memakai biaya giling di Pengaturan/, 'one receipt is not a whole month of costs');
+    for (const ago of [8, 15, 22]) {
+      await submit(p, 'expense', { kind: 'wages', amount_rp: '1000', spent_on: today(-ago), note: `Minggu ${ago}`, how: 'transfer' });
+      await see(p, '#p-expenses .row', new RegExp(`Transfer · Minggu ${ago}`));
+    }
+    await see(p, '#p-expenses', /biaya giling nyata/);
     await shot(p, '23-phone-expenses');
   });
   await step('advances: lend to a farmer, the next purchase takes it off, and the receipt shows it', async () => {
@@ -127,7 +199,7 @@ export default async function money() {
     await go(p, 'advances');
     await see(p, '#p-advances', /Pak Wahyu[\s\S]*Rp800\.000/);
   });
-  await step('advances: paid back in cash, never more than what is left', async () => {
+  await step('advances: paid back, never more than what is left', async () => {
     await p.click('#p-advances [data-repay]');
     const amount = p.locator('form[data-form=repay] input[name=amount_rp]');
     assert.equal(await amount.inputValue(), '800000', 'the full amount is filled in');

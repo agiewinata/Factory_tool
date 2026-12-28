@@ -1,8 +1,9 @@
 'use client';
 
-// History: every purchase, milling run or sale of a period, with totals and an Excel download.
+// History: every purchase, milling run or sale of a period, with totals and an Excel download. A wrong one is put right from here.
 import * as M from '@/lib/model';
 import { set, useApp } from '@/lib/store';
+import { openSheet } from '@/lib/actions';
 import { downloadHistory, historyOf, type ReceiptRecord } from '@/lib/files';
 import { Empty, Tabs } from '@/components/ui/Layout';
 import Page from '@/components/ui/Page';
@@ -63,10 +64,18 @@ function useWhenWhere(r: M.HistoryRow) {
   return `${f.dateShort(r.day)} ${M.clock(r.created_at)}${V.snaps.length > 1 && r.mill ? ` · ${r.mill}` : ''}`;
 }
 
+const FLOWS = { buys: 'buy', runs: 'mill', sales: 'sell' } as const;
+/** Opens a wrong record again, to put it right or delete it. For the owner and managers. */
+function FixButton({ kind, r }: { kind: M.HistoryKind; r: M.HistoryRow }) {
+  const { V, t } = useApp();
+  if (r._pending || !V.canAt(r.mill_id, 'hide')) return null;
+  return <button className="swap" data-fix={r.id} aria-label={`${t('fix')}: ${r.who || t('items').rice}`} onClick={() => openSheet({ kind: 'flow', flow: FLOWS[kind], wrong: r })}>{t('fix')}</button>;
+}
+
 /** "Rp7.500/kg · Lunas" under the total. */
 function PriceAndPaid({ r }: { r: M.HistoryRow }) {
   const { t, f } = useApp();
-  return <small className={r.paid ? 'pos' : ''}>{f.rp(r.price_per_kg)}/kg · {r.paid ? t('paidL') : t('unpaidL')}</small>;
+  return <small className={r.paid ? 'pos' : ''}>{f.rp(r.price_per_kg)}/kg · {!r.paid ? t('unpaidL') : r.paid_how === 'transfer' ? t('paidTransfer') : t('paidL')}</small>;
 }
 
 function BuyRow({ r }: { r: M.HistoryRow }) {
@@ -77,7 +86,7 @@ function BuyRow({ r }: { r: M.HistoryRow }) {
     <div className="row">
       <div className="main">
         <div className="t" style={{ fontSize: 16 }}>{r.who || '–'}</div>
-        <div className="s">{whenWhere} · {f.fmt(r.net_kg)} kg · {f.pct(r.moisture_pct)}<Waiting r={r} /></div>
+        <div className="s">{whenWhere} · {f.fmt(r.net_kg)} kg · {f.pct(r.moisture_pct)}<Waiting r={r} /><FixButton kind="buys" r={r} /></div>
       </div>
       <div className="r">{f.rp(r.total)}<PriceAndPaid r={r} /></div>
       <PhotoButton r={r} />
@@ -94,7 +103,7 @@ function RunRow({ r }: { r: M.HistoryRow }) {
     <div className="row">
       <div className="main">
         <div className="t" style={{ fontSize: 16 }}>{f.fmt(r.rice_kg)} kg {t('items').rice.toLowerCase()}</div>
-        <div className="s">{whenWhere}{r.who ? ` · ${r.who}` : ''} · {f.fmt(r.paddy_kg)} kg {t('items').paddy.toLowerCase()}<Waiting r={r} /></div>
+        <div className="s">{whenWhere}{r.who ? ` · ${r.who}` : ''} · {f.fmt(r.paddy_kg)} kg {t('items').paddy.toLowerCase()}<Waiting r={r} /><FixButton kind="runs" r={r} /></div>
       </div>
       <div className="r">{f.pct(r.yield)}<small>{t('yield')}</small></div>
     </div>
@@ -109,7 +118,7 @@ function SaleRow({ r }: { r: M.HistoryRow }) {
     <div className="row">
       <div className="main">
         <div className="t" style={{ fontSize: 16 }}>{r.who || '–'}</div>
-        <div className="s">{whenWhere} · {f.fmt(r.kg)} kg {t('items')[r.item || 'rice'].toLowerCase()}<Waiting r={r} /></div>
+        <div className="s">{whenWhere} · {f.fmt(r.kg)} kg {t('items')[r.item || 'rice'].toLowerCase()}<Waiting r={r} /><FixButton kind="sales" r={r} /></div>
       </div>
       <div className="r">{V.canAt(r.mill_id, 'money') && f.rp(r.total)}<PriceAndPaid r={r} /></div>
       <WaButton kind="sell" r={receipt} />

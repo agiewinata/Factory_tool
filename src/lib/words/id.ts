@@ -1,8 +1,10 @@
-// Every word on screen in Indonesian. Permits and tax are in id-legal.ts, approvals, cash counts and warning signs in id-watch.ts.
+// Every word on screen in Indonesian. Permits and tax are in id-legal.ts, approvals, cash counts and warning signs in id-watch.ts,
+// cash or transfer, stock counts and corrections in id-record.ts.
 import type { Fmt } from '../i18n';
 import type { PageName } from '../pages';
 import type { ExpenseKind, Item, Role } from '../types';
 import { legal } from './id-legal.ts';
+import { record } from './id-record.ts';
 import { watch } from './id-watch.ts';
 
 export const id = {
@@ -18,7 +20,7 @@ export const id = {
     warnings: ['Tanda bahaya', 'Catatan yang terlihat janggal, untuk dicek.'], changes: ['Riwayat ubah', 'Siapa mengubah apa.'],
     permits: ['Izin usaha', 'Izin usaha dan tanggal habisnya.'], tax: ['Pajak', 'Pajak bulan ini dan cara hitungnya.'],
     settings: ['Pengaturan', 'Perusahaan, bahasa, tim, dan keamanan.'],
-    mills: ['Pengaturan pabrik', 'Kapasitas, biaya giling, harga, dan lokasi.'], stock: ['Stok awal atau hitung ulang', 'Samakan stok dengan isi gudang.'],
+    mills: ['Pengaturan pabrik', 'Kapasitas, biaya giling, harga, dan lokasi.'], stock: ['Hitung stok', 'Ketik yang benar-benar ada di gudang. Selisihnya dihitung sendiri.'],
     team: ['Tim', 'Siapa yang boleh memakai aplikasi, dan perannya.'], backup: ['Cadangan data', 'Semua catatan dalam satu file Excel.'],
     people: ['Data pribadi petani dan pembeli', 'Hapus nomor HP dan desa jika orangnya meminta.'], 'two-step': ['Login 2 langkah', 'Kode dari HP Anda, selain kata sandi.'],
   } satisfies Record<PageName, [string, string]>,
@@ -26,7 +28,7 @@ export const id = {
   /** The menu on the left of the computer design. A page that is not in `names` goes by its own name. */
   side: {
     add: 'Catat',
-    names: { home: 'Beranda', history: 'Catatan', stock: 'Ubah stok', changes: 'Siapa mengubah', cash: 'Uang kas', advances: 'Kasbon petani', margin: 'Hitung harga beli' },
+    names: { home: 'Beranda', history: 'Catatan', stock: 'Hitung stok', changes: 'Siapa mengubah', cash: 'Uang kas', advances: 'Kasbon petani', margin: 'Hitung harga beli' },
   },
   mills: 'Pabrik', of: 'dari', profit: 'Untung hari ini', paddyIn: 'Gabah masuk', perkg: 'per kg',
   run: 'Jalan', alert: 'Perlu dicek', pause: 'Berhenti', decide: 'Beli gabah?', open: 'Hitung',
@@ -59,10 +61,10 @@ export const id = {
   authSub: 'Masuk untuk melihat pabrik Anda.', haveAcc: 'Sudah punya akun? Masuk', noAcc: 'Belum punya akun? Daftar',
   checkMail: 'Cek email Anda dan klik tautan konfirmasi, lalu masuk.', authErr: 'Email atau kata sandi salah.',
   pwShort: 'Kata sandi minimal 8 huruf.',
-  exp30: 'Pengeluaran 30 hari', expPerKg: 'Biaya per kg beras', expPerKgS: 'pengeluaran ÷ beras 30 hari', expRealOn: 'Untung dihitung dengan biaya giling nyata dari pengeluaran ini.', expRealOff: 'Belum ada pengeluaran 30 hari terakhir, jadi untung masih memakai biaya giling di Pengaturan.',
+  exp30: 'Pengeluaran 30 hari', expPerKg: 'Biaya per kg beras', expPerKgS: 'pengeluaran ÷ beras 30 hari', expRealOn: 'Untung dihitung dengan biaya giling nyata dari pengeluaran ini.', expRealOff: 'Untung masih memakai biaya giling di Pengaturan. Biaya nyata baru dipakai kalau empat minggu terakhir tiap minggu ada pengeluaran yang dicatat.',
   expKinds: { diesel: 'Solar', electricity: 'Listrik', wages: 'Upah', repair: 'Perbaikan', transport: 'Angkut', other: 'Lainnya' } satisfies Record<ExpenseKind, string>, expAdd: 'Catat pengeluaran', expKind: 'Untuk apa', amountRp: 'Jumlah (Rp)', dateL: 'Tanggal', expNone: 'Belum ada pengeluaran.', exp30L: '30 hari terakhir',
-  advTotal: 'Sisa kasbon semua petani', advN: (k: number) => `${k} petani`, advLast: (d: string) => `terakhir pinjam ${d}`, repayBtn: 'Bayar tunai', advNone: 'Tidak ada petani yang masih punya kasbon.', advAdd: 'Beri kasbon', advHint: 'Kasbon otomatis dipotong dari pembelian gabah petani ini berikutnya. Jumlahnya bisa diubah saat menimbang.', advGive: 'Simpan kasbon', advRepaid: 'dibayar tunai', advGiven: 'kasbon', advOwing: 'Yang masih punya kasbon', advHist: 'Catatan kasbon terakhir',
-  advLeftL: 'Sisa kasbon', advTake: 'Potong kasbon', toPay: 'Dibayar', repayQ: (left: string) => `Berapa yang dibayar tunai? Sisa kasbon ${left}.`, repayBad: 'Jumlahnya harus lebih dari 0 dan tidak lebih dari sisa kasbon.', repaid: 'Pembayaran kasbon dicatat.',
+  advTotal: 'Sisa kasbon semua petani', advN: (k: number) => `${k} petani`, advLast: (d: string) => `terakhir pinjam ${d}`, repayBtn: 'Bayar kembali', advNone: 'Tidak ada petani yang masih punya kasbon.', advAdd: 'Beri kasbon', advHint: 'Kasbon otomatis dipotong dari pembelian gabah petani ini berikutnya. Jumlahnya bisa diubah saat menimbang.', advGive: 'Simpan kasbon', advRepaid: 'dibayar kembali', advGiven: 'kasbon', advOwing: 'Yang masih punya kasbon', advHist: 'Catatan kasbon terakhir',
+  advLeftL: 'Sisa kasbon', advTake: 'Potong kasbon', toPay: 'Dibayar', repayQ: (left: string) => `Berapa yang dibayar? Sisa kasbon ${left}.`, repayBad: 'Jumlahnya harus lebih dari 0 dan tidak lebih dari sisa kasbon.', repaid: 'Pembayaran kasbon dicatat.',
   ordOpen: 'Pesanan berjalan', ordLeft: 'belum dikirim', ordLate: 'Terlambat', ordAdd: 'Catat pesanan', priceOpt: 'Harga per kg (boleh kosong)', dueOn: 'Kirim paling lambat (boleh kosong)', ordHint: 'Saat mencatat penjualan ke pembeli ini, pilih pesanannya supaya sisa kiriman terhitung.', ordOpenL: 'Belum selesai', ordNone: 'Tidak ada pesanan yang berjalan.', ordDone: 'Sudah selesai',
   dueL: (d: string, k: number) => (k < 0 ? `terlambat ${-k} hari (${d})` : k === 0 ? `hari ini (${d})` : `${d}, ${k} hari lagi`), noDue: 'tanpa tanggal', ofKg: (a: string, b: string) => `${a} dari ${b} kg terkirim`, closeOrder: 'Tutup', closeQ: 'Tutup pesanan ini? Sisa kiriman tidak akan dihitung lagi.', closed: 'Pesanan ditutup.',
   forOrder: 'Untuk pesanan', noOrder: 'Bukan untuk pesanan', anyMill: 'Tidak ada pabrik tertentu', noFuture: 'Tanggal tidak boleh di masa depan.',
@@ -81,7 +83,7 @@ export const id = {
   role: 'Peran', allMills: 'Semua pabrik', invite: 'Tambah orang', remove: 'Hapus', you: 'Anda',
   inviteHint: 'Orang ini daftar sendiri dengan email ini, lalu langsung bisa masuk.',
   roles: { owner: 'Pemilik', manager: 'Manajer', clerk: 'Petugas gerbang', operator: 'Operator', accountant: 'Akuntan', viewer: 'Hanya lihat' } satisfies Record<Role, string>,
-  taxSet: 'Pajak per bulan (Rp)', stockAdjS: 'Tambah (+) atau kurangi (−) stok, misalnya saat mulai pakai aplikasi.',
+  taxSet: 'Pajak per bulan (Rp)',
   note: 'Catatan', saveSet: 'Simpan', setSaved: 'Disimpan.',
   pph25: 'PPh 25, cicilan pajak penghasilan', pph25s: 'Cicilan bulanan pajak untung pabrik',
   pph21: 'PPh 21, pajak gaji', pph21s: 'Dipotong dari gaji karyawan',
@@ -112,7 +114,7 @@ export const id = {
     service: (a: any): [string, string] => [`${a.machine} di ${a.millName} waktunya servis`, `Servis terakhir ${a.since} hari lalu. Biasanya tiap ${a.every} hari.`],
     serviceSoon: (a: any): [string, string] => [`${a.machine} di ${a.millName} segera servis`, `Servis terakhir ${a.since} hari lalu. Biasanya tiap ${a.every} hari.`],
     truckWait: (a: any): [string, string] => [`Truk ${a.plate} antre ${a.minutes} menit di ${a.millName}`, 'Timbang dan catat pembeliannya, atau hapus kalau sudah pergi.'],
-    negStock: (a: any): [string, string] => [`Stok di ${a.millName} minus`, 'Isi stok awal di Lainnya, Pengaturan, supaya angkanya benar.'],
+    negStock: (a: any): [string, string] => [`Stok di ${a.millName} minus`, 'Hitung stok di Lainnya, Pengaturan, supaya angkanya benar.'],
     orderDue: (a: any, f: Fmt): [string, string] => [`Pesanan ${a.buyerName} ${a.days < 0 ? `terlambat ${-a.days} hari` : a.days === 0 ? 'jatuh tempo hari ini' : `jatuh tempo ${a.days} hari lagi`}`, `Masih ${f.kg(a.leftKg)} ${a.itemName.toLowerCase()} yang belum dikirim.`],
     permit: (a: any): [string, string] => [a.days < 0 ? `${a.name} sudah habis` : a.days === 0 ? `${a.name} habis hari ini` : `${a.name} habis dalam ${a.days} hari`, `${a.millName ? a.millName + ' · ' : ''}Urus perpanjangannya sebelum terlambat.`],
     yearly: (a: any): [string, string] => [`SPT Tahunan ${a.days === 0 ? 'jatuh tempo hari ini' : `jatuh tempo dalam ${a.days} hari`}`, 'Lapor lewat Coretax di pajak.go.id, atau minta tolong konsultan pajak.'],
@@ -131,7 +133,7 @@ export const id = {
   stockLow: 'Stok tidak cukup.', tooBig: 'Angkanya terlalu besar.', mustPos: 'Harus lebih dari 0.', riceMore: 'Beras tidak boleh lebih dari gabah.',
   nameNeeded: 'Isi nama dulu.', plateNeeded: 'Isi nomor polisi dulu.', saving: 'Menyimpan…',
   owedT: 'Uang belum lunas', toFarmers: 'Belum dibayar ke petani', fromBuyers: 'Belum dibayar pembeli', nRec: (k: number) => `${k} nota`,
-  daysAgo: (k: number) => (k === 0 ? 'hari ini' : `${k} hari lalu`), payBtn: 'Lunas', payQ: 'Tandai nota ini sudah lunas?', paidOk: 'Ditandai lunas.', allPaid: 'Semua sudah lunas.',
+  daysAgo: (k: number) => (k === 0 ? 'hari ini' : `${k} hari lalu`), payBtn: 'Lunas', paidOk: 'Ditandai lunas.', allPaid: 'Semua sudah lunas.',
   hBuys: 'Pembelian', hRuns: 'Giling', hSales: 'Penjualan', pWeek: '7 hari', pMonth: 'Bulan ini', pLastMonth: 'Bulan lalu', p30: '30 hari', p90: '90 hari',
   download: 'Unduh Excel', hNone: 'Tidak ada catatan di waktu ini.', hMore: (k: number) => `dan ${k} lainnya ada di file Excel.`, view: 'Lihat',
   sendWa: 'Kirim nota lewat WhatsApp', phoneL: 'No. HP', paidL: 'Lunas', unpaidL: 'Belum dibayar', recordsN: (k: number) => `${k} catatan`,
@@ -148,5 +150,6 @@ export const id = {
   previewNote: 'Ini pratinjau dengan contoh data. Yang Anda catat hanya tersimpan di HP ini.',
   ...legal,
   ...watch,
+  ...record,
   mailErr: 'Email tidak bisa dikirim sekarang. Coba lagi nanti.', linkOld: 'Tautan ini sudah tidak berlaku. Minta tautan baru dari Lupa kata sandi.', hideRow: 'Hapus catatan',
 };

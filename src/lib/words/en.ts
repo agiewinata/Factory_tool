@@ -2,6 +2,7 @@
 import type { Fmt, Words } from '../i18n';
 import type { Item } from '../types';
 import { legal } from './en-legal.ts';
+import { record } from './en-record.ts';
 import { watch } from './en-watch.ts';
 
 export const en: Words = {
@@ -16,14 +17,14 @@ export const en: Words = {
     warnings: ['Warning signs', 'Records that look odd, to check.'], changes: ['Changes', 'Who changed what.'],
     permits: ['Business permits', 'Business permits, and when they end.'], tax: ['Tax', 'This month’s tax, and how it is worked out.'],
     settings: ['Settings', 'Company, language, team and security.'],
-    mills: ['Mill settings', 'Capacity, milling cost, prices and location.'], stock: ['Opening stock or recount', 'Make the stock match what is in the warehouse.'],
+    mills: ['Mill settings', 'Capacity, milling cost, prices and location.'], stock: ['Count stock', 'Type what is really in the warehouse. The difference is worked out by itself.'],
     team: ['Team', 'Who may use the app, and their role.'], backup: ['Data backup', 'Every record in one Excel file.'],
     people: ['Personal details of farmers and buyers', 'Erase a phone number and village when the person asks.'], 'two-step': ['2-step login', 'A code from your phone, besides the password.'],
   },
   booksG: 'Records & stock', moneyG: 'Money',
   side: {
     add: 'Record',
-    names: { home: 'Home', history: 'Records', stock: 'Adjust stock', changes: 'Who changed what', cash: 'Cash box', advances: 'Farmer advances', margin: 'Buying price' },
+    names: { home: 'Home', history: 'Records', stock: 'Count stock', changes: 'Who changed what', cash: 'Cash box', advances: 'Farmer advances', margin: 'Buying price' },
   },
   mills: 'Mills', of: 'of', profit: 'Profit today', paddyIn: 'Paddy in', perkg: 'per kg',
   run: 'Running', alert: 'Needs a look', pause: 'Stopped', decide: 'Buy paddy?', open: 'Work it out',
@@ -56,10 +57,10 @@ export const en: Words = {
   authSub: 'Sign in to see your mills.', haveAcc: 'Have an account? Sign in', noAcc: 'No account yet? Sign up',
   checkMail: 'Check your email and click the confirmation link, then sign in.', authErr: 'Wrong email or password.',
   pwShort: 'Password needs at least 8 letters.',
-  exp30: 'Expenses, 30 days', expPerKg: 'Cost per kg of rice', expPerKgS: 'expenses ÷ rice, 30 days', expRealOn: 'Profit uses the real milling cost from these expenses.', expRealOff: 'No expenses in the last 30 days, so profit still uses the milling cost from Settings.',
+  exp30: 'Expenses, 30 days', expPerKg: 'Cost per kg of rice', expPerKgS: 'expenses ÷ rice, 30 days', expRealOn: 'Profit uses the real milling cost from these expenses.', expRealOff: 'Profit still uses the milling cost from Settings. The real cost is used once expenses were recorded in each of the last four weeks.',
   expKinds: { diesel: 'Diesel', electricity: 'Electricity', wages: 'Wages', repair: 'Repairs', transport: 'Transport', other: 'Other' }, expAdd: 'Record an expense', expKind: 'What for', amountRp: 'Amount (Rp)', dateL: 'Date', expNone: 'No expenses yet.', exp30L: 'Last 30 days',
-  advTotal: 'Advances still owed', advN: (k: number) => `${k} farmers`, advLast: (d: string) => `last borrowed ${d}`, repayBtn: 'Paid in cash', advNone: 'No farmer has an advance to pay back.', advAdd: 'Give an advance', advHint: 'The advance is taken off this farmer\'s next paddy purchase by itself. The amount can be changed when weighing.', advGive: 'Save advance', advRepaid: 'paid in cash', advGiven: 'advance', advOwing: 'Still to pay back', advHist: 'Latest advance records',
-  advLeftL: 'Advance left', advTake: 'Take off advance', toPay: 'To pay', repayQ: (left: string) => `How much was paid in cash? Advance left: ${left}.`, repayBad: 'The amount must be more than 0 and no more than the advance left.', repaid: 'Repayment recorded.',
+  advTotal: 'Advances still owed', advN: (k: number) => `${k} farmers`, advLast: (d: string) => `last borrowed ${d}`, repayBtn: 'Paid back', advNone: 'No farmer has an advance to pay back.', advAdd: 'Give an advance', advHint: 'The advance is taken off this farmer\'s next paddy purchase by itself. The amount can be changed when weighing.', advGive: 'Save advance', advRepaid: 'paid back', advGiven: 'advance', advOwing: 'Still to pay back', advHist: 'Latest advance records',
+  advLeftL: 'Advance left', advTake: 'Take off advance', toPay: 'To pay', repayQ: (left: string) => `How much was paid back? Advance left: ${left}.`, repayBad: 'The amount must be more than 0 and no more than the advance left.', repaid: 'Repayment recorded.',
   ordOpen: 'Open orders', ordLeft: 'still to deliver', ordLate: 'Late', ordAdd: 'Record an order', priceOpt: 'Price per kg (optional)', dueOn: 'Deliver by (optional)', ordHint: 'When you record a sale to this buyer, pick the order so what is left is counted.', ordOpenL: 'Not finished', ordNone: 'No open orders.', ordDone: 'Finished',
   dueL: (d: string, k: number) => (k < 0 ? `${-k} days late (${d})` : k === 0 ? `today (${d})` : `${d}, in ${k} days`), noDue: 'no date', ofKg: (a: string, b: string) => `${a} of ${b} kg delivered`, closeOrder: 'Close', closeQ: 'Close this order? What is left will no longer be counted.', closed: 'Order closed.',
   forOrder: 'For order', noOrder: 'Not for an order', anyMill: 'No particular mill', noFuture: 'The date cannot be in the future.',
@@ -78,7 +79,7 @@ export const en: Words = {
   role: 'Role', allMills: 'All mills', invite: 'Add a person', remove: 'Remove', you: 'You',
   inviteHint: 'This person signs up with this email and can then sign in straight away.',
   roles: { owner: 'Owner', manager: 'Manager', clerk: 'Gate clerk', operator: 'Operator', accountant: 'Accountant', viewer: 'View only' },
-  taxSet: 'Tax per month (Rp)', stockAdjS: 'Add (+) or take away (−) stock, for example when you start using the app.',
+  taxSet: 'Tax per month (Rp)',
   note: 'Note', saveSet: 'Save', setSaved: 'Saved.',
   pph25: 'PPh 25, income tax instalment', pph25s: 'Monthly instalment on the mills’ profit',
   pph21: 'PPh 21, tax on staff pay', pph21s: 'Taken from staff pay',
@@ -109,7 +110,7 @@ export const en: Words = {
     service: (a: any): [string, string] => [`${a.machine} at ${a.millName} is due for service`, `Last serviced ${a.since} days ago. Usually every ${a.every} days.`],
     serviceSoon: (a: any): [string, string] => [`${a.machine} at ${a.millName} needs service soon`, `Last serviced ${a.since} days ago. Usually every ${a.every} days.`],
     truckWait: (a: any): [string, string] => [`Truck ${a.plate} has waited ${a.minutes} min at ${a.millName}`, 'Weigh it and record the purchase, or delete it if it has left.'],
-    negStock: (a: any): [string, string] => [`Stock at ${a.millName} is below zero`, 'Fill in the opening stock in More, Settings, so the numbers are right.'],
+    negStock: (a: any): [string, string] => [`Stock at ${a.millName} is below zero`, 'Count the stock in More, Settings, so the numbers are right.'],
     orderDue: (a: any, f: Fmt): [string, string] => [`${a.buyerName}'s order ${a.days < 0 ? `is ${-a.days} days late` : a.days === 0 ? 'is due today' : `is due in ${a.days} days`}`, `${f.kg(a.leftKg)} of ${a.itemName.toLowerCase()} still to deliver.`],
     permit: (a: any): [string, string] => [a.days < 0 ? `${a.name} has ended` : a.days === 0 ? `${a.name} ends today` : `${a.name} ends in ${a.days} ${a.days === 1 ? 'day' : 'days'}`, `${a.millName ? a.millName + ' · ' : ''}Renew it before it is late.`],
     yearly: (a: any): [string, string] => [`Yearly tax return due ${a.days === 0 ? 'today' : `in ${a.days} days`}`, 'File it through Coretax at pajak.go.id, or ask a tax adviser.'],
@@ -128,7 +129,7 @@ export const en: Words = {
   stockLow: 'Not enough stock.', tooBig: 'That number is too big.', mustPos: 'Must be more than 0.', riceMore: 'Rice cannot be more than the paddy.',
   nameNeeded: 'Fill in the name first.', plateNeeded: 'Fill in the number plate first.', saving: 'Saving…',
   owedT: 'Money not settled', toFarmers: 'Not yet paid to farmers', fromBuyers: 'Not yet paid by buyers', nRec: (k: number) => `${k} ${k === 1 ? 'receipt' : 'receipts'}`,
-  daysAgo: (k: number) => (k === 0 ? 'today' : `${k} days ago`), payBtn: 'Paid', payQ: 'Mark this receipt as paid?', paidOk: 'Marked as paid.', allPaid: 'Everything is paid.',
+  daysAgo: (k: number) => (k === 0 ? 'today' : `${k} days ago`), payBtn: 'Paid', paidOk: 'Marked as paid.', allPaid: 'Everything is paid.',
   hBuys: 'Purchases', hRuns: 'Milling', hSales: 'Sales', pWeek: '7 days', pMonth: 'This month', pLastMonth: 'Last month', p30: '30 days', p90: '90 days',
   download: 'Download Excel', hNone: 'No records in this period.', hMore: (k: number) => `and ${k} more in the Excel file.`, view: 'Open',
   sendWa: 'Send receipt on WhatsApp', phoneL: 'Phone number', paidL: 'Paid', unpaidL: 'Not paid', recordsN: (k: number) => `${k} ${k === 1 ? 'record' : 'records'}`,
@@ -145,5 +146,6 @@ export const en: Words = {
   previewNote: 'This is a preview with sample data. What you record stays on this phone only.',
   ...legal,
   ...watch,
+  ...record,
   mailErr: 'The email cannot be sent right now. Try again later.', linkOld: 'This link no longer works. Ask for a new one from Forgot your password.', hideRow: 'Delete record',
 };

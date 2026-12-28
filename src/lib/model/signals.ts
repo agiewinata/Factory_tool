@@ -1,6 +1,7 @@
 // Warning signs: records that may be cheating or mistakes.
 import type { Id, Mill, OrgData } from '../types';
 import { live, memo, n, type Dated, type Hideable, type Rows } from './basics.ts';
+import { isDelete } from './changes.ts';
 import { millStock } from './mill.ts';
 import { cashRows } from './money.ts';
 import { dayKey } from './time.ts';
@@ -88,7 +89,7 @@ function signalsNow(data: OrgData, mills: Mill[], now: number): Signal[] {
   // 7. one person hiding many records in a week (owners only: from the change history)
   const hides = new Map<Id | null, Signal>();
   for (const a of data.activity || []) {
-    if (!(a.changed || []).includes('deleted_at') || Date.parse(a.at) < week) continue;
+    if (!isDelete(data, a) || Date.parse(a.at) < week) continue;
     const v: Signal = hides.get(a.user_id) || { id: `hides:${a.user_id}:${dayKey(now)}`, kind: 'manyHides', level: 'warn', mill: a.fields?.mill_id || null, at: a.at, by: a.user_id, count: 0 };
     v.count++;
     if (a.at > v.at) v.at = a.at;

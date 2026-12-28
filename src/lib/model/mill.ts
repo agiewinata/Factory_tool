@@ -3,7 +3,7 @@ import type { Id, Item, Machine, Mill, MillingRun, OrgData, Purchase, Sale } fro
 import { live, n } from './basics.ts';
 import { dayOf, inMill, onDay, windowSum } from './daily.ts';
 import { breakEven, costPerKg, margin } from './price.ts';
-import { dayKey, daysBetween, hourOf } from './time.ts';
+import { addDays, dayKey, daysBetween, hourOf } from './time.ts';
 
 export interface Terms { paddy: number | null; sell: number | null; yield: number | null; proc: number; procReal: boolean; byp: number }
 export type StockByItem = Record<Item, number>;
@@ -18,14 +18,17 @@ export interface MillSnapshot {
 
 const riceSales = (rows: Sale[]): Sale[] => rows.filter((r) => (r.item || 'rice') === 'rice');
 
+/** Were expenses recorded in every one of the last four weeks? With less, wages or electricity are missing and the cost would look far too low. */
+const everyWeek = (data: OrgData, id: Id, day: string) => [0, 7, 14, 21].every((ago) => windowSum(data, [id], addDays(day, -ago), 7).costRp > 0);
+
 /**
  * Prices and yield over the 30 days up to `day` (the numbers the profit sums use).
- * Milling cost per kg: when expenses were recorded in those 30 days and rice was milled, it is the
- * real cost (expenses / rice kg); otherwise the number typed in the mill's settings.
+ * Milling cost per kg: the real cost (expenses / rice kg) once expenses are recorded every week,
+ * otherwise the number typed in the mill's settings.
  */
 export function millTerms(data: OrgData, mill: Mill, day: string, days = 30): Terms {
   const w = windowSum(data, [mill.id], day, days);
-  const real = w.costRp > 0 && w.riceKg > 0;
+  const real = w.riceKg > 0 && everyWeek(data, mill.id, day);
   return {
     paddy: w.buyKg > 0 ? w.buyRp / w.buyKg : null,
     sell: w.saleKg > 0 ? w.saleRp / w.saleKg : null,

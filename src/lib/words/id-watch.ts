@@ -15,10 +15,10 @@ export const watch = {
   okSent: 'Kasbon ini menunggu persetujuan pemilik.', needsOkErr: 'Pembayaran di atas batas perlu persetujuan pemilik dulu.', payNeedsOk: 'Perlu OK pemilik',
   cashLast: 'Hitungan terakhir', cashNone: 'Belum ada hitungan kas.', cashShortT: 'Kurang di kas', cashShortS: 'di hitungan terakhir tiap pabrik',
   cashCountT: 'Hitung kas', cashCountL: 'Uang tunai di kas sekarang (Rp)', cashSave: 'Simpan hitungan',
-  cashHint: 'Hitung uang di kas, lalu isi jumlahnya. Aplikasi menghitung berapa yang seharusnya ada: hitungan sebelumnya, ditambah penjualan lunas dan kasbon yang dibayar, dikurangi pembayaran ke petani, pengeluaran, dan kasbon yang diberikan.',
+  cashHint: 'Hitung uang di kas, lalu isi jumlahnya. Aplikasi menghitung berapa yang seharusnya ada: hitungan sebelumnya, ditambah penjualan lunas dan kasbon yang dibayar, dikurangi pembayaran ke petani, pengeluaran, dan kasbon yang diberikan. Yang dibayar lewat transfer tidak ikut dihitung.',
   cashFirst: 'hitungan pertama', cashExact: 'pas', cashNear: (x: string) => `selisih ${x}`, cashShortL: (x: string) => `kurang ${x}`, cashOverL: (x: string) => `lebih ${x}`, cashShould: (x: string) => `seharusnya ${x}`,
   partsT: 'Rinciannya', cashShouldL: 'Seharusnya ada', cashAll: 'Semua hitungan',
-  cashParts: { opening: 'Hitungan sebelumnya', sales: 'Penjualan lunas', repaid: 'Kasbon dibayar tunai', paddy: 'Dibayar ke petani', expenses: 'Pengeluaran', advances: 'Kasbon diberikan' } satisfies Record<CashPart, string>,
+  cashParts: { opening: 'Hitungan sebelumnya', sales: 'Penjualan, tunai', repaid: 'Kasbon dibayar tunai', paddy: 'Dibayar ke petani, tunai', expenses: 'Pengeluaran, tunai', advances: 'Kasbon diberikan, tunai' } satisfies Record<CashPart, string>,
   sigOpen: 'Perlu dicek', sigWeek: '7 hari terakhir', sigChecked: 'Sudah dicek', sigCheckedS: 'ditandai sudah dicek', sigDone: 'Sudah dicek',
   sigHint: 'Tanda bahaya bukan bukti kecurangan. Cek catatannya dulu, lalu tanyakan baik-baik ke orangnya.', sigOpenL: 'Perlu dicek', sigSeenL: 'Sudah dicek', sigNone: 'Tidak ada tanda bahaya. Semua terlihat wajar.',
   sig: {
@@ -33,6 +33,6 @@ export const watch = {
   logN: 'Perubahan', log30: '30 hari terakhir', logHides: 'Catatan dihapus', logList: 'Siapa mengubah apa', logWhoL: 'Orang', logAll: 'Semua orang', logNone: 'Belum ada perubahan dalam 30 hari.',
   logHint: 'Penghapusan, pelunasan, persetujuan, dan perubahan lain. Catatan baru tidak ada di sini, karena setiap catatan sudah menyimpan siapa pembuatnya.',
   logVerb: { deleted_at: 'menghapus', DELETE: 'menghapus permanen', paid: 'menandai lunas', approved_at: 'menyetujui', pay_ok_at: 'mengizinkan bayar', closed_at: 'menutup', done_at: 'mengeluarkan', last_service_on: 'mencatat servis', other: 'mengubah' },
-  logThing: { paddy_purchases: 'pembelian gabah', milling_runs: 'hasil giling', sales: 'penjualan', stock_adjustments: 'penyesuaian stok', gate_visits: 'truk', expenses: 'pengeluaran', advances: 'kasbon', orders: 'pesanan', cash_counts: 'hitungan kas', permits: 'izin', tax_settings: 'data pajak', machines: 'mesin', mills: 'pabrik', farmers: 'petani', buyers: 'pembeli', memberships: 'anggota tim', organizations: 'perusahaan' },
+  logThing: { paddy_purchases: 'pembelian gabah', milling_runs: 'hasil giling', sales: 'penjualan', stock_adjustments: 'hitungan stok', gate_visits: 'truk', expenses: 'pengeluaran', advances: 'kasbon', orders: 'pesanan', cash_counts: 'hitungan kas', permits: 'izin', tax_settings: 'data pajak', machines: 'mesin', mills: 'pabrik', farmers: 'petani', buyers: 'pembeli', memberships: 'anggota tim', organizations: 'perusahaan' },
   logField: { name: 'nama', role: 'peran', phone: 'no. HP', village: 'desa', need_photo: 'wajib foto', approve_over_rp: 'batas persetujuan', milling_cost_per_kg: 'biaya giling', byproduct_per_kg: 'hasil samping', hpp_per_kg: 'HPP', het_per_kg: 'HET', capacity_t_day: 'kapasitas', service_every_days: 'jadwal servis' },
 };

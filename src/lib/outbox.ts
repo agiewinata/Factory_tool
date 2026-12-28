@@ -25,7 +25,14 @@ export function queue(orgId: Id, table: records.Table, row: Row, local: Row = {}
   return item.row.id;
 }
 
-/** A data: link (as kept here) back into a file. */
+/** A photo as text (a data: link), the way it is kept here. */
+export const photoText = (photo: Blob) => new Promise<string>((done, failed) => {
+  const r = new FileReader();
+  r.onload = () => done(String(r.result));
+  r.onerror = failed;
+  r.readAsDataURL(photo);
+});
+/** And back into a file. */
 export function photoFile(url: string): Blob {
   const bytes = Uint8Array.from(atob(url.split(',')[1] || ''), (c) => c.charCodeAt(0));
   return new Blob([bytes], { type: 'image/jpeg' });

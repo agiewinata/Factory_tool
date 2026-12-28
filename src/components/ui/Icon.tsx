@@ -21,6 +21,10 @@ const PATHS = {
   wallet: <><path d="M4 7.5h14.5v11H4z" /><path d="M4 7.5 15 4.5v3" /><circle cx="15" cy="13" r="1.2" /></>,
   list: <><path d="M8 6.5h11M8 12h11M8 17.5h11" /><circle cx="4.5" cy="6.5" r=".9" /><circle cx="4.5" cy="12" r=".9" /><circle cx="4.5" cy="17.5" r=".9" /></>,
   shield: <><path d="M12 3.5 19 6v5.5c0 4.2-3 7.6-7 9-4-1.4-7-4.8-7-9V6z" /><path d="M9 12l2.2 2.2L15.5 10" /></>,
+  cash: <><path d="M3.5 7h17v10h-17z" /><circle cx="12" cy="12" r="2.4" /><path d="M6.6 12h.01M17.4 12h.01" /></>,
+  calc: <><path d="M6 3.5h12v17H6zM9 7.5h6" /><path d="M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01" /></>,
+  clock: <><circle cx="12" cy="12" r="8" /><path d="M12 7.5V12l3 2" /></>,
+  store: <path d="M3.5 20V9.5l8.5-5 8.5 5V20M7.5 20v-7.5h9V20M7.5 16.2h9" />,
   camera: <><path d="M4 8h3.2l1.6-2.5h6.4L16.8 8H20v11H4z" /><circle cx="12" cy="13.3" r="3.4" /></>,
   wa: <><path d="M5 19.5l1.1-3.6A7.5 7.5 0 1 1 9 18.6z" /><path d="M9.5 8.8c0 3 2.6 5.7 5.7 5.7l.9-1.5-1.8-.9-.8.8a4.3 4.3 0 0 1-2.4-2.4l.8-.8-.9-1.8z" /></>,
 } satisfies Record<string, ReactNode>;
