@@ -1,7 +1,7 @@
 // The computer design, with the sample company: the overview, the keyboard, recording, every menu, and a narrow window.
 import assert from 'node:assert/strict';
-import { add, close, go, keys, next, save, see, settle, sheet, shot, signUp, step, text } from './helpers.mjs';
-import { computer } from './people.mjs';
+import { add, close, go, keys, mail, next, save, see, settle, sheet, shot, signUp, step, submit, text } from './helpers.mjs';
+import { computer, operatorsPhone } from './people.mjs';
 
 export default async function onAComputer() {
   const w = await computer();
@@ -11,7 +11,7 @@ export default async function onAComputer() {
     await w.waitForSelector('#wm h1', { timeout: 60000 });
     await settle(w);
     const words = await text(w, '#wm');
-    for (const part of [/Indramayu/, /Untung 7 hari/, /Petani terbaik/, /Pajak bulan ini/, /2 truk antre/]) assert.match(words, part);
+    for (const part of [/Karawang/, /Untung 7 hari/, /Petani terbaik/, /Pajak bulan ini/, /2 truk antre/]) assert.match(words, part);
     await shot(w, '40-web-overview');
     await w.locator('#wm').evaluate((e) => e.scrollTo(0, 900));
     await settle(w, 500);
@@ -19,7 +19,7 @@ export default async function onAComputer() {
   });
   await step('computer: the keyboard opens a mill, then the calculator', async () => {
     await w.keyboard.press('1');
-    await see(w, '#wm .crumb', /Indramayu/);
+    await see(w, '#wm .crumb', /Karawang/);
     await shot(w, '42-web-mill');
     await w.keyboard.press('u');
     await see(w, '#wm h1', /Beli atau tunggu/);
@@ -78,6 +78,27 @@ export default async function onAComputer() {
     await w.click('#wside [data-newmill]');
     await sheet(w).locator('form[data-form=newmill]').waitFor();
     await close(w);
+  });
+  await step('the operator of the sample mill sees the same stock as the owner, and no money', async () => {
+    await go(w, 'team');
+    await submit(w, 'member', { email: mail('operator'), role: 'operator' });
+    await see(w, '#wm', mail('operator'));
+    const o = await operatorsPhone();
+    await signUp(o, 'operator');
+    await o.waitForSelector('#p-home h1.ttl');
+    await settle(o);
+    assert.doesNotMatch(await text(o, '#p-home'), /Gabah masuk/, 'no zero for paddy they may not see');
+    await shot(o, '48-phone-operator-home');
+    await o.locator('#p-home .row[data-mill]').first().click();
+    await go(w, 'home');
+    await w.locator('#wm tr[data-wmill]').first().click();
+    await w.waitForURL(/\/mill\?id=/);
+    const stock = await text(w, '#wm .legend');
+    assert.equal(await text(o, '#p-mill .legend'), stock);
+    assert.doesNotMatch(stock, /[−-]/, 'nothing is below zero');
+    assert.equal(await o.locator('#p-mill .flowsvg .vx').count(), 3, 'paddy, milling and rice, no zeros for what came in and went out');
+    assert.doesNotMatch(await text(o, '#p-mill'), /Rp/);
+    await shot(o, '49-phone-operator-mill');
   });
   await step('a phone-sized window shows the same company in the phone design', async () => {
     await go(w, 'home');

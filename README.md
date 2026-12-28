@@ -79,7 +79,6 @@ src/lib/          everything in the browser that is not a screen. model/ has all
 src/server/       what the API routes share: the database, logins, email, photos
 db/               the tables and the rules of who may do what, in plain SQL
 scripts/          setting up the database, the demo, and the last step of a build
-preview/          the sample mill of the demo
 public/           icons, the staff guide and the privacy notice
 tests/            tests for the sums, the database, the API and the screens
 AGENTS.md         notes for the next AI agent or developer
@@ -89,7 +88,7 @@ It is made with [Next.js](https://nextjs.org), React and TypeScript. To change a
 
 ## Just looking
 
-You need [Node.js](https://nodejs.org) 22.18 or newer. This version is on the branch `nextjs-screens`, so if you are not on it yet, first type `git switch nextjs-screens`. Then, in this folder:
+You need [Node.js](https://nodejs.org) 22.18 or newer. This version is on the branch `old-look-new-sidebar`, so if you are not on it yet, first type `git switch old-look-new-sidebar`. Then, in this folder:
 
 ```
 git pull
@@ -97,7 +96,7 @@ npm install
 npm run demo
 ```
 
-Open http://localhost:4174. It is the whole app with a sample mill. It needs no database and no login. What you record there stays in your browser.
+Open http://localhost:4174. It is the whole app with a sample mill: three months of made-up days, up to the moment you open it. It needs no database and no login. What you record there stays in your browser.
 
 **If PowerShell blocks npm** ("running scripts is disabled"), type `npm.cmd` instead of `npm`. For example: `npm.cmd run demo`.
 

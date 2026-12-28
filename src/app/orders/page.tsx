@@ -47,16 +47,24 @@ function OrderLine({ o, buyer }: { o: M.OrderRow; buyer: string }) {
         <div className="t" style={{ fontSize: 16 }}>{buyer}</div>
         <div className="s">
           {millPrefix(V, o.mill_id)}{t('items')[o.item]} ·{' '}
-          {o.due_on ? <span className={isLate(o) ? 'neg' : isSoon(o) ? 'wrn' : ''}>{t('dueL')(f.dateShort(String(o.due_on).slice(0, 10)), o.daysLeft!)}</span> : t('noDue')}
+          <DueDate o={o} />
           {o.price_per_kg ? ` · ${f.rp(o.price_per_kg)}/kg` : ''}{o.note ? ` · ${o.note}` : ''}
           <Waiting r={o} />
         </div>
       </div>
-      <div className="r">{f.fmt(o.leftKg)} kg<small>{t('ofKg')(f.fmt(o.deliveredKg), f.fmt(Number(o.kg)))}</small></div>
+      <div className="r" style={{ maxWidth: '36%' }}>{f.fmt(o.leftKg)} kg<small>{t('ofKg')(f.fmt(o.deliveredKg), f.fmt(Number(o.kg)))}</small></div>
       {!o.done && mayChange && <button className="swap" data-closeorder={o.id} onClick={() => closeOrder(o.id)}>{t('closeOrder')}</button>}
       {mayChange && <HideButton table="orders" id={o.id} />}
     </div>
   );
+}
+
+/** When it has to be there, and how long that still is. For an order that is done only the date is left. */
+function DueDate({ o }: { o: M.OrderRow }) {
+  const { t, f } = useApp();
+  if (!o.due_on) return t('noDue');
+  const date = f.dateShort(String(o.due_on).slice(0, 10));
+  return o.done ? date : <span className={isLate(o) ? 'neg' : isSoon(o) ? 'wrn' : ''}>{t('dueL')(date, o.daysLeft!)}</span>;
 }
 
 function OrderForm() {

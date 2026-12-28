@@ -2,44 +2,68 @@
 // from this browser, the way the database would. What someone records stays in this browser only.
 // None of this is in the real app: it is only loaded when NEXT_PUBLIC_PREVIEW is set.
 import { PREVIEW, problem, type Answerer, type Ask } from './api';
+import { dayKey, daysBetween } from './model/time.ts';
 import { photoFile, photoText } from './outbox';
+import { plantSample, type Sample } from './preview-seed';
 import { cashExpected, effects, n, type Row } from './preview-rules';
-import { saved } from './storage';
-import type { Id, Me, OrgData } from './types';
+import { ROUTES as ADDRESSES } from './records';
+import { forgetCompanies, saved } from './storage';
+import type { Activity, Id, Me } from './types';
 
 const DAY = 86400000;
 const KEY = 'giling:demo';
-const DATES = new Set(['spent_on', 'given_on', 'due_on', 'last_service_on']);
+/** Change this when the sample changes, so nobody keeps an old one. */
+const VERSION = 'karawang-1';
+const DATES = new Set(['spent_on', 'given_on', 'due_on', 'last_service_on', 'issued_on', 'expires_on']);
 
-/** The sample as it is in preview/preview-data.json, plus the scale photos taken in the demo. */
-interface Sample { version: string; at: string; me: Me; data: OrgData; photos?: Record<string, string> }
 let demo: Sample;
+/** While the sample is made, every record gets its own time and person; after that it is now, and the owner. */
+let then: { at: string; user_id: Id; email: string } | null = null;
+const time = () => then?.at ?? new Date().toISOString();
+const me = () => then?.user_id ?? demo.me.user.id;
 /** The lists of the sample company, by name. */
 const lists = () => demo.data as unknown as Record<string, Row[]>;
 
-/** Moves every date in the sample forward by whole days, so "today" in the sample is today. */
-function shift(v: any, days: number, key = ''): any {
-  if (Array.isArray(v)) return v.map((x) => shift(x, days));
-  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, shift(x, days, k)]));
+/** Moves every date forward by whole days, but never past now. */
+function shift(v: any, days: number, now: string, key = ''): any {
+  if (Array.isArray(v)) return v.map((x) => shift(x, days, now));
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, shift(x, days, now, k)]));
   if (typeof v !== 'string') return v;
   if (DATES.has(key)) return new Date(Date.parse(v.slice(0, 10) + 'T12:00:00Z') + days * DAY).toISOString().slice(0, 10);
-  return /(^at|_at|^since)$/.test(key) ? new Date(Date.parse(v) + days * DAY).toISOString() : v;
+  if (!/(^at|_at|^since)$/.test(key)) return v;
+  const moved = new Date(Date.parse(v) + days * DAY).toISOString();
+  return moved > now ? now : moved;
 }
 
-/** Opens the demo of last time, or starts a new one from the sample. */
-export async function seed(): Promise<Me> {
-  const sample = (await import('../../preview/preview-data.json')).default as unknown as Sample;
-  const last = saved.get<Sample | null>(KEY, null);
-  demo = last?.version === sample.version ? last : startFrom(sample);
-  saved.set(KEY, demo);
-  return demo.me;
+/** The demo as it was left, if something was recorded in it. A later day moves all of it along, so today is never empty. */
+function lastTime(): Sample | null {
+  const last = saved.get<(Sample & { version: string; at: string }) | null>(KEY, null);
+  if (last?.version !== VERSION) return null;
+  const now = new Date().toISOString(), days = daysBetween(dayKey(last.at), dayKey(now));
+  if (days < 1) return last;
+  const data = shift(last.data, days, now) as Sample['data'];
+  data.turnover = []; // the sales per month, worked out again from the moved dates
+  for (const sale of data.sales) if (!sale.deleted_at) effects(data, 'sales', { ...sale, kg: 0 }, 1);
+  return { ...last, data };
 }
-function startFrom(sample: Sample): Sample {
-  const data: OrgData = shift(sample.data, Math.round((Date.now() - Date.parse(sample.at)) / DAY));
-  // The sales per month, worked out again from the moved dates.
-  data.turnover = [];
-  for (const sale of data.sales) effects(data, 'sales', { ...sale, kg: 0 }, 1);
-  return { ...sample, data };
+const keep = () => saved.set(KEY, { ...demo, version: VERSION, at: new Date().toISOString() });
+
+/** Opens the demo of last time, or starts a new one with a mill that worked until this very moment. */
+export async function seed(): Promise<Me> {
+  forgetCompanies();
+  const last = lastTime();
+  if (last) demo = last;
+  else {
+    plantSample(Date.now(), (sample) => { demo = sample; }, ({ at, by, table, id, row, change }) => {
+      then = { at, ...demo.data.people.find((p) => p.user_id === `demo-${by}`)! };
+      if (table === 'tax_settings') Object.assign(demo.data.tax!, row);
+      else if (table === 'organizations') Object.assign(demo.me.orgs[0], row);
+      else if (change) changeRecord(ADDRESSES[table], id, row);
+      else addRecord(ADDRESSES[table], row);
+    });
+    then = null;
+  }
+  return demo.me;
 }
 
 // ------------------------------------------------------------ the records
@@ -50,8 +74,7 @@ const RECORDS: Record<string, [table: string, list: string]> = {
   farmers: ['farmers', 'farmers'], buyers: ['buyers', 'buyers'], expenses: ['expenses', 'expenses'], advances: ['advances', 'advances'], orders: ['orders', 'orders'],
   cash: ['cash_counts', 'cash'], machines: ['machines', 'machines'], mills: ['mills', 'mills'], team: ['memberships', 'members'], permits: ['permits', 'permits'],
 };
-const me = () => demo.me.user.id;
-const isOwner = () => demo.me.mine[0]?.role === 'owner';
+const isOwner = () => me() === 'demo-owner';
 const limit = () => demo.me.orgs[0]?.approve_over_rp;
 /** Paid when it was written down, or (`paid_at`) already before it was written down again. */
 const paidNow = (r: Row, now: string) => ({ paid: !!r.paid, paid_at: r.paid ? r.paid_at || now : null, paid_how: r.paid ? r.paid_how || 'cash' : null });
@@ -83,7 +106,7 @@ function addRecord(name: string, sent: Row): Row {
   const [table, list] = RECORDS[name], rows = (lists()[list] ||= []);
   const known = rows.find((r) => r.id === sent.id);
   if (known) return known;
-  const now = new Date().toISOString();
+  const now = time();
   const row: Row = { id: crypto.randomUUID(), created_at: now, ...sent, ...takePlace(name, sent, now), created_by: me(), updated_at: now };
   Object.assign(row, FILL_IN[name]?.(row, now));
   rows.push(row);
@@ -97,14 +120,20 @@ const setByServer = (sent: Row, now: string): Row => ({
   ...('approved_at' in sent ? { approved_at: now, approved_by: me() } : {}),
   ...('pay_ok_at' in sent ? { pay_ok_at: now, pay_ok_by: me() } : {}),
 });
+/** The list of changes, newest first: 30 days of it, like the server gives. */
+function logChange(change: Pick<Activity, 'table_name' | 'row_id' | 'at' | 'fields' | 'changed'>) {
+  if (Date.parse(change.at) < Date.now() - 30 * DAY) return;
+  const { activity } = demo.data;
+  activity.unshift({ id: (activity[0]?.id ?? 0) + 1, action: 'UPDATE', user_id: me(), email: then?.email ?? demo.me.user.email, ...change });
+}
 function changeRecord(name: string, id: Id, sent: Row): Row {
   const [table, list] = RECORDS[name], before = lists()[list]?.find((r) => r.id === id);
   if (!before) throw problem(403, { code: '42501', message: 'not allowed' });
-  const now = new Date().toISOString(), old = { ...before };
+  const now = time(), old = { ...before };
   Object.assign(before, sent, setByServer(sent, now), { updated_at: now });
   if (sent.deleted_at && !old.deleted_at) effects(demo.data, table, old, -1);
   if (table === 'advances' && 'approved_at' in sent && !old.approved_at) effects(demo.data, table, before, 1);
-  demo.data.activity.unshift({ id: Date.now(), table_name: table, row_id: id, action: 'UPDATE', at: now, user_id: me(), email: demo.me.user.email, fields: old, changed: Object.keys(sent) });
+  logChange({ table_name: table, row_id: id, at: now, fields: old, changed: Object.keys(sent) });
   return before;
 }
 
@@ -147,6 +176,6 @@ export const answer: Answerer = async (path: string, { method = 'GET', query = {
   const route = ROUTES[`${method} ${name}`] ?? (RECORDS[name] && forRecords[method]?.(name));
   if (!PREVIEW || !route) throw problem(0); // needs the real server, like making another company
   const result = await route(body, query, rest.join('/'));
-  if (method !== 'GET') saved.set(KEY, demo);
+  if (method !== 'GET') keep();
   return result instanceof Blob ? result : structuredClone(result);
 };

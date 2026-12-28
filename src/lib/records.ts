@@ -4,7 +4,7 @@ import { api, problem } from './api';
 import type { Id } from './types';
 
 /** The address of each kind of record: a paddy purchase goes to /api/purchases. */
-const ROUTES = {
+export const ROUTES = {
   gate_visits: 'gate', paddy_purchases: 'purchases', milling_runs: 'milling', sales: 'sales', stock_adjustments: 'stock',
   farmers: 'farmers', buyers: 'buyers', expenses: 'expenses', advances: 'advances', orders: 'orders', cash_counts: 'cash', permits: 'permits',
   mills: 'mills', machines: 'machines', memberships: 'team', tax_settings: 'tax', organizations: 'company',

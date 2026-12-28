@@ -7,7 +7,7 @@ const tryIt = (width) => () => step(`${width}px: the demo opens signed in, saves
   await p.goto(APP);
   await p.waitForSelector('#p-home h1, #wm h1');
   const page = await isPhone(p) ? '#p-expenses' : '#wm';
-  await see(p, 'body', /Indramayu/);
+  await see(p, 'body', /Karawang/);
   await go(p, 'expenses');
   await submit(p, 'expense', { amount_rp: '123000', note: 'Coba demo' });
   await see(p, `${page} .row`, /Coba demo/);
@@ -15,7 +15,7 @@ const tryIt = (width) => () => step(`${width}px: the demo opens signed in, saves
   await see(p, `${page} .row`, /Coba demo/);
   assert.match(await text(p, page), /Rp123\.000/);
   await go(p, 'home');
-  await see(p, 'body', /Indramayu/);
+  await see(p, 'body', /Karawang/);
   await p.context().close();
 });
 

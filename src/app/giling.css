@@ -179,7 +179,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 /* ============ EXTRA ELEMENTS ============ */
 .e-big{font-size:30px;font-weight:300;letter-spacing:-.045em;line-height:1.05}
 .e-hd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:14px}
-.e-hd .lab{text-align:right}
+.e-hd .lab{flex:none;text-align:right}
 .e-road{position:relative;height:64px;margin-top:10px;border-bottom:1px solid var(--ink3);overflow:hidden}
 .e-gate{position:absolute;right:0;bottom:0;width:2px;height:50px;background:var(--ink)}
 .e-gate::after{content:"";position:absolute;right:0;top:0;width:30px;height:2px;background:var(--bad);transform-origin:right;animation:egate 7s infinite}
@@ -290,7 +290,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 .dial .c b{font-size:64px;font-weight:300;letter-spacing:-.05em;line-height:1}
 .dial .c small{font-size:14px;color:var(--ink2);margin-top:6px}
 .duo{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:18px}
-.duo div{padding:14px 0}.duo div+div{border-left:1px solid var(--line);padding-left:16px}
+.duo:empty{display:none}.duo div{padding:14px 0}.duo div+div{border-left:1px solid var(--line);padding-left:16px}
 .duo b{display:block;font-size:24px;font-weight:400;letter-spacing:-.03em;margin-top:2px}
 .alert{display:flex;align-items:center;gap:12px;width:100%;margin-top:18px;padding:14px 16px;border-radius:16px;background:var(--ink);color:var(--bg)}
 .alert .ab{width:8px;height:8px;border-radius:50%;background:var(--bad);flex:none;animation:blink 1.4s infinite}

@@ -61,8 +61,10 @@ src/lib/api.ts, records.ts      every request goes through api(); the route of e
 src/lib/load.ts, sync.ts        loading a company (all, then only changes); uuid, isRetryable, mergeRows, newestChange
 src/lib/outbox.ts, refresh.ts   records waiting on this phone; sending, fetching and redrawing
 src/lib/storage.ts              localStorage. boot.ts, background.ts, nav.ts, offline.ts: opening, listening, moving, sw.js
-src/lib/preview.ts, preview-rules.ts   the demo: answers the API's requests from the browser
-src/lib/receipt.ts, report.ts, printer.ts, xlsx.ts, files.ts, qr.ts, weather.ts, format.ts, demo.ts, types.ts
+src/lib/preview.ts, preview-rules.ts, preview-seed.ts   the demo: answers the API's requests from the browser
+src/lib/sample.ts, sample/      the sample mill: its days, from first load to counting the cash. facts.ts: names, prices and their sources
+src/lib/receipt.ts, report.ts, printer.ts, xlsx.ts, files.ts, qr.ts, weather.ts, format.ts, types.ts
+src/lib/demo.ts                 "try it with sample data": puts the sample mill in the real database, through the API
 
 src/server/http.ts              route(): same site, signed in, size limits, answers. db.ts: pool() and asPerson()
 src/server/records.ts           records(table, { add, change }): POST, PATCH and DELETE of one table
@@ -70,10 +72,10 @@ src/server/sync.ts, sync-parts.ts   GET /api/sync as one SQL question. me.ts, ba
 src/server/login.ts, login-rules.ts, auth-route.ts   Better Auth, our rules on top, which login routes are open
 src/server/limits.ts, mail.ts, photos.ts, photo-store.ts, errors.ts
 
-db/01 to 11                     the database, in order (section 5)
+db/01 to 12                     the database, in order (section 5)
 scripts/db-setup.mjs            npm run db:setup. db-connect.mjs: reads .env, for scripts and tests
 scripts/finish-build.mjs        after next build: safety rules in every page, and public/sw.js from sw.template.js
-scripts/demo.mjs, preview-data.mjs   npm run demo; making preview/preview-data.json again. ts-hooks.js: src/ in plain Node
+scripts/demo.mjs                npm run demo. ts-hooks.js: src/ in plain Node
 public/                         privasi.html (id + en), panduan.html (staff guide, id), pages.css, icons
 next.config.ts                  safety headers, demo folder, Wi-Fi addresses that may open the dev server
 ```
@@ -118,14 +120,14 @@ next.config.ts                  safety headers, demo folder, Wi-Fi addresses tha
 - **Errors:** `{ code, message, hint? }`. 42501 → 403; 23505, 23503 → 409; P0001, 22xxx, 23xxx → 400; `no_login` 401; `bad_request` 400; `other_site` 403; `too_big` 413; `too_many` 429; no database 503; anything else 500 `server` without details. Only messages our own rules raise are passed on. The browser translates by hint, then code (`WORDS` in actions.ts and login.ts).
 
 **Adding a feature with its own table:**
-1. `db/12_<name>.sql`: table, `enable row level security`, grants to `app_user`, policies with `my_mill_ids` or `my_org_ids`, and its triggers (stamp, z_touch, audit, guard, locked, guard_new, limits, links).
+1. `db/13_<name>.sql`: table, `enable row level security`, grants to `app_user`, policies with `my_mill_ids` or `my_org_ids`, and its triggers (stamp, z_touch, audit, guard, locked, guard_new, limits, links).
 2. `src/app/api/<name>/route.ts` with `records(...)`, and its line in `ROUTES` (lib/records.ts).
 3. For the screens: `types.ts`, `sync-parts.ts` + `sync.ts`, `CHANGING` in load.ts, `LISTS` in outbox.ts, `TABLES` in backup.ts, `RECORDS` in preview.ts.
 4. Tests: `samples` and `changes` in tests/api/api-help.js, `MAY` in attack-every-table.test.js, `TABLES` in attack.test.js, and attacks of its own.
 
 ## 5. Database
 
-`npm run db:setup` runs `db/*.sql` in name order, each once, completely or not at all, and remembers them in `public.db_files`. **Never edit a file that ran on a real database: add `12_...sql`.** Use `NOT VALID` for new checks on tables that have rows.
+`npm run db:setup` runs `db/*.sql` in name order, each once, completely or not at all, and remembers them in `public.db_files`. **Never edit a file that ran on a real database: add `13_...sql`.** Use `NOT VALID` for new checks on tables that have rows.
 
 | File | What is in it |
 |---|---|
@@ -140,6 +142,7 @@ next.config.ts                  safety headers, demo folder, Wi-Fi addresses tha
 | 09_totals | views: mill_stock, advance_balance, order_status, monthly_turnover, activity, org_people |
 | 10_triggers | one table: which check runs on which table, and when |
 | 11_money_fixes | `paid_how` and `how` (cash or transfer), `replaces` with `replace_wrong`, `stamp_paid_how`; newer versions of `only_hide_or_pay` and `cash_expected`; its own triggers |
+| 12_stock_for_operators | newer version of `mill_stock` |
 
 - **Roles:** the app connects as the database's owner (on Neon not a superuser) and turns into `app_user` (nologin) per request. `app_user` gets only what the files grant. New functions are closed to everyone by default; grant each one by name.
 - **Only the login code, the try limits and `db:setup` work as the owner.** Everything about records must go through `asPerson`.
@@ -150,7 +153,7 @@ next.config.ts                  safety headers, demo folder, Wi-Fi addresses tha
 - **Triggers at the same moment run by name:** `a_replace` first, `gone_order` before `links`, `locked` before `money`, `money` before `paid_how`, `z_touch` last.
 - **`from_app()` is always false inside a SECURITY DEFINER function.** Those read `current_setting('role', true) = 'app_user'` instead.
 - Limits per day count by `updated_at`, which the server sets, so a backdated record cannot dodge them.
-- The views (except `mill_stock`) run with the owner's rights and filter themselves with `my_org_ids` / `my_mill_ids`, `security_barrier` on. So a gate clerk sees a farmer's whole advance, and the operator sees deliveries without reading sales.
+- The views run with the owner's rights and filter themselves with `my_org_ids` / `my_mill_ids`, `security_barrier` on. So a gate clerk sees a farmer's whole advance, and the operator sees deliveries and the right stock without reading purchases or sales.
 - Advances: `cap_advance` lowers what a purchase keeps back to what is still owed, so no purchase is refused or lost. It, repayments, hiding and approving take the same lock (`'advance:' || farmer_id`). Advances that wait for the owner do not count.
 - Cash: expected = last count + paid sales + repayments − paid purchases (without the part kept back) − approved expenses − approved advances at that mill since then, only what was paid in cash. The first count has nothing to compare with. An advance without a mill is in no cash box, so the forms start with the open mill.
 
@@ -239,7 +242,7 @@ Everything must pass before you push. **Never point the tests at the real databa
 
 | Command | What it covers | Needs |
 |---|---|---|
-| `npm test` | sums, sync helpers, receipts, report and printer bytes, Excel (read back with Python's openpyxl if installed), tax and permits, QR code, photo storage | nothing |
+| `npm test` | sums, sync helpers, receipts, report and printer bytes, Excel (read back with Python's openpyxl if installed), tax and permits, QR code, photo storage, the sample mill at several moments | nothing |
 | `npm run test:db` | who may do what, and the attacks (SHOW=1 prints each refusal) | a database after db:setup |
 | `npm run test:api` | every route, paging, photos, logins, limits, attacks | the app running at `APP_URL` (default http://localhost:5173; the built app works too), and in `.env` its DATABASE_URL and `SMTP_URL=smtp://127.0.0.1:5299`; the test is that mailbox. Not with `RATE_LIMITS=off` |
 | `npm run test:browser` | every page and flow at phone and computer sizes, each address opened directly, back and refresh, one column on a computer (measured, `layout.mjs`), screenshots in `test-shots/` | the dev server with `RATE_LIMITS=off` and `SMTP_URL=smtp://127.0.0.1:5299`, and its database |
@@ -252,7 +255,11 @@ Everything must pass before you push. **Never point the tests at the real databa
 
 ### The demo
 
-`npm run demo` builds with `GILING_PREVIEW=1` into `.next-demo`. `boot.ts` then loads `preview.ts`, which gets the same requests as the real API (`answerWith`) and answers them from `preview/preview-data.json`, with the dates moved to today. `preview-rules.ts` does what the triggers and views would do. Everything stays in `giling:demo` in that browser. When you change an API route or a trigger, change it there too. The real build has none of this.
+`npm run demo` builds with `GILING_PREVIEW=1` into `.next-demo`. `boot.ts` then loads `preview.ts`, which gets the same requests as the real API (`answerWith`) and answers them from the browser. `preview-rules.ts` does what the triggers and views would do. When you change an API route or a trigger, change it there too. The real build has none of this.
+
+- **The sample mill** is worked out each time the demo opens, up to that very moment: `sampleSteps()` goes through the days one by one (loads, batches, sales, costs, payments, cash counts) and keeps the warehouse and the cash box, so every page tells the same story. The same day gives the same numbers. `preview-seed.ts` plays the steps, each at its own time and by its own person; `demo.ts` sends them to a real server, where everything is the owner's and there is only one cash count.
+- **To change it**, change `sample/facts.ts` (prices, people, costs) or the `ODD` days in `sample.ts` (the few things for the warning signs), put another `VERSION` in `preview.ts`, and run `npm test`: `sample.test.js` checks that stock, cash and profit agree and stay believable. Every name and number is made up. Never use a real mill's.
+- Once something is recorded, the demo is kept in `giling:demo` in that browser, and moves along with the days.
 
 ## 9. Bugs already found (don't bring them back)
 
