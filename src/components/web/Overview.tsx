@@ -60,7 +60,7 @@ function TopNumbers({ calc }: { calc: ReturnType<typeof calcOut> | null }) {
     <div className="kpis">
       <div><span className="lab">{t('riceToday')}</span><Roll id="w-r" text={f.tn(sum(snaps, (s) => s.riceKg))} /><small>{t('of')} {f.fmt(sum(snaps, (s) => s.cap), 0)} t {t('cap').toLowerCase()}</small></div>
       {V.money && <div><span className="lab">{t('profit')}</span><Roll id="w-p" className={(profit ?? 0) >= 0 ? 'pos' : 'neg'} text={f.jt(profit)} /><small>{t('afterCost')}</small></div>}
-      <div><span className="lab">{t('paddyIn')}</span><Roll id="w-i" text={f.tn(sum(snaps, (s) => s.paddyInKg))} /><small>{t('kpiFarmers')(sum(snaps, (s) => s.farmersToday))}</small></div>
+      {V.canSee('buysSee') && <div><span className="lab">{t('paddyIn')}</span><Roll id="w-i" text={f.tn(sum(snaps, (s) => s.paddyInKg))} /><small>{t('kpiFarmers')(sum(snaps, (s) => s.farmersToday))}</small></div>}
       {calc && S.calc && <div><span className="lab">{t('be')}, {calc.s.name}</span><b>{f.rp(calc.b)}</b><small>{t('paddyNow')} {f.rp(S.calc.paddy)}</small></div>}
     </div>
   );
@@ -77,7 +77,7 @@ function Parts() {
       <div className="alist"><AlertList /></div>
       <Heading extra={<span className="lab">{t('clickRow')}</span>}>{t('all')}</Heading>
       <MillTable />
-      {(V.canSee('buy') || V.money) && <><Heading>{t('atGate')}</Heading><Gate /></>}
+      {V.canSee('buysSee') && <><Heading>{t('atGate')}</Heading><Gate /></>}
       <Heading>{t('weather')}</Heading><Weather />
       <Heading>{t('today')}</Heading><Timeline />
       <OwedSummary />

@@ -1,4 +1,4 @@
-// Attacks on cash or transfer, and on putting a wrong record right. Every attack must fail.
+// Attacks on cash or transfer, and on putting a wrong record right. Every attack must fail. And the stock: the same for everyone who may see it.
 // Needs a database on which `npm run db:setup` ran. Run: npm run test:db (SHOW=1 prints every refusal).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -104,4 +104,15 @@ test('putting a record right is no way around the owner\'s limit', async () => {
     assert.equal(bigger.pay_ok_at, null, 'the owner said yes to the old amount, not to this one');
     refused(await change(manager, 'paddy_purchases', bigger.id, { paid: true }), 'paid without a new yes', '42501');
   } finally { ok(await owner.from('organizations').update({ approve_over_rp: null }).eq('id', org)); }
+});
+
+test('the stock is the same for everyone who may see it, and closed to everyone else', async () => {
+  const at = await newMill('Stok Sama'), f = await newFarmer('Pak Stok'), mill_id = at.id;
+  await one(owner.from('paddy_purchases').insert({ mill_id, farmer_id: f.id, gross_kg: 5000, moisture_pct: 20, price_per_kg: 8000 }));
+  await one(operator.from('milling_runs').insert({ mill_id, paddy_kg: 3000, rice_kg: 1700, bran_kg: 300 }));
+  await one(owner.from('sales').insert({ mill_id, buyer_id: buyer.id, kg: 700, price_per_kg: 15000 }));
+  const stock = async (who) => Object.fromEntries(ok(await who.from('mill_stock').select().eq('mill_id', mill_id)).map((r) => [r.item, Number(r.kg)]));
+  for (const who of [owner, manager, operator, accountant, viewer]) assert.deepEqual(await stock(who), { paddy: 2000, rice: 1000, broken: 0, bran: 300, husk: 0 });
+  for (const who of [clerk, rival]) assert.deepEqual(await stock(who), {}, 'the stock of someone who may not see it');
+  denied(await operator.from('paddy_purchases').select().eq('mill_id', mill_id), 'the operator reads what was paid for paddy');
 });

@@ -46,7 +46,7 @@ export default function HomeScreen() {
       <MillCards />
       <div className="duo">
         {V.money && <div><span className="lab">{t('profit')}</span><Roll id="ph-p" className={(profit ?? 0) >= 0 ? 'pos' : 'neg'} text={f.jt(profit)} /></div>}
-        <div><span className="lab">{t('paddyIn')}</span><Roll id="ph-i" text={f.fmt(sum(mills, (s) => s.paddyInKg) / 1000, 1) + ' t'} /></div>
+        {V.canSee('buysSee') && <div><span className="lab">{t('paddyIn')}</span><Roll id="ph-i" text={f.fmt(sum(mills, (s) => s.paddyInKg) / 1000, 1) + ' t'} /></div>}
       </div>
       <FirstAlert />
 
@@ -55,7 +55,7 @@ export default function HomeScreen() {
       <AddMillButton />
       <BuyOrWait />
 
-      {(V.canSee('buy') || V.money) && <><Heading>{t('atGate')}</Heading><Gate /></>}
+      {V.canSee('buysSee') && <><Heading>{t('atGate')}</Heading><Gate /></>}
       <Heading>{t('weather')}</Heading><Weather />
       <Heading>{t('price30')}</Heading><PriceChart />
       {V.money && <><Heading>{t('week')}</Heading><WeekChart pre="pw" /><Heading>{t('cal')}</Heading><ProfitCalendar /></>}

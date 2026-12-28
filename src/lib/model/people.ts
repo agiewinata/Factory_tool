@@ -8,6 +8,7 @@ export type Can = keyof typeof CAN;
 export const CAN = {
   money: ['owner', 'manager', 'accountant', 'viewer'],
   buy: ['owner', 'manager', 'clerk'],
+  buysSee: ['owner', 'manager', 'clerk', 'accountant', 'viewer'],
   mill: ['owner', 'manager', 'operator'],
   sell: ['owner', 'manager'],
   service: ['owner', 'manager', 'operator'],

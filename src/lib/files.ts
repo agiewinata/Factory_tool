@@ -63,7 +63,7 @@ function saveFile(bytes: Uint8Array, filename: string) {
 
 /** The records the history screen shows: what was picked there, or the nearest that is allowed. */
 export function historyOf({ S, V, data }: App) {
-  const kinds = ([['buys', V.canSee('buy') || V.money], ['runs', V.canSee('stock')], ['sales', V.money]] as const).filter(([, ok]) => ok).map(([k]) => k);
+  const kinds = ([['buys', V.canSee('buysSee')], ['runs', V.canSee('stock')], ['sales', V.money]] as const).filter(([, ok]) => ok).map(([k]) => k);
   const kind = kinds.includes(S.hist.kind) ? S.hist.kind : kinds[0] || 'buys';
   const mill = S.hist.mill !== 'all' && V.snapOf(S.hist.mill) ? S.hist.mill : 'all';
   const { from, to } = M.periodDays(S.hist.period, V.now);

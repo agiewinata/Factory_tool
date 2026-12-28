@@ -38,7 +38,7 @@ export function StockOf({ s }: { s: MillSnapshot }) {
 /** The paddy bought today at one mill, newest first. */
 export function TodaysPurchases({ s }: { s: MillSnapshot }) {
   const { V, t, f } = useApp();
-  if (!V.canAt(s.id, 'buy') && !V.canAt(s.id, 'money')) return null;
+  if (!V.canAt(s.id, 'buysSee')) return null;
   const canHide = V.canAt(s.id, 'hide');
   return (
     <>
