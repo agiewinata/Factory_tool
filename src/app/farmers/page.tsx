@@ -48,14 +48,17 @@ function AllFarmers() {
 /** One farmer: how much they sold, and in colour what is still to settle. */
 function FarmerLine({ r }: { r: M.FarmerRow }) {
   const { V, t, f } = useApp();
+  const parts = [
+    { is: 'sold', text: [r.village, r.loads ? t('loadsN')(r.loads) : t('farmerNew')].filter(Boolean).join(' · ') },
+    { is: 'neg', text: V.money && r.toPay > 0 && `${t('farmerToPay')} ${f.jt(r.toPay)}` },
+    { is: 'wrn', text: r.owes > 0 && `${t('okAdv')} ${f.jt(r.owes)}` },
+  ].filter((x) => x.text);
   return (
     <PageLink to="farmers" query={`?id=${r.id}`} className="row" data-farmer={r.id}>
       <div className="main">
         <div className="t">{r.name}</div>
         <div className="s">
-          {[r.village, r.loads ? t('loadsN')(r.loads) : t('farmerNew')].filter(Boolean).join(' · ')}
-          {V.money && r.toPay > 0 && <span className="neg">· {t('farmerToPay')} {f.jt(r.toPay)}</span>}
-          {r.owes > 0 && <span className="wrn">· {t('okAdv')} {f.jt(r.owes)}</span>}
+          {parts.map((x, k) => <span key={x.is} className={x.is}>{x.text}{k < parts.length - 1 && ' ·'}</span>)}
           <Waiting r={r} />
         </div>
       </div>
