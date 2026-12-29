@@ -1,0 +1,10 @@
+first load (90 days)         36 ms 765 KB 74 KB zipped
+check for news, nothing new  15 ms 25 KB 4 KB zipped
+first load (90 days)         34 ms 823 KB 76 KB zipped
+check for news, nothing new  12 ms 25 KB 4 KB zipped
+a year of totals             19 ms 67 KB 1 KB zipped
+a year of purchases          24 ms 1086 KB 73 KB zipped
+old: first visit 1124 ms, sign in to first page 937 ms, open again 1062 ms, moving: alerts 278, margin 244, menu 239, history 485, payments 434, home 347
+new: first visit 1015 ms, sign in to first page 945 ms, open again 1001 ms, moving: alerts 264, margin 245, menu 242, history 435, payments 427, home 348, farmers 354, books 344
+old: first visit 1032 ms, sign in to first page 917 ms, open again 1035 ms, moving: alerts 264, margin 243, menu 237, history 432, payments 428, home 324
+new: first visit 1004 ms, sign in to first page 911 ms, open again 987 ms, moving: alerts 252, margin 232, menu 236, history 432, payments 429, home 343, farmers 450, books 324

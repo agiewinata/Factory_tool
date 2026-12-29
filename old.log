@@ -1,0 +1,94 @@
+
+> giling@0.1.0 db:setup
+> node scripts/db-setup.mjs
+
+Connected to the database.
+  01_login.sql  done
+  02_company_tables.sql  done
+  03_record_tables.sql  done
+  04_who_may_what.sql  done
+  05_checks.sql  done
+  06_limits.sql  done
+  07_money.sql  done
+  08_photos_history.sql  done
+  09_totals.sql  done
+  10_triggers.sql  done
+  11_money_fixes.sql  done
+  12_stock_for_operators.sql  done
+The database is ready: 12 files were new.
+
+> giling@0.1.0 build
+> next build && node scripts/finish-build.mjs
+
+▲ Next.js 16.5.3 (Turbopack)
+✓ Running next.config.ts took 49ms
+⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+- Experiments (use with caution):
+  ⨯ agentUpgrade
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 6.6s
+  Running TypeScript ...
+  Finished TypeScript in 7.5s ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/46) ...
+  Generating static pages using 3 workers (11/46) 
+  Generating static pages using 3 workers (22/46) 
+  Generating static pages using 3 workers (34/46) 
+✓ Generating static pages using 3 workers (46/46) in 426ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /advances
+├ ○ /alerts
+├ ƒ /api/advances
+├ ƒ /api/auth/[...all]
+├ ƒ /api/backup
+├ ƒ /api/buyers
+├ ƒ /api/cash
+├ ƒ /api/company
+├ ƒ /api/expenses
+├ ƒ /api/farmers
+├ ƒ /api/gate
+├ ƒ /api/machines
+├ ƒ /api/me
+├ ƒ /api/milling
+├ ƒ /api/mills
+├ ƒ /api/orders
+├ ƒ /api/permits
+├ ƒ /api/photos/[mill]/[file]
+├ ƒ /api/purchases
+├ ƒ /api/sales
+├ ƒ /api/stock
+├ ƒ /api/sync
+├ ƒ /api/tax
+├ ƒ /api/team
+├ ○ /approvals
+├ ○ /cash
+├ ○ /changes
+├ ○ /expenses
+├ ○ /history
+├ ○ /manifest.webmanifest
+├ ○ /margin
+├ ○ /menu
+├ ○ /mill
+├ ○ /orders
+├ ○ /payments
+├ ○ /permits
+├ ○ /settings
+├ ○ /settings/backup
+├ ○ /settings/mills
+├ ○ /settings/people
+├ ○ /settings/stock
+├ ○ /settings/team
+├ ○ /settings/two-step
+├ ○ /tax
+└ ○ /warnings
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+Safety rules in 25 pages. 71 pages and files kept for opening with no signal.

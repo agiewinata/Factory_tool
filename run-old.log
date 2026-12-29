@@ -1,0 +1,16 @@
+▲ Next.js 16.5.3
+- Local:         http://localhost:4273
+- Network:       http://10.0.128.65:4273
+✓ Ready in 84ms
+✓ Running next.config.ts took 32ms
+[2m2026-12-29T09:03:57.950Z[0m [31mERROR[0m [1m[Better Auth]:[0m Failed to run background task: Error: connect ECONNREFUSED 127.0.0.1:5299
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1638:16)
+    at TCPConnectWrap.callbackTrampoline (node:internal/async_hooks:130:17) {
+  errno: -111,
+  code: 'ESOCKET',
+  syscall: 'connect',
+  address: '127.0.0.1',
+  port: 5299,
+  originalCode: 'ECONNREFUSED',
+  command: 'CONN'
+}

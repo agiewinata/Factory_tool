@@ -1,0 +1,108 @@
+
+> giling@0.1.0 db:setup
+> node scripts/db-setup.mjs
+
+Connected to the database.
+  01_login.sql  done
+  02_company_tables.sql  done
+  03_record_tables.sql  done
+  04_who_may_what.sql  done
+  05_checks.sql  done
+  06_limits.sql  done
+  07_money.sql  done
+  08_photos_history.sql  done
+  09_totals.sql  done
+  10_triggers.sql  done
+  11_money_fixes.sql  done
+  12_stock_for_operators.sql  done
+  13_each_mill.sql  done
+  14_late_records.sql  done
+  15_notices.sql  done
+  16_files.sql  done
+  17_faster_stock.sql  done
+The database is ready: 17 files were new.
+
+> giling@0.1.0 build
+> next build && node scripts/finish-build.mjs
+
+▲ Next.js 16.5.3 (Turbopack)
+✓ Running next.config.ts took 54ms
+⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+- Experiments (use with caution):
+  ⨯ agentUpgrade
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 7.5s
+  Running TypeScript ...
+  Finished TypeScript in 7.6s ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/54) ...
+  Generating static pages using 3 workers (13/54) 
+  Generating static pages using 3 workers (26/54) 
+  Generating static pages using 3 workers (40/54) 
+✓ Generating static pages using 3 workers (54/54) in 356ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /advances
+├ ○ /alerts
+├ ƒ /api/advances
+├ ƒ /api/auth/[...all]
+├ ƒ /api/backup
+├ ƒ /api/books
+├ ƒ /api/buyers
+├ ƒ /api/cash
+├ ƒ /api/company
+├ ƒ /api/expenses
+├ ƒ /api/farmers
+├ ƒ /api/files
+├ ƒ /api/files/[id]
+├ ƒ /api/gate
+├ ƒ /api/history
+├ ƒ /api/machines
+├ ƒ /api/me
+├ ƒ /api/milling
+├ ƒ /api/mills
+├ ƒ /api/notices
+├ ƒ /api/orders
+├ ƒ /api/permits
+├ ƒ /api/photos/[mill]/[file]
+├ ƒ /api/purchases
+├ ƒ /api/sales
+├ ƒ /api/stock
+├ ƒ /api/sync
+├ ƒ /api/tax
+├ ƒ /api/team
+├ ○ /approvals
+├ ○ /books
+├ ○ /cash
+├ ○ /changes
+├ ○ /expenses
+├ ○ /farmers
+├ ○ /history
+├ ○ /manifest.webmanifest
+├ ○ /margin
+├ ○ /menu
+├ ○ /mill
+├ ○ /orders
+├ ○ /overview
+├ ○ /payments
+├ ○ /permits
+├ ○ /reports
+├ ○ /settings
+├ ○ /settings/backup
+├ ○ /settings/mills
+├ ○ /settings/people
+├ ○ /settings/stock
+├ ○ /settings/team
+├ ○ /settings/two-step
+├ ○ /tax
+└ ○ /warnings
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+Safety rules in 29 pages. 82 pages and files kept for opening with no signal.
