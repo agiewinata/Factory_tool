@@ -7,7 +7,6 @@ import { approve, refuseRecord, saveLimit, togglePhotoRule } from '@/lib/saves';
 import Icon from '@/components/ui/Icon';
 import { Field, SaveForm } from '@/components/ui/Form';
 import { Empty, Heading } from '@/components/ui/Layout';
-import { } from '@/components/ui/Row';
 import Page from '@/components/ui/Page';
 import { PhotoButton } from '@/components/shared/PhotoButton';
 import TwoFigures from '@/components/shared/TwoFigures';

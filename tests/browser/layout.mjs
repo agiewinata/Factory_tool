@@ -1,7 +1,7 @@
 // Measures a page in the browser: on a computer everything has to stand in one column, and nowhere may it be wider than the window.
 
 /** Things that are one piece although their parts stand next to each other: tables, drawings, the days and bars of a chart, rows of a list. */
-const ONE_PIECE = 'table, svg, button, a, label, .row, .bars, .week, .stack, .cal, .wbar, .wh, .silos, .tl, [role=img]';
+const ONE_PIECE = 'table, svg, button, a, label, .row, .bars, .stack, .days, .months, .hours, .wbar, .wh, .silos, .tl, [role=img]';
 /** From this size on (pixels) something is a card, a tile or a block, and not a word with its number on one line. */
 const CARD = { width: 100, height: 44 };
 

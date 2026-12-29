@@ -11,7 +11,7 @@ export default async function onAComputer() {
     await w.waitForSelector('#wm h1', { timeout: 60000 });
     await settle(w);
     const words = await text(w, '#wm');
-    for (const part of [/Karawang/, /Untung 7 hari/, /Petani terbaik/, /Pajak bulan ini/, /2 truk antre/]) assert.match(words, part);
+    for (const part of [/Karawang/, /Cuaca jemur/, /Kalender untung/, /Petani terbaik/, /Pajak bulan ini/, /2 truk antre/]) assert.match(words, part);
     await shot(w, '40-web-overview');
     await w.locator('#wm').evaluate((e) => e.scrollTo(0, 900));
     await settle(w, 500);
@@ -25,13 +25,25 @@ export default async function onAComputer() {
     await see(w, '#wm h1', /Beli atau tunggu/);
     await shot(w, '43-web-margin');
   });
-  await step('computer: a mill opens from the table, by mouse and by Enter', async () => {
-    await go(w, 'home');
-    await w.locator('#wm tr[data-wmill]').first().click();
-    await w.waitForURL(/\/mill\?id=/);
-    await go(w, 'home');
-    await w.locator('#wm tr[data-wmill]').first().press('Enter');
-    await w.waitForURL(/\/mill\?id=/);
+  await step('computer: a second mill, all mills on one page, and a mill opens from the table by mouse and by Enter', async () => {
+    assert.equal(await w.locator('#wside [data-page=overview]').count(), 0, 'with one mill there is nothing to put together');
+    await w.click('#wside [data-millswitch]');
+    await w.click('#wside [data-newmill]');
+    await submit(w, 'newmill', { name: 'Cabang', capacity_t_day: '10' });
+    await see(w, '#wside [data-millswitch]', /Cabang/);
+    const row = (name) => w.locator('#wm tr[data-wmill]', { hasText: name });
+    await go(w, 'overview');
+    await row('Karawang').click();
+    await see(w, '#wm h1', /Karawang/);
+    await go(w, 'overview');
+    await row('Cabang').press('Enter');
+    await see(w, '#wm h1', /Cabang/);
+    assert.doesNotMatch(await text(w, '#wm'), /truk antre\s+paling/, 'the trucks of the other mill are not here');
+    await go(w, 'farmers');
+    assert.equal(await w.locator('#wm [data-farmer]').count(), 0, 'and its farmers neither');
+    await w.click('#wside [data-millswitch]');
+    await w.locator('#wside .mills [data-wmill]', { hasText: 'Karawang' }).click();
+    assert.ok(await w.locator('#wm [data-farmer]').count() > 5, 'the page stays open, now of the other mill');
   });
   await step('computer: record a sale from the side button', async () => {
     await add(w, 'sell');
@@ -59,7 +71,7 @@ export default async function onAComputer() {
     const lines = (where) => w.locator(`#wside a${where}`).evaluateAll((all) => all.map((a) => a.getAttribute('href')));
     const all = await lines('');
     assert.equal(new Set(all).size, all.length, 'no page is in the menu twice');
-    for (const name of ['', 'alerts', 'warnings', 'history', 'settings/stock', 'changes', 'payments', 'expenses', 'cash', 'advances', 'margin', 'orders', 'approvals', 'permits', 'tax', 'settings']) assert.ok(all.includes(`/${name}`), `/${name} is in the menu`);
+    for (const name of ['', 'overview', 'reports', 'farmers', 'mill', 'books', 'alerts', 'warnings', 'history', 'settings/stock', 'changes', 'payments', 'expenses', 'cash', 'advances', 'margin', 'orders', 'approvals', 'permits', 'tax', 'settings']) assert.ok(all.includes(`/${name}`), `/${name} is in the menu`);
     for (const line of all) {
       await w.locator(`#wside a[href="${line}"]`).click();
       await w.waitForURL((url) => url.pathname + url.search === line);
@@ -75,6 +87,7 @@ export default async function onAComputer() {
     await see(w, '#wside', /Records & stock/);
     await w.click('#wside [data-lang=id]');
     await see(w, '#wside', /Catatan & stok/);
+    await w.click('#wside [data-millswitch]');
     await w.click('#wside [data-newmill]');
     await sheet(w).locator('form[data-form=newmill]').waitFor();
     await close(w);
@@ -89,10 +102,8 @@ export default async function onAComputer() {
     await settle(o);
     assert.doesNotMatch(await text(o, '#p-home'), /Gabah masuk/, 'no zero for paddy they may not see');
     await shot(o, '48-phone-operator-home');
-    await o.locator('#p-home .row[data-mill]').first().click();
-    await go(w, 'home');
-    await w.locator('#wm tr[data-wmill]').first().click();
-    await w.waitForURL(/\/mill\?id=/);
+    await o.click('#p-home .mc');
+    await go(w, 'mill');
     const stock = await text(w, '#wm .legend');
     assert.equal(await text(o, '#p-mill .legend'), stock);
     assert.doesNotMatch(stock, /[−-]/, 'nothing is below zero');

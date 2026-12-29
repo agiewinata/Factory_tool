@@ -24,7 +24,7 @@ export default async function oversight() {
     await close(c);
     await go(c, 'menu');
     const pages = await c.locator('#p-menu [data-page]').evaluateAll((all) => all.map((e) => e.dataset.page));
-    assert.deepEqual(pages, ['advances', 'history', 'settings'], 'no payments, expenses, oversight, permits or tax pages');
+    assert.deepEqual(pages, ['reports', 'history', 'farmers', 'mill', 'advances', 'settings'], 'no books, payments, expenses, oversight, permits or tax pages');
     await go(c, 'history');
     assert.deepEqual(await c.locator('#p-history [data-hkind]').evaluateAll((all) => all.map((e) => e.dataset.hkind)), ['buys']);
     await go(c, 'settings');
@@ -132,10 +132,11 @@ export default async function oversight() {
     const machines = async (mill) => (await sql('select name from public.machines where mill_id = $1 order by name', [mill.id])).map((m) => m.name);
     const before = await mills();
     await go(p, 'home');
-    await p.locator('#p-home [data-newmill]').click();
+    await p.click('#p-home [data-millpick]');
+    await sheet(p).locator('[data-newmill]').click();
     await sheet(p).locator('form[data-form=newmill]').waitFor();
     await shot(p, '37-phone-add-mill');
-    await submit(p, 'newmill', { name: 'Haurgeulis' });
+    await submit(p, 'newmill', { name: 'Sukamaju' });
     await see(p, '#toast', /Sudah ada pabrik dengan nama itu/);
     await submit(p, 'newmill', { name: 'Pabrik Tiga', capacity_t_day: '35' });
     await see(p, '#p-mill h1', /Pabrik Tiga/);
@@ -145,10 +146,13 @@ export default async function oversight() {
     assert.equal(Number(made.capacity_t_day), 35);
     assert.deepEqual([made.milling_cost_per_kg, made.hpp_per_kg], [first.milling_cost_per_kg, first.hpp_per_kg]);
     assert.deepEqual(await machines(made), await machines(first));
-    // On the phone the mills are cards to swipe through; a dot below them brings its card to the front.
+    // The name at the top of the page opens the other mill again.
     await go(p, 'home');
-    await p.locator('[data-cdot="1"]').click();
-    await p.waitForSelector('[data-cdot="1"][aria-pressed=true]');
+    await see(p, '#p-home h1', /Pabrik Tiga/);
+    assert.doesNotMatch(await text(p, '#p-home'), /Pak Foto/, 'nothing of the first mill');
+    await p.click('#p-home [data-millpick]');
+    await sheet(p).locator('[data-wmill]').first().click();
+    await see(p, '#p-home h1', /Sukamaju/);
   });
   await step('tax: the 0.5% rule is worked out from the sales', async () => {
     await go(p, 'tax');

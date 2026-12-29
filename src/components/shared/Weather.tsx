@@ -54,7 +54,7 @@ function Hours({ hours, dry }: { hours: Hour[]; dry: { from: number; to: number 
       {hours.map((h, i) => (
         <span key={h.at} className="hour" title={words(h)} style={{ left: wide(i), width: wide(1) }}>
           <b style={{ top: y(h.temp) } as CSSProperties} data-every={i % 2}>{f.fmt(h.temp)}°</b>
-          <i style={{ '--r': `${Math.max(3, h.rain)}%`, animationDelay: `${i * 0.03}s` } as CSSProperties} data-wet={h.rain >= 50 || undefined} />
+          <i style={{ '--r': Math.max(3, h.rain), animationDelay: `${i * 0.03}s` } as CSSProperties} data-wet={h.rain >= 50 || undefined} />
           <em>{f.fmt(h.rain)}%</em><small>{h.at.slice(11, 13)}</small>
         </span>
       ))}

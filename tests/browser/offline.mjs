@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { PAGES } from '../../src/lib/pages.ts';
 import { anyoneMayStart, APP, buyUntilCheck, close, go, open, person, runAll, save, see, settle, signIn, sql, step, submit, text } from './helpers.mjs';
 
+const pages = Object.entries(PAGES).filter(([name]) => name !== 'overview'); // with one mill there is no page for all of them
+
 await runAll([async () => {
   await anyoneMayStart(true);
   await person('offline');
@@ -25,13 +27,10 @@ await runAll([async () => {
     assert.match(await text(p, '#p-home'), /Sawah/);
   });
   await step('with no signal the menus still open every page', async () => {
-    for (const name of Object.keys(PAGES)) if (name !== 'mill') await go(p, name);
-    await go(p, 'home');
-    await p.locator('#p-home .row[data-mill]').first().click();
-    await see(p, '#p-mill h1', /Sawah/);
+    for (const [name] of pages) await go(p, name);
   });
   await step('with no signal every address also opens directly', async () => {
-    for (const [name, { path }] of Object.entries(PAGES)) {
+    for (const [name, { path }] of pages) {
       await p.goto(APP + path);
       await p.locator(`#p-${name} h1`).first().waitFor();
     }

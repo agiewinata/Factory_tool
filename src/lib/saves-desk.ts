@@ -1,7 +1,7 @@
 // Saving what is not weighed: farmers, warnings, reports to the owner, and documents. The rest is in saves.ts.
 import { errMsg, refuse, toast } from './actions';
 import { shrinkPhoto } from './files';
-import { queue } from './outbox';
+import { photoFile, queue } from './outbox';
 import * as records from './records';
 import { refresh } from './refresh';
 import { change, mill, org, savedHere, t } from './saves';
@@ -54,7 +54,7 @@ const MOST_BYTES = 4_000_000;
 async function readyToSend(file: File): Promise<Blob> {
   if (file.type === 'application/pdf') return file;
   if (!file.type.startsWith('image/')) throw refuse(t('fileKind'));
-  return fetch(await shrinkPhoto(file).catch(() => { throw refuse(t('photoErr')); })).then((r) => r.blob());
+  return photoFile(await shrinkPhoto(file).catch(() => { throw refuse(t('photoErr')); }));
 }
 /** Hangs a document on a permit. This needs signal. */
 export async function addDocument(permit: Id, file: File) {

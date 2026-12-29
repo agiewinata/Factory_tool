@@ -11,11 +11,11 @@ export default async function recording() {
     await shot(p, '01-phone-setup');
   });
   await step('create a company and its first mill', async () => {
-    await submit(p, 'org', { org: 'PB Tes', mill: 'Haurgeulis', cap: '30' });
+    await submit(p, 'org', { org: 'PB Tes', mill: 'Sukamaju', cap: '30' });
     await p.waitForSelector('#p-home h1.ttl');
     await settle(p);
     await shot(p, '02-phone-home-empty');
-    assert.match(await text(p, '#p-home'), /Haurgeulis/);
+    assert.match(await text(p, '#p-home'), /Sukamaju/);
   });
   await step('record a truck at the gate with a new farmer', async () => {
     await add(p, 'truck');
@@ -98,12 +98,12 @@ export default async function recording() {
     await close(p);
     await settle(p);
     await shot(p, '06-phone-home-after');
-    assert.match(await text(p, '#p-home'), /Untung 7 hari/);
-    assert.equal(await p.locator('#ph-r').getAttribute('aria-label'), '1,9');
+    assert.match(await text(p, '#p-home'), /Kalender untung/);
+    assert.equal(await p.locator('#ph-r').getAttribute('aria-label'), '1,9 t');
     assert.notEqual(await p.locator('#ph-p').getAttribute('aria-label'), '–');
   });
   await step('the mill page: stock, money per kg, quality, machines', async () => {
-    await p.locator('#p-home .row[data-mill]').first().click();
+    await p.click('#p-home .mc');
     await p.waitForSelector('#p-mill h1.mt');
     await settle(p);
     const words = await text(p, '#p-mill');
@@ -152,7 +152,7 @@ export default async function recording() {
     await submit(p, 'tax', { regime: 'normal', pph25_monthly: '5000000' });
     await see(p, '#p-tax', /Rp5,0 jt/);
     await go(p, 'team');
-    await submit(p, 'member', { email: mail('clerk'), role: 'clerk', mill_id: { index: 1 } });
+    await submit(p, 'member', { email: mail('clerk'), role: 'clerk', mill_id: { index: 0 } });
     await see(p, '#p-team', mail('clerk'));
     await go(p, 'mills');
     await submit(p, 'mill', { lat: '-6.4', lon: '107.95' });
@@ -163,7 +163,7 @@ export default async function recording() {
     const home = await text(p, '#p-home');
     assert.match(home, /Pajak bulan ini/);
     assert.match(home, /Rp5,0 jt/);
-    assert.match(home, /Jemur sampai 15\.00|Kering sepanjang siang|Hujan mungkin/);
+    assert.match(home, /31°[\s\S]*Cerah berawan[\s\S]*(Jemur sampai 15\.00|Jemur dari|Belum bisa jemur)/);
     await p.locator('#p-home').evaluate((e) => e.scrollTo(0, 1400));
     await shot(p, '12-phone-home-scrolled');
   });

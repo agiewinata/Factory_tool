@@ -66,7 +66,7 @@ export default async function pages() {
     await go(w, 'home');
   });
   await step('a page someone may not open sends them to the first page', async () => {
-    for (const path of ['/payments', '/margin', '/approvals', '/settings/team', '/settings/backup', '/tax']) {
+    for (const path of ['/overview', '/books', '/payments', '/margin', '/approvals', '/settings/team', '/settings/backup', '/tax']) {
       await c.goto(APP + path);
       await c.waitForURL(`${APP}/`);
       await c.waitForSelector('#p-home h1');

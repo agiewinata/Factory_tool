@@ -34,15 +34,22 @@ export const problems = [];
 const SHOTS = 'test-shots';
 mkdirSync(SHOTS, { recursive: true });
 
+/** The weather service gets a fixed answer: 31 degrees, and dry until three o'clock. */
+export function weather() {
+  const start = Date.parse(`${new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10)}T00:00:00Z`), hours = Array.from({ length: 96 }, (_, i) => i), rain = (i) => (i % 24 >= 15 ? 70 : 10);
+  return {
+    current: { temperature_2m: 30.8, apparent_temperature: 35.6, relative_humidity_2m: 71, wind_speed_10m: 9.4, weather_code: 2, is_day: 1 },
+    hourly: {
+      time: hours.map((i) => `${new Date(start + i * 3600000).toISOString().slice(0, 13)}:00`), precipitation_probability: hours.map(rain),
+      temperature_2m: hours.map((i) => 27 + 5 * Math.sin((((i % 24) - 8) / 12) * Math.PI)), weather_code: hours.map((i) => (rain(i) > 50 ? 61 : 1)),
+    },
+    daily: { time: [0, 1, 2, 3].map((d) => new Date(start + d * 864e5).toISOString().slice(0, 10)), temperature_2m_min: [23, 23, 24, 24], temperature_2m_max: [33, 33, 31, 32], precipitation_probability_max: [70, 35, 88, 62], weather_code: [61, 2, 95, 63] },
+  };
+}
 /** A new window: a phone (390 px wide) or a computer (1440). */
 export async function open(width = 390, height = width < 1000 ? 844 : 900, { offlineCopy = false } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, locale: 'id-ID', timezoneId: 'Asia/Jakarta', serviceWorkers: offlineCopy ? 'allow' : 'block' });
-  // The weather service gets a fixed answer: dry until three o'clock.
-  await context.route('https://api.open-meteo.com/**', (route) => {
-    const base = new Date(Date.now() + 7 * 3600000);
-    const time = Array.from({ length: 48 }, (_, i) => new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate(), i)).toISOString().slice(0, 13) + ':00');
-    route.fulfill({ json: { hourly: { time, precipitation_probability: time.map((_, i) => (i % 24 >= 15 ? 70 : 10)) } } });
-  });
+  await context.route('https://api.open-meteo.com/**', (route) => route.fulfill({ json: weather() }));
   context.setDefaultTimeout(15000);
   const p = await context.newPage();
   p.on('pageerror', (e) => problems.push(`${width}px: ${e.message}`));
@@ -134,8 +141,8 @@ export const close = (p) => sheet(p).locator('[data-close]').first().click();
 export async function submit(p, name, values) {
   const form = p.locator(`form[data-form=${name}]`).first();
   for (const [field, value] of Object.entries(values)) {
-    const box = form.locator(`[name=${field}]`);
-    if (await box.evaluate((e) => e.tagName === 'SELECT')) await box.selectOption(value); else await box.fill(value);
+    const box = form.locator(`[name=${field}]`), kind = await box.evaluate((e) => (e.type === 'checkbox' ? 'checkbox' : e.tagName));
+    await (kind === 'checkbox' ? box.setChecked(value) : kind === 'SELECT' ? box.selectOption(value) : box.fill(value));
   }
   await form.locator('button[type=submit]').click();
 }

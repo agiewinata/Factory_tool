@@ -102,7 +102,7 @@ export default async function money() {
   });
   await step('a wrong purchase of ten days ago is put right, and another one deleted', async () => {
     const [mill] = await sql('select id, org_id from public.mills where org_id = (select org_id from public.memberships where email = $1) limit 1', [mail('owner')]);
-    const [farmer] = await sql("select id from public.farmers where org_id = $1 and name = 'Pak Wahyu'", [mill.org_id]);
+    const [farmer] = await sql("select id from public.farmers where mill_id = $1 and name = 'Pak Wahyu'", [mill.id]);
     const old = { mill_id: mill.id, farmer_id: farmer.id, moisture_pct: 21, price_per_kg: 75000, paid: true, paid_how: 'cash', created_at: new Date(Date.now() - 10 * 864e5).toISOString() };
     const [wrong, extra] = await p.evaluate(async (rows) => (await fetch('/api/purchases', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(rows) })).json(), [{ ...old, gross_kg: 611 }, { ...old, gross_kg: 622 }]);
     await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
@@ -265,7 +265,7 @@ export default async function money() {
     const bytes = await q.evaluate(() => window.__printed);
     const words = Buffer.from(bytes).toString('latin1');
     assert.match(words, /Nota pembelian gabah/);
-    assert.match(words, /PB Tes - Haurgeulis/);
+    assert.match(words, /PB Tes - Sukamaju/);
     assert.ok(bytes.every((x) => x < 128), 'only plain letters go to the printer');
     await q.context().close();
   });
@@ -278,13 +278,13 @@ export default async function money() {
       if (!answer.ok) throw new Error(`${path}: ${answer.status} ${await answer.text()}`);
       return answer.json();
     }, [method, path, body]);
-    const { org, mill, farmer, buyer } = await p.evaluate(async () => {
+    const { mill, farmer, buyer } = await p.evaluate(async () => {
       const org = localStorage.getItem('giling:org').replaceAll('"', '');
       const all = await (await fetch(`/api/sync?org=${org}`)).json();
-      return { org, mill: all.mills[0].id, farmer: all.farmers.find((f) => f.name === 'Bu Ani').id, buyer: all.buyers[0].id };
+      return { mill: all.mills[0].id, farmer: all.farmers.find((f) => f.name === 'Bu Ani').id, buyer: all.buyers[0].id };
     });
     const expense = await send('POST', 'expenses', { mill_id: mill, kind: 'repair', amount_rp: 777, note: 'dari jendela lain' });
-    await send('POST', 'advances', { org_id: org, farmer_id: farmer, amount_rp: 4321 });
+    await send('POST', 'advances', { mill_id: mill, farmer_id: farmer, amount_rp: 4321 });
     const order = await send('POST', 'orders', { mill_id: mill, buyer_id: buyer, item: 'rice', kg: 77 });
     await send('POST', 'sales', { mill_id: mill, buyer_id: buyer, item: 'rice', kg: 7, price_per_kg: 1, order_id: order.id });
     await news();

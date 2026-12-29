@@ -37,8 +37,10 @@ export default function NoticeRow({ r }: { r: Row }) {
         {answering && (
           <SaveForm name="answer" plain style={{ marginTop: 12 }} onSave={async (v) => { await answerReport(r.id, v); setAnswering(false); }}>
             <TextArea name="reply" label={t('answer')} value={r.reply} autoFocus />
-            <button className="pill k sm" type="submit">{t('answerSend')}</button>{' '}
-            <button className="swap" type="button" onClick={() => setAnswering(false)}>{t('cancel')}</button>
+            <div style={{ display: 'flex', gap: 18, alignItems: 'center' }}>
+              <button className="pill k sm" type="submit">{t('answerSend')}</button>
+              <button className="swap" type="button" onClick={() => setAnswering(false)}>{t('cancel')}</button>
+            </div>
           </SaveForm>
         )}
       </div>

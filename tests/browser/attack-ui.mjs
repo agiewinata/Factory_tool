@@ -37,8 +37,8 @@ async function plant() {
   await post('machines', { mill_id: mill, name: PLANTED[3].slice(0, 60), service_every_days: 30 });
   await post('team', { org_id: org, email: `<img/src=x/onerror=window.__xss=1>-${Date.now()}@a.b`, role: 'viewer' });
   for (const [i, x] of PLANTED.entries()) {
-    const farmer = (await post('farmers', { org_id: org, name: x.slice(0, 80), village: PLANTED[(i + 1) % 4].slice(0, 80), phone: '<b>0812</b>' })).id;
-    const buyer = (await post('buyers', { org_id: org, name: x.slice(0, 80), phone: '"><b>' })).id;
+    const farmer = (await post('farmers', { mill_id: mill, name: x.slice(0, 80), village: PLANTED[(i + 1) % 4].slice(0, 80), phone: '<b>0812</b>' })).id;
+    const buyer = (await post('buyers', { mill_id: mill, name: x.slice(0, 80), phone: '"><b>' })).id;
     const truck = await post('gate', { mill_id: mill, plate: x.slice(0, 20), farmer_id: farmer });
     const paddy = { mill_id: mill, farmer_id: farmer, gross_kg: 1000 + i, moisture_pct: 20, price_per_kg: 7500 };
     await post('purchases', { ...paddy, gate_visit_id: i % 2 ? truck.id : null });
@@ -47,15 +47,20 @@ async function plant() {
     const sale = await post('sales', { mill_id: mill, buyer_id: buyer, item: 'rice', kg: 100, price_per_kg: 12500 });
     if (i < 2) await send('PATCH', `sales?id=${sale.id}`, { deleted_at: new Date().toISOString() });
     const note = x.slice(0, 200);
-    await post('advances', { org_id: org, farmer_id: farmer, mill_id: mill, amount_rp: 100000 + i, note });
+    await post('advances', { mill_id: mill, farmer_id: farmer, amount_rp: 100000 + i, note });
     await post('expenses', { mill_id: mill, kind: 'other', amount_rp: 5000, note });
     await post('orders', { mill_id: mill, buyer_id: buyer, item: 'rice', kg: 500, note, due_on: day(-3) });
     await post('cash', { mill_id: mill, counted_rp: 1000, note });
-    await post('permits', { org_id: org, mill_id: i % 2 ? mill : null, kind: 'other', name: x.slice(0, 80), number: x.slice(0, 60), note, expires_on: day(i * 9 - 5) });
+    const { id: permit } = await post('permits', { org_id: org, mill_id: i % 2 ? mill : null, kind: 'other', name: x.slice(0, 80), number: x.slice(0, 60), note, expires_on: day(i * 9 - 5) });
+    const { status } = await owner.ask('PUT', `/api/files/${crypto.randomUUID()}?${new URLSearchParams({ org, permit, name: x.replaceAll('/', '').slice(0, 120) })}`, Buffer.from('%PDF-1.4'), { 'content-type': 'application/pdf' });
+    assert.equal(status, 200, 'the document is planted');
+    await post('notices', { mill_id: mill, kind: 'alert', body: x });
+    const report = await post('notices', { mill_id: mill, kind: 'report', topic: 'machine', body: x });
+    if (i % 2) await send('PATCH', `notices?id=${report.id}`, { reply: x, ...(i > 2 ? { done_at: new Date().toISOString() } : {}) });
     if (!i) await send('PATCH', `farmers?id=${farmer}`, { phone: null });
   }
   await post('stock', { mill_id: mill, item: 'rice', kg: 500, note: PLANTED[0] });
-  await send('PATCH', `company?id=${org}`, { approve_over_rp: 1000000 });
+  await send('PATCH', `mills?id=${mill}`, { approve_over_rp: 1000000 });
 }
 
 async function check(p, where) {
@@ -74,11 +79,13 @@ const everyPage = (width) => () => step(`${width}px: no planted script ran on an
   await p.waitForSelector('#p-home h1, #wm h1');
   await settle(p);
   for (const name of Object.keys(PAGES)) {
-    if (name === 'mill') await p.goto(`${APP}/mill`); else if (name !== 'menu' || await isPhone(p)) await go(p, name);
+    if (name !== 'menu' || await isPhone(p)) await go(p, name);
     await settle(p, 600);
     await check(p, name);
     if (name === 'history') await each(p, '[data-hkind]', 'a tab of the history');
     await each(p, 'details summary', `${name}, opened further`);
+    if (name === 'farmers') { await p.locator('[data-farmer]').first().click(); await settle(p, 400); await check(p, 'one farmer'); }
+    if (name === 'reports') { await p.locator('[data-answer]').first().click(); await check(p, 'answering a report'); }
     const renew = p.locator('button[data-renew]').first();
     if (await renew.count()) { await renew.click(); await settle(p, 400); await check(p, 'renewing a permit'); await close(p); }
   }
@@ -87,7 +94,6 @@ const everyPage = (width) => () => step(`${width}px: no planted script ran on an
     await add(p, kind);
     await settle(p, 400);
     await check(p, `recording: ${kind}`);
-    if (await sheet(p).locator('[data-fm]').count()) await each(p, '.sheet.on [data-fm]', `recording: ${kind}, picking a mill`);
     await close(p);
   }
   await p.context().close();
