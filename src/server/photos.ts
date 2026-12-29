@@ -3,7 +3,7 @@
 import { asPerson } from './db';
 import { badRequest, Refusal } from './errors';
 import { readBody, type Ask } from './http';
-import { hasStore, loadPhoto, savePhoto } from './photo-store';
+import { hasStore, load, save } from './photo-store';
 
 const MAX = 400_000;
 const ID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
@@ -19,12 +19,12 @@ function pathOf({ mill, file }: Record<string, string>): string {
 /** Saves a photo. When there already is one with this name, that one stays. */
 export async function putPhoto({ request, params, person }: Ask): Promise<object> {
   const path = pathOf(params);
-  const photo = await readBody(request, 'image/jpeg', MAX);
+  const photo = await readBody(request, ['image/jpeg'], MAX);
   if (photo.length < 4 || photo.readUIntBE(0, 3) !== 0xffd8ff) throw badRequest('this is not a JPEG photo');
   await asPerson(person.id, async (db) => {
     const { rowCount } = await db.query('insert into public.scale_photos (path, data) values ($1, $2) on conflict do nothing', [path, hasStore ? null : photo]);
     // Still inside the transaction: if the storage fails, the row goes too and the phone tries again.
-    if (rowCount && hasStore) await savePhoto(path, new Uint8Array(photo));
+    if (rowCount && hasStore) await save(path, new Uint8Array(photo), 'image/jpeg');
   });
   return { path };
 }
@@ -33,5 +33,5 @@ export async function getPhoto({ params, person }: Ask): Promise<Response> {
   const path = pathOf(params);
   const found = await asPerson(person.id, async (db) => (await db.query<{ data: Buffer | null }>('select data from public.scale_photos where path = $1', [path])).rows[0]);
   if (!found) throw new Refusal(404, 'not_found', 'no such photo');
-  return new Response(found.data ? new Uint8Array(found.data) : await loadPhoto(path), { headers: { 'content-type': 'image/jpeg' } });
+  return new Response(found.data ? new Uint8Array(found.data) : await load(path), { headers: { 'content-type': 'image/jpeg' } });
 }

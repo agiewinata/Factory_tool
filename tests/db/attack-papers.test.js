@@ -6,10 +6,10 @@ import { admin, as } from './helpers/as-person.js';
 import { day, denied, now, ok, refused, twoCompanies } from './helpers/two-companies.js';
 
 const nobody = as('');
-let cast, mail, owner, manager, clerk, operator, accountant, viewer, rival, org, mill, mill2, buyer, org2, mill3, newFarmer, paddy, sale;
+let cast, mail, owner, manager, clerk, operator, accountant, viewer, rival, org, mill, mill2, buyer, org2, mill3, newFarmer, newBuyer, paddy, sale;
 before(async () => {
   cast = await twoCompanies('p');
-  ({ mail, owner, manager, clerk, operator, accountant, viewer, rival, org, mill, mill2, buyer, org2, mill3, newFarmer, paddy, sale } = cast);
+  ({ mail, owner, manager, clerk, operator, accountant, viewer, rival, org, mill, mill2, buyer, org2, mill3, newFarmer, newBuyer, paddy, sale } = cast);
 });
 after(() => cast?.finish());
 
@@ -80,7 +80,7 @@ test('a purchase points at its own photo, which must be there, and a mill can re
 // ------------------------------------------------------------ who changed what
 
 test('who changed what: only the owner sees it, and never phone numbers or villages', async () => {
-  const f = ok(await owner.from('farmers').insert({ org_id: org, name: 'Pak Jejak', phone: '081234567890', village: 'Desa Rahasia' }).select().single());
+  const f = ok(await owner.from('farmers').insert({ mill_id: mill.id, name: 'Pak Jejak', phone: '081234567890', village: 'Desa Rahasia' }).select().single());
   const p = ok(await paddy(clerk, { farmer_id: f.id, gross_kg: 77 }).select().single());
   ok(await manager.from('paddy_purchases').update({ deleted_at: now() }).eq('id', p.id).select().single());
   const rows = ok(await owner.from('activity').select().eq('row_id', p.id).order('at'));
@@ -151,16 +151,18 @@ test('tax details: only the owner and accountant set them, and only sensible val
   ok(await owner.from('tax_settings').update({ entity: 'person', regime: 'final05', registered_on: null, prior_turnover_rp: 0 }).eq('org_id', org).select().single());
 });
 
-test('sales per month: counted by the server, hidden sales left out, only for people who see sales', async () => {
-  const month = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7);
-  const before = ok(await owner.from('monthly_turnover').select().eq('org_id', org).eq('month', month))[0];
-  const s1 = ok(await owner.from('sales').insert({ mill_id: mill.id, buyer_id: buyer.id, item: 'rice', kg: 100, price_per_kg: 12000 }).select().single());
-  const s2 = ok(await owner.from('sales').insert({ mill_id: mill2.id, buyer_id: buyer.id, item: 'bran', kg: 10, price_per_kg: 3000 }).select().single());
-  ok(await owner.from('sales').update({ deleted_at: now() }).eq('id', ok(await owner.from('sales').insert({ mill_id: mill.id, buyer_id: buyer.id, item: 'rice', kg: 999, price_per_kg: 9999 }).select().single()).id).select());
-  const after = ok(await owner.from('monthly_turnover').select().eq('org_id', org).eq('month', month))[0];
-  assert.equal(Number(after.total_rp) - Number(before?.total_rp || 0), Number(s1.total_rp) + Number(s2.total_rp));
-  assert.equal(Number(after.other_rp) - Number(before?.other_rp || 0), Number(s2.total_rp));
-  for (const c of [accountant, viewer, manager]) assert.deepEqual(ok(await c.from('monthly_turnover').select().eq('org_id', org).eq('month', month))[0], after);
-  for (const c of [clerk, operator, rival, nobody]) denied(await c.from('monthly_turnover').select().eq('org_id', org), 'sales totals leaked');
-  refused(await owner.from('monthly_turnover').insert({ org_id: org, month, total_rp: 1 }), 'sales totals written');
+test('sales per month: counted by the server for each mill, hidden sales left out, only for people who see sales', async () => {
+  const month = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7), other = await newBuyer('Toko Dua', mill2);
+  const ofMonth = async (who, at) => ok(await who.from('monthly_turnover').select().eq('mill_id', at.id).eq('month', month))[0];
+  const before = await ofMonth(owner, mill);
+  const add = async (row) => ok(await owner.from('sales').insert({ mill_id: mill.id, buyer_id: buyer.id, ...row }).select().single());
+  const rice = await add({ kg: 100, price_per_kg: 12000 });
+  const bran = await add({ mill_id: mill2.id, buyer_id: other.id, item: 'bran', kg: 10, price_per_kg: 3000 });
+  ok(await owner.from('sales').update({ deleted_at: now() }).eq('id', (await add({ kg: 999, price_per_kg: 9999 })).id).select());
+  const after = await ofMonth(owner, mill);
+  assert.equal(Number(after.total_rp) - Number(before?.total_rp || 0), Number(rice.total_rp));
+  assert.deepEqual(await ofMonth(owner, mill2), { mill_id: mill2.id, month, total_rp: Number(bran.total_rp), other_rp: Number(bran.total_rp) });
+  for (const c of [accountant, viewer, manager]) assert.deepEqual(await ofMonth(c, mill), after);
+  for (const c of [clerk, operator, rival, nobody]) denied(await c.from('monthly_turnover').select().eq('mill_id', mill.id), 'sales totals leaked');
+  refused(await owner.from('monthly_turnover').insert({ mill_id: mill.id, month, total_rp: 1 }), 'sales totals written');
 });

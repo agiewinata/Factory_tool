@@ -21,6 +21,7 @@ const MAY = {
   expenses: ['omav', 'oma', 'om'],
   advances: ['omcav', 'om', 'om'],
   cash_counts: ['oma', 'oma', 'o'],
+  notices: ['omcpav', 'omcpa', 'omcpa'],
 };
 
 const WITHOUT_CHANGE_TIME = ['mills', 'farmers', 'buyers', 'machines', 'stock_adjustments']; // the others have updated_at
@@ -32,13 +33,14 @@ before(async () => {
   cast = await twoCompanies('t');
   ({ owner, clerk, rival, org, mill, mill2, org2, mill3, farmer2 } = cast);
   staff = { o: owner, m: cast.manager, c: clerk, p: cast.operator, a: cast.accountant, v: cast.viewer, rival, nobody: as('') };
-  const org_id = org, farmer_id = cast.farmer.id, buyer_id = cast.buyer.id;
-  recordsAt = ({ id: mill_id }) => ({
-    mills: { org_id, name: 'Pabrik' }, farmers: { org_id, name: 'Pak Uji' }, buyers: { org_id, name: 'Toko Uji' }, machines: { mill_id, name: 'Mesin' },
+  const org_id = org;
+  const people = new Map([[mill.id, [cast.farmer.id, cast.buyer.id]], [mill2.id, [(await cast.newFarmer('Pak Dua', mill2)).id, (await cast.newBuyer('Toko Dua', mill2)).id]]]);
+  recordsAt = ({ id: mill_id }, [farmer_id, buyer_id] = people.get(mill_id)) => ({
+    mills: { org_id, name: 'Pabrik' }, farmers: { mill_id, name: 'Pak Uji' }, buyers: { mill_id, name: 'Toko Uji' }, machines: { mill_id, name: 'Mesin' },
     permits: { org_id, mill_id, kind: 'other', name: 'Izin' }, gate_visits: { mill_id, plate: 'E 1 X', farmer_id },
     paddy_purchases: { mill_id, farmer_id, gross_kg: 10, moisture_pct: 20, price_per_kg: 7000 }, milling_runs: { mill_id, farmer_id, paddy_kg: 100, rice_kg: 60 },
     orders: { mill_id, buyer_id, kg: 5 }, sales: { mill_id, buyer_id, kg: 5, price_per_kg: 12000 }, stock_adjustments: { mill_id, item: 'rice', kg: 5 },
-    expenses: { mill_id, kind: 'other', amount_rp: 5 }, advances: { org_id, farmer_id, mill_id, amount_rp: 5 }, cash_counts: { mill_id, counted_rp: 5 },
+    expenses: { mill_id, kind: 'other', amount_rp: 5 }, advances: { farmer_id, mill_id, amount_rp: 5 }, cash_counts: { mill_id, counted_rp: 5 }, notices: { mill_id, kind: 'alert', body: 'Belt mesin retak' },
   });
 });
 after(() => cast?.finish());
@@ -59,8 +61,7 @@ test('every role reads, adds and changes exactly what its job needs, on every ta
 });
 
 test('the gate clerk of one mill reads, adds and changes nothing at another mill', async () => {
-  const shared = ['mills', 'farmers', 'buyers', 'advances']; // these belong to the company, not to one mill
-  for (const [table, row] of Object.entries(recordsAt(mill2)).filter(([t]) => !shared.includes(t))) {
+  for (const [table, row] of Object.entries(recordsAt(mill2)).filter(([t]) => t !== 'mills')) {
     const { id } = ok(await owner.from(table).insert(row).select().single());
     assert.deepEqual(ok(await clerk.from(table).select().eq('id', id)), [], `clerk reads ${table} of another mill`);
     refused(await clerk.from(table).insert(row), `clerk adds to ${table} of another mill`, '42501');
@@ -90,7 +91,7 @@ test('on every table: who, when and where cannot be faked or changed, and every 
 });
 
 test('records are never rewritten, never dated in the future, and never point at a rival\'s farmer', async () => {
-  const numbers = { paddy_purchases: 'gross_kg', milling_runs: 'rice_kg', orders: 'kg', sales: 'kg', stock_adjustments: 'kg', expenses: 'amount_rp', advances: 'amount_rp', cash_counts: 'counted_rp', gate_visits: 'plate' };
+  const numbers = { paddy_purchases: 'gross_kg', milling_runs: 'rice_kg', orders: 'kg', sales: 'kg', stock_adjustments: 'kg', expenses: 'amount_rp', advances: 'amount_rp', cash_counts: 'counted_rp', gate_visits: 'plate', notices: 'body' };
   const records = recordsAt(mill);
   for (const [table, column] of Object.entries(numbers)) {
     const { id } = ok(await owner.from(table).insert(records[table]).select().single());
@@ -99,7 +100,12 @@ test('records are never rewritten, never dated in the future, and never point at
     refused(await owner.from(table).update({ deleted_at: null }).eq('id', id), `hidden ${table} brought back`, 'P0001');
     if (table !== 'cash_counts') refused(await owner.from(table).insert({ ...records[table], created_at: '2099-01-01' }), `${table} dated in the future`, 'P0001');
   }
-  for (const table of ['gate_visits', 'paddy_purchases', 'milling_runs', 'advances']) refused(await owner.from(table).insert({ ...records[table], farmer_id: farmer2.id }), `${table} for a rival's farmer`, 'P0001');
+  // nor at a farmer or buyer of another mill of the same company
+  const { farmer_id, buyer_id } = { ...recordsAt(mill2).advances, ...recordsAt(mill2).sales };
+  for (const table of ['gate_visits', 'paddy_purchases', 'milling_runs', 'advances']) {
+    for (const id of [farmer2.id, farmer_id]) refused(await owner.from(table).insert({ ...records[table], farmer_id: id }), `${table} for a farmer of another mill`, 'P0001');
+  }
+  for (const table of ['orders', 'sales']) refused(await owner.from(table).insert({ ...records[table], buyer_id }), `${table} for a buyer of another mill`, 'P0001');
 });
 
 test('changes to the company, the team and the tax details are written down too', async () => {

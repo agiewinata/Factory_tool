@@ -18,6 +18,15 @@ interface Columns {
 }
 const MAX_ROWS = 500;
 
+/**
+ * How many seconds a record waited on a phone with no signal. The phone says how long ago it was written, not when, because its
+ * clock may be wrong. Staff may send records of up to two weeks old (db/14), so one that waited longer gets that age and is not lost.
+ */
+const AGE = 'age_s';
+const OLDEST = 14 * 24 * 3600 - 60;
+/** The column that the age fills in: when a truck arrived, or when a record was written. */
+const timeOf = (add: readonly string[]) => ['arrived_at', 'created_at'].find((name) => add.includes(name));
+
 /** Lets only the listed columns through, holding plain values. */
 function pick(sent: unknown, columns: readonly string[]): Values {
   if (typeof sent !== 'object' || sent === null || Array.isArray(sent)) throw badRequest('send one record');
@@ -33,12 +42,16 @@ function pick(sent: unknown, columns: readonly string[]): Values {
  * Saves one new record. Sending the same id again changes nothing and gives the saved record back, so a phone that lost
  * its signal halfway can simply try again. (Column names come from the route's own list, values always go in as parameters.)
  */
-async function addOne(db: PoolClient, table: string, row: Values): Promise<unknown> {
-  const names = Object.keys(row);
+async function addOne(db: PoolClient, table: string, { [AGE]: age, ...row }: Values, time?: string): Promise<unknown> {
+  const names = Object.keys(row), values = Object.values(row), spots = names.map((_, i) => `$${i + 1}`);
+  if (age !== undefined && time) {
+    if (typeof age !== 'number' || !(age >= 0)) throw badRequest(`${AGE} is not right`);
+    names.push(time);
+    spots.push(`now() - $${values.push(Math.min(age, OLDEST))} * interval '1 second'`);
+  }
   const id = row.id === undefined ? '' : ` where not exists (select 1 from public.${table} where id = $${names.indexOf('id') + 1})`;
   const { rows } = await db.query(
-    `insert into public.${table} as t (${names.join(', ')}) select ${names.map((_, i) => `$${i + 1}`).join(', ')}${id} on conflict (id) do nothing returning row_to_json(t) as row`,
-    Object.values(row));
+    `insert into public.${table} as t (${names.join(', ')}) select ${spots.join(', ')}${id} on conflict (id) do nothing returning row_to_json(t) as row`, values);
   if (rows.length) return rows[0].row;
   const saved = await db.query(`select row_to_json(t) as row from public.${table} t where id = $1`, [row.id]);
   if (!saved.rows.length) throw new Refusal(409, '23505', 'already there');
@@ -47,7 +60,7 @@ async function addOne(db: PoolClient, table: string, row: Values): Promise<unkno
 
 /** The POST, PATCH and DELETE of one table. */
 export function records(table: string, { add = [], change = [], key = { column: 'id', query: 'id' }, stamp }: Columns) {
-  const sendable = ['id', ...add];
+  const time = timeOf(add), sendable = ['id', ...add, ...(time ? [AGE] : [])];
   return {
     /** Body: one record, or a list of them (all saved, or none). Answers with what was saved. */
     POST: route(async ({ request, person }) => {
@@ -57,7 +70,7 @@ export function records(table: string, { add = [], change = [], key = { column: 
       const rows = list.map((row) => pick(row, sendable));
       const saved = await asPerson(person.id, async (db) => {
         const done: unknown[] = [];
-        for (const row of rows) done.push(await addOne(db, table, row));
+        for (const row of rows) done.push(await addOne(db, table, row, time));
         return done;
       });
       return Array.isArray(sent) ? saved : saved[0] as object;

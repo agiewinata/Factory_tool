@@ -27,18 +27,20 @@ export async function twoCompanies(prefix) {
   const mill = ok(await owner.from('mills').select().eq('org_id', org).single());
   const mill2 = ok(await owner.from('mills').insert({ org_id: org, name: 'Subang', capacity_t_day: 40 }).select().single());
   ok(await owner.from('memberships').insert(['manager', 'clerk', 'operator', 'accountant', 'viewer'].map((role) => ({ org_id: org, email: mail(role), role, mill_id: role === 'clerk' ? mill.id : null }))));
-  const farmer = ok(await owner.from('farmers').insert({ org_id: org, name: 'Pak Darto' }).select().single());
-  const buyer = ok(await owner.from('buyers').insert({ org_id: org, name: 'CV Beras Makmur' }).select().single());
+  const farmer = ok(await owner.from('farmers').insert({ mill_id: mill.id, name: 'Pak Darto' }).select().single());
+  const buyer = ok(await owner.from('buyers').insert({ mill_id: mill.id, name: 'CV Beras Makmur' }).select().single());
 
   const org2 = ok(await startCompany(rival, { p_name: 'Saingan', p_mill_name: 'Saingan' }));
   const mill3 = ok(await rival.from('mills').select().eq('org_id', org2).single());
-  const farmer2 = ok(await rival.from('farmers').insert({ org_id: org2, name: 'Petani saingan' }).select().single());
-  const buyer2 = ok(await rival.from('buyers').insert({ org_id: org2, name: 'Toko saingan' }).select().single());
+  const farmer2 = ok(await rival.from('farmers').insert({ mill_id: mill3.id, name: 'Petani saingan' }).select().single());
+  const buyer2 = ok(await rival.from('buyers').insert({ mill_id: mill3.id, name: 'Toko saingan' }).select().single());
 
-  const newFarmer = async (name) => ok(await owner.from('farmers').insert({ org_id: org, name }).select().single());
+  /** Someone new in the list of a mill (the first one, unless said otherwise). */
+  const newFarmer = async (name, at = mill) => ok(await owner.from('farmers').insert({ mill_id: at.id, name }).select().single());
+  const newBuyer = async (name, at = mill) => ok(await owner.from('buyers').insert({ mill_id: at.id, name }).select().single());
   /** A small paddy purchase, or sale, at the first mill; `extra` changes parts of it. Add .select().single() to get it back. */
   const paddy = (person, extra = {}) => person.from('paddy_purchases').insert({ mill_id: mill.id, farmer_id: farmer.id, gross_kg: 10, moisture_pct: 20, price_per_kg: 7000, ...extra });
   const sale = (person, extra = {}) => person.from('sales').insert({ mill_id: mill.id, buyer_id: buyer.id, kg: 10, price_per_kg: 12000, ...extra });
 
-  return { run, mail, owner, manager, clerk, operator, accountant, viewer, rival, org, mill, mill2, farmer, buyer, org2, mill3, farmer2, buyer2, newFarmer, paddy, sale, finish: () => cleanUp(end) };
+  return { run, mail, owner, manager, clerk, operator, accountant, viewer, rival, org, mill, mill2, farmer, buyer, org2, mill3, farmer2, buyer2, newFarmer, newBuyer, paddy, sale, finish: () => cleanUp(end) };
 }

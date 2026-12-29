@@ -21,8 +21,8 @@ before(async () => {
     ok(await owner.from('memberships').insert({ org_id: org, email: mail(who), role, mill_id: m }));
   }
   [clerk, operator, accountant, viewer, stranger] = await Promise.all(['clerk', 'operator', 'accountant', 'viewer', 'stranger'].map((w) => user(w)));
-  farmer = ok(await clerk.from('farmers').insert({ org_id: org, name: 'Pak Darto' }).select().single());
-  buyer = ok(await owner.from('buyers').insert({ org_id: org, name: 'CV Beras Makmur' }).select().single());
+  farmer = ok(await clerk.from('farmers').insert({ mill_id: mill.id, name: 'Pak Darto' }).select().single());
+  buyer = ok(await owner.from('buyers').insert({ mill_id: mill.id, name: 'CV Beras Makmur' }).select().single());
 });
 
 after(() => cleanUp(end));
@@ -86,7 +86,7 @@ test('the accountant reads money and edits tax, but does not record purchases', 
 
 test('the viewer reads but changes nothing', async () => {
   assert.ok(ok(await viewer.from('sales').select()).length >= 1);
-  denied(await viewer.from('farmers').insert({ org_id: org, name: 'X' }));
+  denied(await viewer.from('farmers').insert({ mill_id: mill.id, name: 'X' }));
   const r = await viewer.from('tax_settings').update({ pph25_monthly: 1 }).eq('org_id', org).select();
   assert.equal((r.data || []).length, 0);
 });
@@ -108,7 +108,7 @@ test('an email that is not confirmed gets no access, even if it was invited', as
   ok(await owner.from('memberships').insert({ org_id: org, email: mail('unconfirmed'), role: 'manager' }));
   const u = await user('unconfirmed', false);
   for (const t of ['organizations', 'mills', 'farmers', 'paddy_purchases', 'sales', 'memberships']) assert.equal(ok(await u.from(t).select()).length, 0, t);
-  denied(await u.from('farmers').insert({ org_id: org, name: 'X' }));
+  denied(await u.from('farmers').insert({ mill_id: mill.id, name: 'X' }));
   denied(await u.rpc('create_org', { p_name: 'x', p_mill_name: 'y' }));
   // the moment the email is confirmed, the invitation works
   ok(await admin.sql('update auth.users set email_verified = true where id = $1', [u.id]));
@@ -144,8 +144,9 @@ test('bad numbers are refused by the database', async () => {
 test('a record cannot point at another company\'s farmer or buyer', async () => {
   const other = await user('other-owner');
   const org2 = ok(await startCompany(other, { p_name: 'Lain', p_mill_name: 'Lain' }));
-  const f2 = ok(await other.from('farmers').insert({ org_id: org2, name: 'Orang lain' }).select().single());
-  const b2 = ok(await other.from('buyers').insert({ org_id: org2, name: 'Toko lain' }).select().single());
+  const { id: mill_id } = ok(await other.from('mills').select('id').eq('org_id', org2).single());
+  const f2 = ok(await other.from('farmers').insert({ mill_id, name: 'Orang lain' }).select().single());
+  const b2 = ok(await other.from('buyers').insert({ mill_id, name: 'Toko lain' }).select().single());
   denied(await owner.from('paddy_purchases').insert({ mill_id: mill.id, farmer_id: f2.id, gross_kg: 10, moisture_pct: 20, price_per_kg: 7000 }));
   denied(await owner.from('milling_runs').insert({ mill_id: mill.id, farmer_id: f2.id, paddy_kg: 100, rice_kg: 60 }));
   denied(await owner.from('sales').insert({ mill_id: mill.id, buyer_id: b2.id, kg: 10, price_per_kg: 12000 }));

@@ -5,7 +5,7 @@ import { readJson } from './db';
 import * as sql from './sync-parts';
 
 /** The parts that come as "only what changed": the browser sends the newest change time it has of each. */
-const SMALL = ['expenses', 'advances', 'orders', 'cash', 'permits'] as const;
+const SMALL = ['expenses', 'advances', 'orders', 'cash', 'permits', 'notices', 'files'] as const;
 /** The big ones also come in pages. */
 const PAGED = ['gate', 'buys', 'runs', 'sales'] as const;
 const CHANGING = [...SMALL, ...PAGED] as const;
@@ -52,13 +52,15 @@ export function syncQuery(org: string, sinceText: string | null, moreText: strin
 
   if (moreText) return ask(PAGED.filter((part) => lasts[part] !== null), []);
 
-  const isNewer = (part: 'orders' | 'sales') => (times[part] === null ? 'true' : sql.isNewer(part, at(part)!));
+  const isNewer = (part: 'orders' | 'sales' | 'buys') => (times[part] === null ? 'true' : sql.isNewer(part, at(part)!));
   return ask(PAGED, [
     ...Object.entries(sql.WHOLE),
     ['activity', sql.activity(since.activity == null ? null : value(number(since.activity)))],
     ...SMALL.map((part): Piece => [part, sql.list(`${sql.rows(part, at(part))} order by id`)]),
     ['orderStatus', sql.when(`${isNewer('orders')} or ${isNewer('sales')}`, sql.ORDER_STATUS)],
     ['turnover', sql.when(isNewer('sales'), sql.TURNOVER)],
+    ['sold', sql.when(isNewer('buys'), sql.SOLD)],
+    ['firstYear', sql.FIRST_YEAR],
     ['owedBuys', times.buys === null ? sql.owed('buys') : 'null::json'],
     ['owedSales', times.sales === null ? sql.owed('sales') : 'null::json'],
   ]);

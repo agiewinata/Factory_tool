@@ -20,8 +20,9 @@ export function sameSite(request: Request) {
   throw new Refusal(403, 'other_site', 'this came from another website');
 }
 
+export const typeOf = (request: Request) => request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() ?? '';
 /** Reads what was sent, and stops as soon as it is too big or of another kind. */
-export async function readBody(request: Request, type: string, max: number): Promise<Buffer> {
+export async function readBody(request: Request, types: readonly string[], max: number): Promise<Buffer> {
   const tooBig = new Refusal(413, 'too_big', `at most ${Math.floor(max / 1000)} KB`);
   if (Number(request.headers.get('content-length')) > max) throw tooBig;
   const parts: Uint8Array[] = [];
@@ -31,22 +32,22 @@ export async function readBody(request: Request, type: string, max: number): Pro
     if (size > max) throw tooBig;
     parts.push(part);
   }
-  if (size && request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== type) throw badRequest(`send ${type}`);
+  if (size && !types.includes(typeOf(request))) throw badRequest(`send ${types.join(' or ')}`);
   return Buffer.concat(parts);
 }
 
 /** The JSON that was sent. */
 export async function readJsonBody(request: Request): Promise<unknown> {
-  const text = (await readBody(request, 'application/json', 100 * KB)).toString('utf8');
+  const text = (await readBody(request, ['application/json'], 100 * KB)).toString('utf8');
   try { return JSON.parse(text); } catch { throw badRequest('this is not JSON'); }
 }
 
-/** An id from the address, checked before it goes anywhere. */
-export function idFrom(query: URLSearchParams, name: string): string {
-  const id = query.get(name) ?? '';
-  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) throw badRequest(`${name} must be an id`);
+/** An id that was sent, checked before it goes anywhere. */
+export function checkId(id: string | null | undefined, name: string): string {
+  if (!id || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) throw badRequest(`${name} must be an id`);
   return id;
 }
+export const idFrom = (query: URLSearchParams, name: string): string => checkId(query.get(name), name);
 
 /** Wraps a route: only for signed-in people, every error in the same shape. Answer with JSON text, an object or a whole Response. */
 export const route = (run: (ask: Ask) => Promise<Response | string | object>) => async (request: Request, context: Context): Promise<Response> => {

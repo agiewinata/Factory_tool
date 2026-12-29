@@ -7,8 +7,8 @@ const OLDEST_FIRST = 'order by created_at, id';
 const TABLES: Record<string, string> = {
   organizations: 'where id = $1',
   tax_settings: OF_ORG,
-  ...Object.fromEntries(['mills', 'memberships', 'farmers', 'buyers', 'advances', 'permits'].map((t) => [t, `${OF_ORG} ${OLDEST_FIRST}`])),
-  ...Object.fromEntries(['gate_visits', 'paddy_purchases', 'milling_runs', 'sales', 'stock_adjustments', 'machines', 'expenses', 'orders', 'cash_counts']
+  ...Object.fromEntries(['mills', 'memberships', 'permits', 'files'].map((t) => [t, `${OF_ORG} ${OLDEST_FIRST}`])),
+  ...Object.fromEntries(['farmers', 'buyers', 'gate_visits', 'paddy_purchases', 'milling_runs', 'sales', 'stock_adjustments', 'machines', 'expenses', 'advances', 'orders', 'cash_counts', 'notices']
     .map((t) => [t, `${OF_MILLS} ${OLDEST_FIRST}`])),
 };
 const QUESTION = `select json_build_object(${Object.entries(TABLES)

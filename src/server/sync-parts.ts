@@ -5,7 +5,7 @@
 export const MILLS = `my_mills as materialized (select * from public.mills where org_id = $1 and deleted_at is null),
 ids as materialized (select coalesce(array_agg(id), '{}') as mills from my_mills)`;
 
-const OF_MILLS = 'mill_id = any ((select mills from ids)::uuid[])';
+export const OF_MILLS = 'mill_id = any ((select mills from ids)::uuid[])';
 const OF_ORG = 'org_id = $1';
 const RECENT = "created_at >= now() - interval '90 days'"; // enough for the 8-week calendar plus the 30 days each of its days looks back on
 const KEPT = 'deleted_at is null';
@@ -19,8 +19,10 @@ const PARTS = {
   cash: ['cash_counts', OF_MILLS, RECENT],
   expenses: ['expenses', OF_MILLS, "spent_on >= (now() at time zone 'Asia/Jakarta')::date - 90"],
   orders: ['orders', OF_MILLS, `(closed_at is null or ${RECENT})`],
-  advances: ['advances', OF_ORG, 'true'],
+  advances: ['advances', OF_MILLS, 'true'],
   permits: ['permits', OF_ORG, 'true'],
+  notices: ['notices', OF_MILLS, `(done_at is null or ${RECENT})`],
+  files: ['files', OF_ORG, 'true'],
 } as const;
 type Part = keyof typeof PARTS;
 
@@ -46,22 +48,28 @@ export const when = (condition: string, value: string) => `case when ${condition
 /** Small lists that always come whole. */
 export const WHOLE = {
   mills: list('select * from my_mills order by created_at'),
-  farmers: list(`select * from public.farmers where ${OF_ORG} and ${KEPT} order by name`),
-  buyers: list(`select * from public.buyers where ${OF_ORG} and ${KEPT} order by name`),
+  farmers: list(`select * from public.farmers where ${OF_MILLS} and ${KEPT} order by name`),
+  buyers: list(`select * from public.buyers where ${OF_MILLS} and ${KEPT} order by name`),
   members: list(`select * from public.memberships where ${OF_ORG} order by created_at`),
   tax: `(select row_to_json(t) from public.tax_settings t where ${OF_ORG})`,
   stock: list(`select * from public.mill_stock where ${OF_MILLS} order by item`),
   machines: list(`select * from public.machines where ${OF_MILLS} and ${KEPT} order by created_at`),
   people: list(`select user_id, email from public.org_people where ${OF_ORG} order by user_id`),
   adj: list(`select * from public.stock_adjustments where ${OF_MILLS} and ${RECENT} and ${KEPT} order by id`),
-  // What farmers still owe on advances: a purchase at a mill this person cannot see can change it, so it is read every time.
-  advBal: list(`select * from public.advance_balance where ${OF_ORG} order by farmer_id`),
+  advBal: list(`select * from public.advance_balance where ${OF_MILLS} order by farmer_id`), // what farmers still owe on advances
 };
 
 /** How much of each order was delivered. */
 export const ORDER_STATUS = list(`select * from public.order_status where ${OF_MILLS} order by order_id`);
-/** Sales per month, this year and last, for the tax sums. */
-export const TURNOVER = list(`select month, total_rp, other_rp from public.monthly_turnover where ${OF_ORG} order by month`);
+/** Sales per month of each mill, this year and last, for the tax sums. */
+export const TURNOVER = list(`select mill_id, month, total_rp, other_rp from public.monthly_turnover where ${OF_MILLS} order by month, mill_id`);
+/** What each farmer ever sold, for the farmers page. */
+export const SOLD = list(`select farmer_id, count(*)::int as loads, sum(net_kg) as kg, sum(total_rp) as rp, max(created_at) as last_at
+  from public.paddy_purchases where ${OF_MILLS} and ${KEPT} group by farmer_id order by farmer_id`);
+/** The first year with records, for the pages that go back in time. */
+export const FIRST_YEAR = `(select min(extract(year from first at time zone 'Asia/Jakarta'))::int from my_mills m, lateral (
+  (select created_at as first from public.milling_runs where mill_id = m.id order by created_at limit 1) union all
+  (select created_at from public.paddy_purchases where mill_id = m.id order by created_at limit 1)) x)`;
 
 /** Who hid, paid, approved or changed what in the last 30 days, newest first (only owners get any). New records are not listed: each says who made it. */
 export const activity = (after: string | null) => list(`select id, table_name, row_id, action, at, user_id, email, fields, changed from public.activity

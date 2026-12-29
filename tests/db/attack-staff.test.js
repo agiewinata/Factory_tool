@@ -25,7 +25,7 @@ test('another company cannot read, change or join this company', async () => {
   denied(await rival.from('organizations').update({ name: 'Hacked' }).eq('id', org).select());
   denied(await paddy(rival));
   // moving its own farmer into this company
-  denied(await rival.from('farmers').update({ org_id: org }).eq('id', farmer2.id).select());
+  denied(await rival.from('farmers').update({ mill_id: mill.id }).eq('id', farmer2.id).select());
   // reading through a join, a sum or a hidden column
   ok(await paddy(owner));
   assert.deepEqual(ok(await rival.sql('select p.id from paddy_purchases p join farmers f on f.id = p.farmer_id join mills m on m.id = p.mill_id where p.mill_id <> $1', [mill3.id])), []);
@@ -116,12 +116,12 @@ test('the viewer and the operator cannot see what they should not', async () => 
 
 test('huge or broken text is refused', async () => {
   const big = 'x'.repeat(5000);
-  refused(await owner.from('farmers').insert({ org_id: org, name: 'Pak A', village: big }), 'huge village');
-  refused(await owner.from('farmers').insert({ org_id: org, name: 'Pak A', phone: big }), 'huge phone');
-  refused(await owner.from('buyers').insert({ org_id: org, name: 'Toko', phone: big }), 'huge buyer phone');
+  refused(await owner.from('farmers').insert({ mill_id: mill.id, name: 'Pak A', village: big }), 'huge village');
+  refused(await owner.from('farmers').insert({ mill_id: mill.id, name: 'Pak A', phone: big }), 'huge phone');
+  refused(await owner.from('buyers').insert({ mill_id: mill.id, name: 'Toko', phone: big }), 'huge buyer phone');
   refused(await owner.from('stock_adjustments').insert({ mill_id: mill.id, item: 'rice', kg: 5, note: big }), 'huge note');
-  refused(await owner.from('farmers').insert({ org_id: org, name: '   ' }), 'blank name');
-  refused(await owner.from('farmers').insert({ org_id: org, name: 'Pak\u0000Nul' }), 'name with a hidden null');
+  refused(await owner.from('farmers').insert({ mill_id: mill.id, name: '   ' }), 'blank name');
+  refused(await owner.from('farmers').insert({ mill_id: mill.id, name: 'Pak\u0000Nul' }), 'name with a hidden null');
 });
 
 test('one account cannot flood the system with companies, mills or staff', async () => {
@@ -138,7 +138,7 @@ test('one account cannot flood the system with companies, mills or staff', async
   // 48 mills now, and eight more at the same moment: only two fit
   assert.equal((await Promise.all(mills(8).map((m) => spam.from('mills').insert(m)))).filter((r) => !r.error).length, 2);
   const at = ok(await spam.from('mills').select('id').limit(1).single()).id;
-  const toko = ok(await spam.from('buyers').insert({ org_id: o, name: 'Toko' }).select().single()).id;
+  const toko = ok(await spam.from('buyers').insert({ mill_id: at, name: 'Toko' }).select().single()).id;
   refused(await spam.from('machines').insert(Array.from({ length: 101 }, () => ({ mill_id: at, name: 'Mesin' }))), '101 machines at one mill', 'P0001');
   refused(await spam.from('orders').insert(Array.from({ length: 501 }, () => ({ mill_id: at, buyer_id: toko, kg: 1 }))), '501 open orders at one mill', 'P0001');
   const staff = Array.from({ length: 300 }, (_, i) => ({ org_id: o, email: `s${i}-${run}@test.local`, role: 'viewer' }));

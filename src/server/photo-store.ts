@@ -1,5 +1,5 @@
-// Where scale photos are kept when object storage is set up in .env (Neon Object Storage, or anything else that speaks S3).
-// Without those settings the photos stay in the database, and nothing here is used.
+// Where scale photos and documents are kept when object storage is set up in .env (Neon Object Storage, or anything else that speaks S3).
+// Without those settings they stay in the database, and nothing here is used.
 import { AwsClient } from 'aws4fetch';
 
 const { AWS_ENDPOINT_URL_S3: endpoint, AWS_REGION: region = 'us-east-1', AWS_ACCESS_KEY_ID: accessKeyId, AWS_SECRET_ACCESS_KEY: secretAccessKey, PHOTO_BUCKET: bucket } = process.env;
@@ -14,5 +14,5 @@ async function send(path: string, init: RequestInit): Promise<Response> {
   if (!answer.ok) throw new Error(`Photo storage answered ${answer.status}`);
   return answer;
 }
-export const savePhoto = (path: string, photo: Uint8Array<ArrayBuffer>) => send(path, { method: 'PUT', body: photo, headers: { 'content-type': 'image/jpeg' } });
-export const loadPhoto = async (path: string) => new Uint8Array(await (await send(path, { method: 'GET' })).arrayBuffer());
+export const save = (path: string, file: Uint8Array<ArrayBuffer>, type: string) => send(path, { method: 'PUT', body: file, headers: { 'content-type': type } });
+export const load = async (path: string) => new Uint8Array(await (await send(path, { method: 'GET' })).arrayBuffer());

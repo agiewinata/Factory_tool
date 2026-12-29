@@ -6,29 +6,29 @@ import { admin, as } from './helpers/as-person.js';
 import { denied, now, ok, refused, twoCompanies } from './helpers/two-companies.js';
 
 const nobody = as('');
-let cast, owner, manager, clerk, operator, accountant, viewer, rival, org, mill, buyer, newFarmer, paddy;
+let cast, owner, manager, clerk, operator, accountant, viewer, rival, org, mill, buyer, newFarmer, newBuyer, paddy;
 before(async () => {
   cast = await twoCompanies('v');
-  ({ owner, manager, clerk, operator, accountant, viewer, rival, org, mill, buyer, newFarmer, paddy } = cast);
+  ({ owner, manager, clerk, operator, accountant, viewer, rival, org, mill, buyer, newFarmer, newBuyer, paddy } = cast);
 });
 after(() => cast?.finish());
 
-const setLimit = async (v) => ok(await owner.from('organizations').update({ approve_over_rp: v }).eq('id', org).select().single());
+const setLimit = async (v) => ok(await owner.from('mills').update({ approve_over_rp: v }).eq('id', mill.id).select().single());
 
 // ------------------------------------------------------------ keeping the business honest
 
 test('approvals: above the owner\'s limit, advances and expenses wait, and only the owner says yes', async () => {
-  denied(await manager.from('organizations').update({ approve_over_rp: 1 }).eq('id', org).select(), 'manager changed the approval limit');
+  denied(await manager.from('mills').update({ approve_over_rp: 1 }).eq('id', mill.id).select(), 'manager changed the approval limit');
   await setLimit(1000000);
   try {
     const f = await newFarmer('Pak Setuju');
-    const big = ok(await manager.from('advances').insert({ org_id: org, farmer_id: f.id, amount_rp: 2000000, approved_at: now(), approved_by: manager.id }).select().single());
+    const big = ok(await manager.from('advances').insert({ mill_id: mill.id, farmer_id: f.id, amount_rp: 2000000, approved_at: now(), approved_by: manager.id }).select().single());
     assert.equal(big.approved_at, null, 'a big advance went through without the owner');
     const bal = ok(await owner.from('advance_balance').select().eq('farmer_id', f.id));
     assert.ok(!bal.length || Number(bal[0].left_rp) === 0, 'a waiting advance already counts');
     const p = ok(await paddy(clerk, { farmer_id: f.id, gross_kg: 100, advance_rp: 100000 }).select().single());
     assert.equal(Number(p.advance_rp), 0, 'a waiting advance was taken off a purchase');
-    refused(await manager.from('advances').insert({ org_id: org, farmer_id: f.id, kind: 'repay', amount_rp: 1 }), 'repaid an advance that is still waiting');
+    refused(await manager.from('advances').insert({ mill_id: mill.id, farmer_id: f.id, kind: 'repay', amount_rp: 1 }), 'repaid an advance that is still waiting');
     refused(await manager.from('advances').update({ approved_at: now() }).eq('id', big.id).select(), 'manager approved their own advance');
     denied(await accountant.from('advances').update({ approved_at: now() }).eq('id', big.id).select(), 'accountant approved an advance');
     const yes = ok(await owner.from('advances').update({ approved_at: '2001-01-01T00:00:00Z' }).eq('id', big.id).select().single());
@@ -36,12 +36,12 @@ test('approvals: above the owner\'s limit, advances and expenses wait, and only 
     assert.equal(yes.approved_by, owner.id);
     assert.equal(Number(ok(await owner.from('advance_balance').select().eq('farmer_id', f.id).single()).left_rp), 2000000);
     refused(await owner.from('advances').update({ approved_at: null }).eq('id', big.id).select(), 'approval taken back quietly');
-    const small = ok(await manager.from('advances').insert({ org_id: org, farmer_id: f.id, amount_rp: 1000000 }).select().single());
+    const small = ok(await manager.from('advances').insert({ mill_id: mill.id, farmer_id: f.id, amount_rp: 1000000 }).select().single());
     assert.ok(small.approved_at, 'an advance at the limit had to wait');
-    const own = ok(await owner.from('advances').insert({ org_id: org, farmer_id: f.id, amount_rp: 5000000 }).select().single());
+    const own = ok(await owner.from('advances').insert({ mill_id: mill.id, farmer_id: f.id, amount_rp: 5000000 }).select().single());
     assert.ok(own.approved_at, 'the owner\'s own advance had to wait');
     // saying no: the owner hides it, and it never counts
-    const no = ok(await manager.from('advances').insert({ org_id: org, farmer_id: f.id, amount_rp: 3000000 }).select().single());
+    const no = ok(await manager.from('advances').insert({ mill_id: mill.id, farmer_id: f.id, amount_rp: 3000000 }).select().single());
     ok(await owner.from('advances').update({ deleted_at: now() }).eq('id', no.id).select().single());
     refused(await owner.from('advances').update({ approved_at: now() }).eq('id', no.id).select(), 'a refused advance approved later');
     const e = ok(await accountant.from('expenses').insert({ mill_id: mill.id, kind: 'repair', amount_rp: 1500000 }).select().single());
@@ -81,13 +81,13 @@ test('cash counts: the server works out what should be there, and nobody can ben
   const first = ok(await accountant.from('cash_counts').insert({ mill_id: m.id, counted_rp: 1000000, expected_rp: 1, parts: { fake: 1 } }).select().single());
   assert.equal(first.expected_rp, null, 'the first count only sets what is in the box');
   await new Promise((r) => setTimeout(r, 30));
-  const f = await newFarmer('Pak Kas');
-  ok(await owner.from('sales').insert({ mill_id: m.id, buyer_id: buyer.id, kg: 100, price_per_kg: 3000, paid: true })); // +300,000
+  const f = await newFarmer('Pak Kas', m), toko = await newBuyer('Toko Kas', m);
+  ok(await owner.from('sales').insert({ mill_id: m.id, buyer_id: toko.id, kg: 100, price_per_kg: 3000, paid: true })); // +300,000
   const p = ok(await owner.from('paddy_purchases').insert({ mill_id: m.id, farmer_id: f.id, gross_kg: 50, moisture_pct: 20, price_per_kg: 6000 }).select().single());
   ok(await owner.from('paddy_purchases').update({ paid: true }).eq('id', p.id)); // -300,000
   ok(await accountant.from('expenses').insert({ mill_id: m.id, kind: 'diesel', amount_rp: 50000 })); // -50,000
-  ok(await owner.from('advances').insert({ org_id: org, farmer_id: f.id, mill_id: m.id, amount_rp: 100000 })); // -100,000
-  ok(await owner.from('advances').insert({ org_id: org, farmer_id: f.id, mill_id: m.id, kind: 'repay', amount_rp: 20000 })); // +20,000
+  ok(await owner.from('advances').insert({ farmer_id: f.id, mill_id: m.id, amount_rp: 100000 })); // -100,000
+  ok(await owner.from('advances').insert({ farmer_id: f.id, mill_id: m.id, kind: 'repay', amount_rp: 20000 })); // +20,000
   const second = ok(await manager.from('cash_counts').insert({ mill_id: m.id, counted_rp: 850000, expected_rp: 850000, created_at: '2001-01-01T00:00:00Z' }).select().single());
   assert.equal(Number(second.expected_rp), 870000, 'expected cash');
   assert.deepEqual(second.parts, { opening: 1000000, sales: 300000, repaid: 20000, paddy: 300000, expenses: 50000, advances: 100000 });

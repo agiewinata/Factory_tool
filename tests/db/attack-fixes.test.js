@@ -4,10 +4,10 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { denied, now, ok, refused, twoCompanies } from './helpers/two-companies.js';
 
-let cast, owner, manager, clerk, operator, accountant, viewer, rival, org, mill, mill2, buyer, newFarmer, paddy, sale;
+let cast, owner, manager, clerk, operator, accountant, viewer, rival, org, mill, mill2, newFarmer, newBuyer, paddy, sale;
 before(async () => {
   cast = await twoCompanies('f');
-  ({ owner, manager, clerk, operator, accountant, viewer, rival, org, mill, mill2, buyer, newFarmer, paddy, sale } = cast);
+  ({ owner, manager, clerk, operator, accountant, viewer, rival, org, mill, mill2, newFarmer, newBuyer, paddy, sale } = cast);
 });
 after(() => cast?.finish());
 
@@ -19,7 +19,7 @@ const newMill = async (name) => one(owner.from('mills').insert({ org_id: org, na
 const count = (at, counted_rp) => one(owner.from('cash_counts').insert({ mill_id: at.id, counted_rp }));
 
 test('a bank transfer never goes through the cash box', async () => {
-  const at = await newMill('Kas Transfer'), f = await newFarmer('Pak Transfer'), mill_id = at.id;
+  const at = await newMill('Kas Transfer'), f = await newFarmer('Pak Transfer', at), buyer = await newBuyer('Toko Transfer', at), mill_id = at.id;
   await count(at, 1000000);
   await pause();
   for (const [how, x] of [['cash', 1], ['transfer', 1000]]) { // had the transfers counted, every sum would be a thousand times bigger
@@ -27,8 +27,8 @@ test('a bank transfer never goes through the cash box', async () => {
     const p = await one(owner.from('paddy_purchases').insert({ mill_id, farmer_id: f.id, gross_kg: x, moisture_pct: 20, price_per_kg: 40 }));
     assert.equal(ok(await change(manager, 'paddy_purchases', p.id, { paid: true, paid_how: how })).paid_how, how);
     await one(accountant.from('expenses').insert({ mill_id, kind: 'diesel', amount_rp: 30 * x, how }));
-    await one(owner.from('advances').insert({ org_id: org, farmer_id: f.id, mill_id, amount_rp: 20 * x, how }));
-    await one(owner.from('advances').insert({ org_id: org, farmer_id: f.id, mill_id, kind: 'repay', amount_rp: 10 * x, how }));
+    await one(owner.from('advances').insert({ farmer_id: f.id, mill_id, amount_rp: 20 * x, how }));
+    await one(owner.from('advances').insert({ farmer_id: f.id, mill_id, kind: 'repay', amount_rp: 10 * x, how }));
   }
   const { parts, expected_rp } = await count(at, 1);
   assert.deepEqual(parts, { opening: 1000000, sales: 50, repaid: 10, paddy: 40, expenses: 30, advances: 20 });
@@ -48,7 +48,7 @@ test('how it was paid is cash unless said otherwise, only stands on what is paid
 
 test('the right record takes the place of the wrong one in one step, at the same time and still paid', async () => {
   const f = await newFarmer('Pak Salah');
-  await one(owner.from('advances').insert({ org_id: org, farmer_id: f.id, amount_rp: 100000 }));
+  await one(owner.from('advances').insert({ mill_id: mill.id, farmer_id: f.id, amount_rp: 100000 }));
   const old = new Date(Date.now() - 20 * 864e5).toISOString();
   const wrong = await one(paddy(owner, { farmer_id: f.id, gross_kg: 100, price_per_kg: 75000, advance_rp: 100000, created_at: old, paid: true, paid_how: 'transfer' }));
   await pause();
@@ -65,7 +65,7 @@ test('the right record takes the place of the wrong one in one step, at the same
 });
 
 test('money that was paid before the last count is not taken out of the box again when the record is put right', async () => {
-  const at = await newMill('Kas Benar'), f = await newFarmer('Pak Kas Benar');
+  const at = await newMill('Kas Benar'), f = await newFarmer('Pak Kas Benar', at);
   const buy = (extra) => owner.from('paddy_purchases').insert({ mill_id: at.id, farmer_id: f.id, gross_kg: 100, moisture_pct: 20, price_per_kg: 7000, paid: true, paid_how: 'cash', ...extra });
   const before = await one(buy());
   await pause();
@@ -93,7 +93,7 @@ test('a wrong record is replaced once, at its own mill, by the owner or a manage
 });
 
 test('putting a record right is no way around the owner\'s limit', async () => {
-  ok(await owner.from('organizations').update({ approve_over_rp: 100000 }).eq('id', org));
+  ok(await owner.from('mills').update({ approve_over_rp: 100000 }).eq('id', mill.id));
   try {
     const small = await one(paddy(manager, { paid: true })); // Rp70.000
     refused(await paddy(manager, { gross_kg: 1000, replaces: small.id, paid: true }), 'a small payment that became a big one', '42501');
@@ -103,11 +103,11 @@ test('putting a record right is no way around the owner\'s limit', async () => {
     const bigger = await one(paddy(manager, { gross_kg: 1000, replaces: big.id, pay_ok_at: now() }));
     assert.equal(bigger.pay_ok_at, null, 'the owner said yes to the old amount, not to this one');
     refused(await change(manager, 'paddy_purchases', bigger.id, { paid: true }), 'paid without a new yes', '42501');
-  } finally { ok(await owner.from('organizations').update({ approve_over_rp: null }).eq('id', org)); }
+  } finally { ok(await owner.from('mills').update({ approve_over_rp: null }).eq('id', mill.id)); }
 });
 
 test('the stock is the same for everyone who may see it, and closed to everyone else', async () => {
-  const at = await newMill('Stok Sama'), f = await newFarmer('Pak Stok'), mill_id = at.id;
+  const at = await newMill('Stok Sama'), f = await newFarmer('Pak Stok', at), buyer = await newBuyer('Toko Stok', at), mill_id = at.id;
   await one(owner.from('paddy_purchases').insert({ mill_id, farmer_id: f.id, gross_kg: 5000, moisture_pct: 20, price_per_kg: 8000 }));
   await one(operator.from('milling_runs').insert({ mill_id, paddy_kg: 3000, rice_kg: 1700, bran_kg: 300 }));
   await one(owner.from('sales').insert({ mill_id, buyer_id: buyer.id, kg: 700, price_per_kg: 15000 }));
