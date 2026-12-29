@@ -1,0 +1,26 @@
+/* The menu on the left of the computer design, drawn with the colours, letters, icons and buttons of the pages.
+   Everything in it starts at 24px, its first line is as high as the bar above a page, and its lines are as wide as its button. */
+.side{display:flex;flex-direction:column;overflow:hidden;border-right:1px solid var(--line)}
+.side .top{display:flex;align-items:center;justify-content:space-between;flex:none;height:64px;padding:0 14px 0 24px;border-bottom:1px solid var(--line)}
+.side .brand{padding:0}
+.side .lang button{color:var(--ink2)}
+.side .lang button[aria-pressed=true]{color:var(--ink)}
+.side .pill{flex:none;margin:16px 14px 0}
+
+/* The pages. The list is as wide with a scroll bar as without, fades out where there is more, and shows the bar under the mouse. */
+.side .all{flex:1;overflow-y:auto;scrollbar-gutter:stable;padding:16px 8px 28px 14px;-webkit-mask-image:linear-gradient(transparent,#000 14px calc(100% - 28px),transparent);mask-image:linear-gradient(transparent,#000 14px calc(100% - 28px),transparent)}
+.side .all::-webkit-scrollbar{width:6px}
+.side .all::-webkit-scrollbar-thumb{border-radius:3px;background:transparent}
+.side .all:hover::-webkit-scrollbar-thumb{background:var(--line)}
+.side h2{padding:22px 10px 6px;font-size:14px;font-weight:400;color:var(--ink2)}
+.side :is(a,.line){display:flex;align-items:center;gap:12px;width:100%;min-height:40px;padding:0 10px;border-radius:999px;font-size:16px;letter-spacing:-.01em;transition:background .2s}
+.side :is(a,.line) .ico{width:20px;height:20px;color:var(--ink2)}
+.side :is(a,.line):hover{background:var(--soft)}
+.side a[aria-current=page]{background:var(--ink);color:var(--bg);font-weight:500}
+.side a[aria-current=page] .ico{color:inherit}
+.side .num{margin-left:auto;padding-right:4px;color:var(--bad);font-weight:500}
+.side a[aria-current=page] .num{color:inherit}
+.side .foot{padding:12px 14px;border-top:1px solid var(--line)}
+.side .foot p{padding:0 10px 4px;font-size:14px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-height:860px){.side :is(a,.line){min-height:36px}.side h2{padding-top:16px}}
+@media(max-width:760px){.side{display:none}}

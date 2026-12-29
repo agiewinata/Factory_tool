@@ -1,0 +1,23 @@
+/* Tailwind is here for new things you add. The approved design itself is in giling.css (the pages) and side-menu.css (the menu on the left), and it always wins. */
+@layer theme, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source('../components');
+@source '../app/**/*.tsx';
+@import './fonts.css';
+@import './giling.css';
+@import './side-menu.css';
+
+/* The app's own colours as Tailwind classes: text-ink, text-ink2, bg-soft, border-line, text-good, text-bad ... They follow light and dark. */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-ink: var(--ink);
+  --color-ink2: var(--ink2);
+  --color-ink3: var(--ink3);
+  --color-line: var(--line);
+  --color-soft: var(--soft);
+  --color-acc: var(--acc);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --color-warn: var(--warn);
+  --color-grain: var(--grain);
+}

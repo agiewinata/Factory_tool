@@ -1,11 +1,12 @@
 node_modules
-dist
-dist-preview
+.next
+.next-demo
+public/sw.js
 .env
 .env.*
 !.env.example
-supabase/.temp
-supabase/.branches
 *.log
 test-shots
-!.env.preview
+
+next-env.d.ts
+*.tsbuildinfo

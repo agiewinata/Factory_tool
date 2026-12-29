@@ -1,0 +1,43 @@
+// English words for permits and tax.
+import type { legal as id } from './id-legal';
+
+export const legal: typeof id = {
+  legalT: 'Permits & tax',
+  final: 'Final income tax 0.5%', finals: 'Worked out from the sales you recorded',
+  howT: 'How it is worked out', howMonth: (m: string) => `Sales in ${m}`, howBefore: 'Sales this year before that month', howFree: 'Tax-free: the first Rp500 million each year', howFreeLeft: 'Tax-free part left this year', howBase: 'Taxed at 0.5%', howTax: 'The tax (0.5%)', howNormal: 'Normal rates: fill in the PPh 25 instalment from your tax adviser below.',
+  taxWhy: {
+    regDate: 'Fill in the date the business was registered for tax, to check until which year the 0.5% rate may be used.',
+    newBadan: 'A CV, firma or PT registered from 22 April 2026 may not use the 0.5% final tax. Use normal rates with bookkeeping.',
+    yearsUsed: (y: number | null) => `The time for the 0.5% final tax has run out (it was until tax year ${y}). Use normal rates with bookkeeping.`,
+    ptOne: 'A one-person PT may use the 0.5% rate, but only for some years. Ask the tax office until when.',
+  },
+  taxUntil: (y: number | null) => `The 0.5% rate may be used until tax year ${y}.`,
+  taxPerson: 'A person may use the 0.5% rate with no year limit (PP 20/2026), as long as a year’s sales are not above Rp4.8 billion.',
+  taxOver: 'Sales this year are above Rp4.8 billion. This year stays at 0.5%, but from next year the business must use normal rates with bookkeeping. Also ask a tax adviser about registering for VAT (PKP).',
+  taxOverLast: 'Last year’s sales were above Rp4.8 billion, so this year should already use normal rates. Check with a tax adviser.',
+  taxOther: (x: string) => `Bran and husk sales that month: ${x}. These are not basic staples like rice, so ask a tax adviser whether VAT applies.`,
+  taxNoReport: 'Final tax that has been paid does not need a monthly report: the payment receipt counts as the report. If the 15th is a holiday, pay on the next working day.',
+  taxYearly: (y: number, d: string, k: number) => `The ${y} yearly tax return is due by ${d}${k >= 0 && k <= 60 ? `, in ${k} days` : ''}.`,
+  taxAdvice: 'This is a helper sum from the records in the app, not official tax advice. Check with a tax adviser or the tax office before paying.',
+  taxSetT: 'Business tax details', entityL: 'Kind of business', entities: { person: 'A person (orang pribadi)', pt_one: 'One-person PT', koperasi: 'Cooperative', cv: 'CV', firma: 'Firma', pt: 'PT' },
+  regimeL: 'How income tax is paid', regimes: { final05: 'Final tax, 0.5% of sales', normal: 'Normal rates (with bookkeeping)' },
+  regL: 'Date registered for tax', priorL: (y: number) => `${y} sales before using the app (Rp)`, priorHint: 'So the Rp500 million and Rp4.8 billion limits are counted right.',
+  permitAdd: 'Add a permit', permitNone: 'No permits recorded yet.', permitSuggest: 'Usually needed, not recorded yet', permitRenew: 'Renew',
+  permitName: 'Permit name', permitNo: 'Permit number (optional)', permitFrom: 'Issued on (optional)', permitUntil: 'Valid until (leave empty if it does not end)', permitKind: 'Kind of permit', allBiz: 'The whole business',
+  permitSaved: 'Permit saved.', permitRenewed: 'Permit renewed. The old one is hidden.', permitDates: 'The end date cannot be before the issue date.',
+  permitGone: (k: number) => `Ended ${-k} ${-k === 1 ? 'day' : 'days'} ago`, permitSoon: (k: number) => (k === 0 ? 'Ends today' : `Ends in ${k} ${k === 1 ? 'day' : 'days'}`), permitOk: (d: string) => `Valid until ${d}`, permitForever: 'Does not end',
+  permitAdvice: 'This list is a general guide for rice mills. What is really needed can differ by region and size: check oss.go.id or the local DPMPTSP office.',
+  permitKinds: {
+    nib: ['NIB (OSS)', 'Business number from oss.go.id. Valid while the business runs; update it if the business changes.'],
+    standard: ['Standard certificate', 'Through OSS, for medium and large businesses.'],
+    env: ['SPPL or UKL-UPL', 'Environment papers. A small business usually only needs an SPPL through OSS.'],
+    building: ['PBG (was IMB) and SLF', 'Building approval and fit-for-use certificate from the local government.'],
+    scale: ['Scale calibration (tera ulang)', 'Scales used for buying and selling are checked again every year by the metrology office.'],
+    bpjs: ['BPJS work and health insurance', 'Required for employees.'],
+    k3: ['Safety checks (K3)', 'Checks of machines, generator, dryer boiler and wiring.'],
+    halal: ['Halal certificate', 'For rice that is packed and sold under a brand.'],
+    food: ['PSAT PD food permit', 'For packed rice under a brand, from the food or farming office.'],
+    land: ['Land and building tax (PBB)', 'Paid every year.'],
+    other: ['Other permit', ''],
+  },
+};
