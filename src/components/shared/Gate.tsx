@@ -21,10 +21,6 @@ export default function Gate() {
           </span>
         ))}
       </div>
-      <div className="e-q">
-        {V.snaps.map((s) => <span key={s.id}>{s.name} <b style={{ color: 'var(--ink)', fontWeight: 500 }}>{trucks.filter((v) => v.mill_id === s.id).length}</b></span>)}
-        <span>{t('gate')}</span>
-      </div>
       {trucks.map((v) => <TruckRow key={v.id} v={v} />)}
     </>
   );
@@ -37,9 +33,9 @@ function TruckRow({ v }: { v: GateRow }) {
     <div className="row">
       <div className="main">
         <div className="t" style={{ fontSize: 16 }}>{v.plate}</div>
-        <div className="s">{`${V.snapOf(v.mill_id)?.name || ''} · ${clock(v.arrived_at)} · ${v.waitMin} ${isId ? 'menit' : 'min'}`}<Waiting r={v} /></div>
+        <div className="s">{`${clock(v.arrived_at)} · ${v.waitMin} ${isId ? 'menit' : 'min'}`}<Waiting r={v} /></div>
       </div>
-      {!v._pending && V.canAt(v.mill_id, 'buy') && (
+      {!v._pending && V.canSee('buy') && (
         <><button className="swap" data-weigh={v.id} onClick={() => weighTruck(v.id)}>{t('aBuy')}</button><HideButton table="gate_visits" id={v.id} /></>
       )}
     </div>

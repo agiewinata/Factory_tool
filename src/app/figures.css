@@ -1,0 +1,112 @@
+/* The bigger figures: the profit calendar, the weather and the books. Same colours, thin numbers and hair lines as giling.css. */
+
+/* ============ the profit calendar ============ */
+.pcal{margin-top:10px}
+.pcal .top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:16px}
+.pcal .top>div>b{font-size:clamp(38px,11vw,54px);font-weight:300;letter-spacing:-.05em;margin-top:4px}
+.pcal nav{display:flex;gap:6px}
+.pcal nav button{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line);transition:background .2s,opacity .2s}
+.pcal nav button:hover{background:var(--soft)}.pcal nav button:disabled{opacity:.3;pointer-events:none}
+.pcal nav .ico{width:18px;height:18px}
+.pcal>.lab{margin-top:8px;font-size:15px}
+/* The slider: its words stand under their own stop. */
+.spans>div{display:flex;justify-content:space-between;margin-top:-4px}
+.spans button{flex:0 0 26px;display:flex;justify-content:center;min-height:32px;font-size:14px;color:var(--ink3);white-space:nowrap;transition:color .3s}
+.spans button:first-child{justify-content:flex-start}.spans button:last-child{justify-content:flex-end}
+.spans button[aria-pressed=true]{color:var(--ink);font-weight:500}
+/* A day: gold for a profit, red for a loss, the stronger the bigger. */
+.d{--hue:var(--grain);background:var(--soft)}
+.d:is(.good,.bad){background:color-mix(in srgb,var(--hue) calc(var(--l)*15%),var(--bg))}
+.d.bad{--hue:var(--bad)}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:18px}
+.days>small{padding-bottom:4px;text-align:center;font-size:12.5px;color:var(--ink3)}
+.days .d{display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:1;padding:6px 7px;border-radius:12px;animation:epop .4s var(--ease) both;transition:box-shadow .2s}
+.days.tall .d{aspect-ratio:.62}
+.days .d span{font-size:12px;color:var(--ink2)}
+.days .d b{align-self:flex-end;font-size:clamp(12px,3.4vw,17px);font-weight:500;letter-spacing:-.03em;line-height:1.1}
+.days .d:hover{box-shadow:inset 0 0 0 1px var(--ink3)}
+.days .d:disabled{background:none;box-shadow:inset 0 0 0 1px var(--line)}.days .d:disabled span{color:var(--ink3)}
+.days .d[aria-current=date]{box-shadow:inset 0 0 0 1.5px var(--ink)}.days .d[aria-current=date] span{color:var(--ink);font-weight:600}
+.days .d[aria-pressed=true]{background:var(--ink);color:var(--bg)}.days .d[aria-pressed=true] span{color:inherit}
+/* Longer periods: small months. */
+.months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 18px;margin-top:20px}
+.months>button{display:grid;grid-template-columns:auto 1fr;gap:0 8px;align-items:baseline;align-content:start;border-radius:10px}
+.months>button>span:first-child{font-size:14px;color:var(--ink2)}
+.months>button>b{font-size:13.5px;font-weight:500;letter-spacing:-.02em;text-align:right;white-space:nowrap}
+.months>button:disabled{opacity:.4}
+.months>button:hover .mini{opacity:.75}
+.months .mini{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2.5px;width:auto;height:auto;margin:7px 0 0;background:none;transition:opacity .2s}
+.months .mini i{position:static;width:auto;aspect-ratio:1;border-radius:3px}
+.pcal .key{display:flex;align-items:center;gap:4px;margin-top:14px;font-size:13px;color:var(--ink3)}
+.pcal .key .d{width:12px;height:12px;border-radius:3px}.pcal .key span{margin:0 12px 0 4px}.pcal .key .unit{margin:0 0 0 auto;text-align:right}
+.pcal .details{margin-top:14px;padding:14px 16px;border-radius:16px;background:var(--soft)}
+.pcal .details div{display:flex;justify-content:space-between;gap:14px;padding:5px 0;font-size:15px}
+.pcal .details div:first-child{font-size:17px}.pcal .details span{color:var(--ink2)}.pcal .details div:first-child span{color:var(--ink)}
+.pcal .details b{font-weight:500}.pcal .details .lab{margin-top:6px;font-size:13px}
+.permill{margin-top:18px;padding-top:8px;border-top:1px solid var(--line)}
+
+/* ============ the weather ============ */
+.wx .now{display:flex;align-items:center;gap:14px;margin-top:12px}
+.wx .now b{font-size:clamp(54px,15vw,72px);font-weight:200;letter-spacing:-.06em;line-height:1}
+.wx .now span{font-size:18px;font-weight:500;letter-spacing:-.01em}
+.wx .now small{display:block;font-size:14px;font-weight:400;color:var(--ink2)}
+.sky{width:30px;height:30px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wx .now .sky{width:72px;height:72px;stroke-width:1.5;margin-left:-6px}
+.sky .gold{stroke:var(--grain);fill:color-mix(in srgb,var(--grain) 22%,transparent)}.sky .cloud{fill:var(--bg)}
+.wx .now .rays{transform-box:fill-box;transform-origin:center;animation:rot 40s linear infinite}
+.wx .now .drops path{animation:drop 1.4s ease-in infinite}
+@keyframes drop{from{transform:translateY(-3px);opacity:0}50%{opacity:1}to{transform:translateY(4px);opacity:0}}
+.wx .say{display:flex;align-items:center;gap:9px;margin-top:12px;font-size:17px;font-weight:500;letter-spacing:-.01em}
+.wx .say .dot{width:9px;height:9px}.wx .say .dot:not(.neg){color:var(--grain)}
+.wx .hours{position:relative;height:226px;margin-top:16px}
+.wx .hours svg{position:absolute;inset:0 0 auto;width:100%;height:116px;overflow:visible}
+.wx .line{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wx .under{fill:color-mix(in srgb,var(--grain) 16%,transparent)}
+.wx .dry{position:absolute;top:0;bottom:22px;border-radius:12px;background:color-mix(in srgb,var(--grain) 13%,transparent)}
+.wx .e-leg i{position:static;border-radius:3px;background:var(--ink)}.wx .e-leg .dry{background:color-mix(in srgb,var(--grain) 40%,transparent)}
+.wx .hour{position:absolute;top:0;bottom:0;text-align:center}
+.wx .hour b{position:absolute;left:0;right:0;margin-top:-23px;font-size:13px;font-weight:500}
+.wx .hour i{position:absolute;left:18%;right:18%;bottom:40px;height:calc(var(--r)*.52);max-height:52px;border-radius:4px 4px 0 0;background:var(--ink3);opacity:.45;transform-origin:bottom;animation:egy .8s var(--ease) both}
+.wx .hour i[data-wet]{background:var(--ink);opacity:1}
+.wx .hour em{position:absolute;left:0;right:0;bottom:22px;font-style:normal;font-size:11px;color:var(--ink2)}
+.wx .hour small{position:absolute;left:0;right:0;bottom:0;font-size:12px;color:var(--ink3)}
+.wx .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px;border-block:1px solid var(--line)}
+.wx .facts div{padding:12px 0}.wx .facts div+div{padding-left:14px;border-left:1px solid var(--line)}
+.wx .facts span{font-size:13.5px;color:var(--ink2)}.wx .facts b{display:block;font-size:21px;font-weight:400;letter-spacing:-.03em}
+.wx .next>div{display:grid;grid-template-columns:38px 30px minmax(0,1fr) 28px minmax(50px,110px) 28px;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.wx .next .wet{font-weight:500}.wx .next span{color:var(--ink2)}.wx .next .wet,.wx .next>div>span:first-child{color:var(--ink)}.wx .next b{font-weight:500;text-align:right}
+.wx .range{position:relative;height:4px;border-radius:2px;background:var(--soft)}.wx .range i{position:absolute;top:0;bottom:0;border-radius:2px;background:var(--grain)}
+@media(max-width:430px){.wx .hour b[data-every="1"]{display:none}.wx .hour em{font-size:10px;letter-spacing:-.03em}}
+
+/* ============ the books ============ */
+.books td,.books th{padding-inline:8px}.books td:first-child{padding-left:0}
+.books tbody tr{cursor:default}
+.books .tot td{border-top:1px solid var(--ink);border-bottom:0;font-weight:600}
+.lines>div{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);font-size:16px}
+.lines>div>span small{display:block;font-size:13px;color:var(--ink3)}
+.lines b{font-weight:500;white-space:nowrap}
+.lines .sub{color:var(--ink2);font-size:15px;padding-left:16px}
+.lines .tot{border-top:1px solid var(--ink);border-bottom:0;font-size:19px;font-weight:500}
+.lines .tot b{font-size:24px;font-weight:400;letter-spacing:-.03em}
+.yearpick{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.yearpick b{font-size:30px;font-weight:300;letter-spacing:-.04em}
+.yearpick button{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line)}
+.yearpick button:disabled{opacity:.3}
+
+/* ============ which mill ============ */
+.millname{display:inline-flex;align-items:center;gap:4px;min-height:44px;font-size:15px;font-weight:500;letter-spacing:-.01em}
+.millname .ico{width:15px;height:15px;transform:rotate(90deg);color:var(--ink3)}
+h1 .millname{font:inherit;letter-spacing:inherit;gap:8px;text-align:left}h1 .millname .ico{width:26px;height:26px;stroke-width:1.8;margin-top:6px}
+
+/* ============ what people write, and documents ============ */
+.fld textarea{width:100%;min-height:104px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;resize:vertical;outline:none;transition:border-color .2s}
+.fld textarea:focus{border-color:var(--ink)}
+.tick{display:flex;align-items:center;gap:12px;min-height:44px;margin-bottom:12px;font-size:16px;cursor:pointer}
+.tick input{width:22px;height:22px;accent-color:var(--ink);flex:none}
+.words{white-space:pre-wrap;overflow-wrap:anywhere}
+.answer-of{margin-top:10px;padding:10px 14px;border-radius:14px;background:var(--soft);font-size:15px}.answer-of small{display:block;font-size:13px;color:var(--ink2)}
+.files{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.files .file{display:inline-flex;align-items:center;gap:8px;max-width:100%;min-height:38px;padding:0 6px 0 12px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line);font-size:14px}
+.files .file>button:first-child{display:inline-flex;align-items:center;gap:8px;min-width:0;padding-right:6px}.files .file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.files .ico{width:17px;height:17px}
+@media(prefers-reduced-motion:reduce){.wx .rays,.wx .drops path{animation:none!important}}

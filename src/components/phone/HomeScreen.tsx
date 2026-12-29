@@ -1,20 +1,13 @@
 'use client';
 
-// The first screen on the phone: today at every mill, from top to bottom.
+// The first screen on the phone: today at the open mill, from top to bottom.
 import * as M from '@/lib/model';
 import { useApp } from '@/lib/store';
-import { Heading } from '../ui/Layout';
-import Icon from '../ui/Icon';
-import LangSwitch from '../ui/Lang';
-import PageLink from '../ui/PageLink';
-import { MillState, PendingBar } from '../ui/Row';
-import { Roll, useGrown } from '../ui/motion';
-import AddMillButton from '../shared/AddMillButton';
 import BestFarmers from '../shared/BestFarmers';
 import { calcOut } from '../shared/Calculator';
-import Compare from '../shared/Compare';
 import Gate from '../shared/Gate';
-import { Silo } from '../shared/MillParts';
+import { MillName } from '../shared/MillPicker';
+import { StockOf } from '../shared/MillParts';
 import OwedSummary from '../shared/OwedSummary';
 import PriceChart from '../shared/PriceChart';
 import PriceTicker from '../shared/PriceTicker';
@@ -23,48 +16,40 @@ import { ReportButton } from '../shared/Receipts';
 import TaxSummary from '../shared/TaxSummary';
 import Timeline from '../shared/Timeline';
 import Weather from '../shared/Weather';
-import WeekChart from '../shared/WeekChart';
-import MillCards from './MillCards';
-
-const sum = (list: M.MillSnapshot[], pick: (s: M.MillSnapshot) => number) => list.reduce((a, s) => a + pick(s), 0);
+import Icon from '../ui/Icon';
+import LangSwitch from '../ui/Lang';
+import { Heading } from '../ui/Layout';
+import PageLink from '../ui/PageLink';
+import { PendingBar } from '../ui/Row';
+import { Roll, useGrown } from '../ui/motion';
+import MillCard from './MillCard';
 
 export default function HomeScreen() {
-  const { V, t, f, isId } = useApp();
-  const mills = V.snaps;
-  const running = mills.filter((s) => V.status(s) !== 'pause').length;
-  // The profit only counts when it is known for every mill.
-  const profit = mills.some((s) => s.profitToday == null) ? null : sum(mills, (s) => s.profitToday!);
+  const { V, t, f } = useApp(), { snap: s } = V;
   return (
     <>
       <div className="ptop"><span className="d">{f.dateLong(V.day)}</span><LangSwitch label /></div>
       <PendingBar />
       <PriceTicker />
-      <h1 className="ttl" style={{ marginTop: 18 }}>{t('mills')}</h1>
-      <p className="lab" style={{ fontSize: 15.5, marginTop: 2 }}>
-        <Roll id="ph-r" text={f.fmt(sum(mills, (s) => s.riceKg) / 1000, 1)} style={{ color: 'var(--ink)', fontWeight: 500 }} /> t {isId ? 'beras hari ini dari' : 'of rice today, of'} {f.fmt(sum(mills, (s) => s.cap), 0)} t
-      </p>
-      <MillCards />
+      <h1 className="ttl" style={{ marginTop: 18 }}><MillName /></h1>
+      <MillCard />
       <div className="duo">
-        {V.money && <div><span className="lab">{t('profit')}</span><Roll id="ph-p" className={(profit ?? 0) >= 0 ? 'pos' : 'neg'} text={f.jt(profit)} /></div>}
-        {V.canSee('buysSee') && <div><span className="lab">{t('paddyIn')}</span><Roll id="ph-i" text={f.fmt(sum(mills, (s) => s.paddyInKg) / 1000, 1) + ' t'} /></div>}
+        {V.money && <div><span className="lab">{t('profit')}</span><Roll id="ph-p" className={(s.profitToday ?? 0) >= 0 ? 'pos' : 'neg'} text={f.jt(s.profitToday)} /></div>}
+        {V.canSee('buysSee') && <div><span className="lab">{t('paddyIn')}</span><Roll id="ph-i" text={f.tn(s.paddyInKg)} /></div>}
       </div>
       <FirstAlert />
-
-      <Heading extra={<span className="lab">{running} / {mills.length} {isId ? 'jalan' : 'running'}</span>}>{t('mills')}</Heading>
-      {mills.map((s, i) => <MillRow key={s.id} s={s} i={i} />)}
-      <AddMillButton />
       <BuyOrWait />
 
       {V.canSee('buysSee') && <><Heading>{t('atGate')}</Heading><Gate /></>}
       <Heading>{t('weather')}</Heading><Weather />
+      {V.money && <><Heading>{t('cal')}</Heading><ProfitCalendar mills={[V.mill]} /></>}
       <Heading>{t('price30')}</Heading><PriceChart />
-      {V.money && <><Heading>{t('week')}</Heading><WeekChart pre="pw" /><Heading>{t('cal')}</Heading><ProfitCalendar /></>}
       <Heading>{t('today')}</Heading><Timeline />
-      {V.canSee('stock') && <><Heading>{t('farmers')}</Heading><BestFarmers /></>}
       <OwedSummary />
-      {V.canSee('report') && <div style={{ margin: '14px 0 0' }}><ReportButton /></div>}
-      {V.tax && V.money && <><Heading>{t('tax')}</Heading><TaxSummary /></>}
-      {mills.length > 1 && V.money && <><Heading>{t('compare')}</Heading><Compare /></>}
+      <StockOf s={s} />
+      {V.canSee('stock') && <><Heading>{t('farmers')}</Heading><BestFarmers /></>}
+      {!V.many && V.tax && V.money && <><Heading>{t('tax')}</Heading><TaxSummary /></>}
+      {V.canSee('report') && <div style={{ margin: '22px 0 0' }}><ReportButton /></div>}
       <div style={{ height: 24 }} />
     </>
   );
@@ -86,22 +71,6 @@ function FirstAlert() {
   );
 }
 
-/** One mill in the list: its silo, its state and what it earns per kilo. */
-function MillRow({ s, i }: { s: M.MillSnapshot; i: number }) {
-  const { V, t, f } = useApp();
-  return (
-    <PageLink to="mill" query={`?id=${s.id}`} className="row reveal" data-mill={s.id} style={{ animationDelay: `${0.1 + i * 0.07}s` }}>
-      <Silo s={s} />
-      <div className="main">
-        <div className="t">{s.name}</div>
-        <div className="s"><span className="nw"><MillState st={V.status(s)} /></span><span className="nw">· {f.tn(s.riceKg)} {t('of')} {f.fmt(s.cap, 0)} t</span></div>
-      </div>
-      {V.money && <div className={`r ${s.margin == null ? '' : s.margin >= 0 ? 'pos' : 'neg'}`}>{f.sg(s.margin)}<small>{t('perkg')}</small></div>}
-      <Icon name="chev" className="ico chev" />
-    </PageLink>
-  );
-}
-
 /** "Buy paddy?": the answer of the calculator, with today's price on a scale from Rp6.000 to Rp9.500. */
 function BuyOrWait() {
   const app = useApp();
@@ -110,13 +79,12 @@ function BuyOrWait() {
   if (!V.money || !S.calc) return null;
   const o = calcOut(app);
   const at = (price: number) => `${Math.min(97, Math.max(3, ((price - 6000) / (9500 - 6000)) * 100))}%`;
-  const { paddy } = S.calc;
-  const hpp = V.mills[0]?.hpp_per_kg;
+  const { paddy } = S.calc, hpp = V.mill.hpp_per_kg;
   return (
     <>
       <Heading extra={<PageLink to="margin">{t('open')}</PageLink>}>{t('decide')}</Heading>
       <PageLink to="margin" className="decide">
-        <div className="v"><b className={o.cls}>{o.v}</b><span className="lab">{o.s.name}</span></div>
+        <div className="v"><b className={o.cls}>{o.v}</b></div>
         <p>{isId ? `Gabah ${f.rp(paddy)}, titik impas ${f.rp(o.b)}.` : `Paddy ${f.rp(paddy)}, break-even ${f.rp(o.b)}.`}</p>
         <div className="scale">
           <span className="tk" /><span className="base" />

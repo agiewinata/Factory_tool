@@ -1,8 +1,8 @@
 'use client';
 
-// Buttons that send or print something: a receipt, the daily report, a scale photo.
+// Buttons that send or print something: a receipt or the daily report.
 import { useState } from 'react';
-import { set, useApp } from '@/lib/store';
+import { useApp } from '@/lib/store';
 import { printReceipt, receiptLink, reportLink, type ReceiptKind, type ReceiptRecord } from '@/lib/files';
 import { canPrint } from '@/lib/printer';
 import Icon from '../ui/Icon';
@@ -25,10 +25,4 @@ export function ReportButton() {
   const app = useApp();
   if (!app.V.canSee('report')) return null;
   return <a className="pill o" href={reportLink(app)} target="_blank" rel="noopener" data-report style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><Icon name="wa" />{app.t('reportBtn')}</a>;
-}
-/** Opens the scale photo of a purchase, when it has one. */
-export function PhotoButton({ r }: { r: { id?: string; photo?: string | null; _photo?: string } }) {
-  const { t } = useApp();
-  if (!r.id || !(r.photo || r._photo)) return null;
-  return <button className="wa" data-photo={r.photo || ''} data-photoid={r.id} onClick={() => set({ photo: { path: r.photo || '', id: r.id! } })} aria-label={t('photoBtn')}><Icon name="camera" /></button>;
 }

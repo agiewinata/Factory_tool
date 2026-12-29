@@ -1,16 +1,21 @@
 // Every word on screen in English, checked against the Indonesian ones. Permits and tax are in en-legal.ts, approvals, cash counts and warning signs in en-watch.ts.
 import type { Fmt, Words } from '../i18n';
 import type { Item } from '../types';
+import { desk } from './en-desk.ts';
+import { figures } from './en-figures.ts';
 import { legal } from './en-legal.ts';
 import { record } from './en-record.ts';
 import { watch } from './en-watch.ts';
 
 export const en: Words = {
   pages: {
-    home: ['Overview', ''], mill: ['Mill', ''], menu: ['More', ''],
+    overview: ['All mills', 'All mills as one, today and over time.'], home: ['Home', ''], mill: ['Mill details', 'Machines, quality, stock and money per kg.'], menu: ['More', ''],
     margin: ['Profit', 'Slide the numbers. Profit or loss on each kilo of rice is worked out straight away.'],
     alerts: ['Alerts', 'Most urgent first.'],
+    reports: ['Reports', 'Report to the owner, and read the answer.'],
+    farmers: ['Farmers', 'What each farmer sold, and what is still to settle.'],
     history: ['History', 'Every record, and a download as an Excel file.'],
+    books: ['Accounting', 'Profit and loss, and the money that came in and went out.'],
     payments: ['Payments', 'Receipts not paid yet, oldest first.'],
     expenses: ['Expenses', 'Mill costs.'], advances: ['Advances', 'Money lent to farmers.'], orders: ['Orders', 'Orders from buyers.'],
     approvals: ['Approvals', 'Money going out above the limit waits for the owner.'], cash: ['Cash', 'Cash counts, checked against the records.'],
@@ -18,19 +23,19 @@ export const en: Words = {
     permits: ['Business permits', 'Business permits, and when they end.'], tax: ['Tax', 'This month’s tax, and how it is worked out.'],
     settings: ['Settings', 'Company, language, team and security.'],
     mills: ['Mill settings', 'Capacity, milling cost, prices and location.'], stock: ['Count stock', 'Type what is really in the warehouse. The difference is worked out by itself.'],
-    team: ['Team', 'Who may use the app, and their role.'], backup: ['Data backup', 'Every record in one Excel file.'],
+    team: ['Team', 'Who works at this mill, and their role.'], backup: ['Data backup', 'Every record in one Excel file.'],
     people: ['Personal details of farmers and buyers', 'Erase a phone number and village when the person asks.'], 'two-step': ['2-step login', 'A code from your phone, besides the password.'],
   },
   booksG: 'Records & stock', moneyG: 'Money',
   side: {
     add: 'Record',
-    names: { home: 'Home', history: 'Records', stock: 'Count stock', changes: 'Who changed what', cash: 'Cash box', advances: 'Farmer advances', margin: 'Buying price' },
+    names: { history: 'Records', changes: 'Who changed what', cash: 'Cash box', advances: 'Farmer advances', margin: 'Buying price' },
   },
   mills: 'Mills', of: 'of', profit: 'Profit today', paddyIn: 'Paddy in', perkg: 'per kg',
   run: 'Running', alert: 'Needs a look', pause: 'Stopped', decide: 'Buy paddy?', open: 'Work it out',
   buy: 'Buy.', wait: 'Wait.', even: 'Break-even.', noData: 'Not enough data yet.',
   compare: 'Compare', yield: 'Milling yield', cost: 'Cost per kg', riceToday: 'Rice today',
-  nHome: 'Mills', add: 'Add',
+  add: 'Add',
   intake: 'Intake', paddyStore: 'Paddy', huller: 'Mill', store: 'Rice', ship: 'Ship',
   margin: 'Profit per kg', stock: 'In the warehouse', stockRice: 'Rice in stock', machines: 'Machines', buys: 'Bought today',
   mTitle: 'Buy or wait?',
@@ -47,7 +52,7 @@ export const en: Words = {
   deduction: 'Deduction (kg)', broken: 'Small broken (kg)', bran: 'Bran (kg)', husk: 'Husk (kg)', headRice: 'Head rice (%)', optional: 'can be left empty',
   items: { paddy: 'Paddy', rice: 'Rice', broken: 'Broken', bran: 'Bran', husk: 'Husk' },
   all: 'All mills', riceT: 'Rice', cap: 'Capacity',
-  atGate: 'At the gate', weather: 'Drying weather', price30: 'Paddy price, 30 days', week: 'Profit, last 7 days', cal: 'Profit, 8 weeks',
+  atGate: 'At the gate', price30: 'Paddy price, 30 days',
   today: 'Today', farmers: 'Best farmers', tax: 'Tax this month', moneyKg: 'Money per kg', quality: 'Rice quality', stockAll: 'Stock, all mills',
   pending: 'not sent yet', pendingN: (k: number) => `${k} records not sent yet. They go out when there is signal.`, sendNow: 'Send now',
   offline: 'No signal. Records are kept on this phone for now.', noPermission: 'You are not allowed to do this.', needSignal: 'This needs signal. Try again later.',
@@ -63,7 +68,7 @@ export const en: Words = {
   advLeftL: 'Advance left', advTake: 'Take off advance', toPay: 'To pay', repayQ: (left: string) => `How much was paid back? Advance left: ${left}.`, repayBad: 'The amount must be more than 0 and no more than the advance left.', repaid: 'Repayment recorded.',
   ordOpen: 'Open orders', ordLeft: 'still to deliver', ordLate: 'Late', ordAdd: 'Record an order', priceOpt: 'Price per kg (optional)', dueOn: 'Deliver by (optional)', ordHint: 'When you record a sale to this buyer, pick the order so what is left is counted.', ordOpenL: 'Not finished', ordNone: 'No open orders.', ordDone: 'Finished',
   dueL: (d: string, k: number) => (k < 0 ? `${-k} days late (${d})` : k === 0 ? `today (${d})` : `${d}, in ${k} days`), noDue: 'no date', ofKg: (a: string, b: string) => `${a} of ${b} kg delivered`, closeOrder: 'Close', closeQ: 'Close this order? What is left will no longer be counted.', closed: 'Order closed.',
-  forOrder: 'For order', noOrder: 'Not for an order', anyMill: 'No particular mill', noFuture: 'The date cannot be in the future.',
+  forOrder: 'For order', noOrder: 'Not for an order', noFuture: 'The date cannot be in the future.',
   reportBtn: 'Send today\'s report', printR: 'Print receipt', printed: 'Receipt sent to the printer.', printNoWrite: 'This printer cannot take receipts. Try another Bluetooth thermal printer.', printFail: 'Could not print. Check the printer is on and Bluetooth is turned on, then try again.',
   backupS: 'Download every record of the company, deleted ones too, in one Excel file. Keep it somewhere safe, such as a personal Google Drive. Weekly is a good habit.', backupBtn: 'Download backup', backupMaking: 'Preparing the backup…', backupDone: 'Backup downloaded.', backupWhat: 'Item', backupVal: 'Value', backupAt: 'Made',
   helpT: 'Help', guideL: 'Guide for staff', privacyL: 'Privacy policy',
@@ -88,12 +93,8 @@ export const en: Words = {
   taxEst: (m: string) => `estimate, ${m}`, payBy: (d: string) => `Pay by ${d}`, reportBy: (d: string) => `Report by ${d}`, daysN: (k: number) => `${k} days`,
   taxNote: 'A helper sum from the records and Permits & tax. Check with a tax adviser before paying.', taxEmpty: 'No tax for this month yet. Fill in the tax details in Permits & tax.',
   gateN: (k: number) => `${k} ${k === 1 ? 'truck' : 'trucks'} waiting`, longest: (k: number) => `longest ${k} min`, gateNone: 'No trucks waiting.', gate: 'Gate',
-  wxNoLoc: 'Fill in the mill location in Settings to see the weather.', wxErr: 'The weather cannot be loaded right now.',
-  wxDryUntil: (h: string) => `Sun-dry until ${h}.00`, wxWetNow: 'Rain likely, use the dryer', wxAllDry: 'Dry all afternoon',
-  wxDry: 'Dry, good for sun-drying', wxWet: 'Rain likely', wxSource: 'Forecast by Open-Meteo',
   belowBe: 'below break-even', aboveBe: 'above break-even', impas: 'break-even', todayW: 'today',
   price30Note: 'The average paddy price you paid each day.',
-  weekTot: (v: string) => `7-day total ${v}.`, calN: (a: number, b: number) => `${a} of ${b} days in profit`, loss: 'Loss', bigP: 'Big profit', noMill: 'No milling',
   farmerSub: 'Milling yield of each farmer’s paddy, 30 days', farmerNone: 'Pick the farmer in milling results to see whose paddy mills best.',
   perKgRice: 'Per kg of rice', moneyRows: ['Paddy', 'Milling', 'By-products', 'Rice sale'], profitW: 'Profit', lossW: 'Loss',
   qHead: 'Head rice', qBroken: 'Broken grains', qTarget: 'target 80%', qLimit: 'limit 20%', qNone: 'Fill in head rice in milling results to see quality.',
@@ -106,11 +107,14 @@ export const en: Words = {
     sell: (e: any, f: Fmt, items: Record<Item, string>): string => `${f.kg(e.kg)} of ${items[e.item as Item].toLowerCase()} shipped${e.who ? ' to ' + e.who : ''}`,
   },
   al: {
+    own: (a: any, f: any): [string, string] => [a.body, `${a.author}, ${f.when(a.at)}${a.due ? ` · ${a.days < 0 ? `${-a.days} days late` : a.days === 0 ? 'due today' : `${a.days} days left`}` : ''}`],
+    report: (a: any, f: any): [string, string] => [a.body, `Report from ${a.author}, ${f.when(a.at)}`],
+    replied: (a: any): [string, string] => ['The owner answered your report', a.reply],
     loss: (a: any, f: Fmt): [string, string] => [`${a.millName} is losing ${f.rp(a.perKg)} per kg`, `Paddy at ${f.rp(a.paddy)} is above the break-even of ${f.rp(a.breakEven)}.`],
     service: (a: any): [string, string] => [`${a.machine} at ${a.millName} is due for service`, `Last serviced ${a.since} days ago. Usually every ${a.every} days.`],
     serviceSoon: (a: any): [string, string] => [`${a.machine} at ${a.millName} needs service soon`, `Last serviced ${a.since} days ago. Usually every ${a.every} days.`],
     truckWait: (a: any): [string, string] => [`Truck ${a.plate} has waited ${a.minutes} min at ${a.millName}`, 'Weigh it and record the purchase, or delete it if it has left.'],
-    negStock: (a: any): [string, string] => [`Stock at ${a.millName} is below zero`, 'Count the stock in More, Settings, so the numbers are right.'],
+    negStock: (a: any): [string, string] => [`Stock at ${a.millName} is below zero`, 'Count the stock, so the numbers are right.'],
     orderDue: (a: any, f: Fmt): [string, string] => [`${a.buyerName}'s order ${a.days < 0 ? `is ${-a.days} days late` : a.days === 0 ? 'is due today' : `is due in ${a.days} days`}`, `${f.kg(a.leftKg)} of ${a.itemName.toLowerCase()} still to deliver.`],
     permit: (a: any): [string, string] => [a.days < 0 ? `${a.name} has ended` : a.days === 0 ? `${a.name} ends today` : `${a.name} ends in ${a.days} ${a.days === 1 ? 'day' : 'days'}`, `${a.millName ? a.millName + ' · ' : ''}Renew it before it is late.`],
     yearly: (a: any): [string, string] => [`Yearly tax return due ${a.days === 0 ? 'today' : `in ${a.days} days`}`, 'File it through Coretax at pajak.go.id, or ask a tax adviser.'],
@@ -123,7 +127,7 @@ export const en: Words = {
     mill: (x: { kg: number; y: number; mill: string }, f: Fmt) => `${f.kg(x.kg)} of rice recorded at ${x.mill}, ${f.pct(x.y)} yield.`,
     sell: (x: { kg: number; who: string; mill: string }, f: Fmt) => `${f.kg(x.kg)} for ${x.who} recorded. ${x.mill} stock is reduced.`,
   },
-  keys: 'Press 1 to 9 to open a mill', hello: (n: string) => `Welcome${n ? ', ' + n : ''}.`,
+  keys: 'Press 1 to 9 to open a mill',
   millsN: (a: number, b: number) => `${b} ${b === 1 ? 'mill' : 'mills'}, ${a} running today.`, kpiFarmers: (k: number) => `from ${k} ${k === 1 ? 'farmer' : 'farmers'}`, afterCost: 'after milling cost', paddyNow: 'paddy now',
   clickRow: 'Click a row to open', every: 'All', ifRun: 'if running', usually: 'usually', points: 'points', against: 'Against usual',
   stockLow: 'Not enough stock.', tooBig: 'That number is too big.', mustPos: 'Must be more than 0.', riceMore: 'Rice cannot be more than the paddy.',
@@ -136,7 +140,6 @@ export const en: Words = {
   xBuys: ['Date', 'Time', 'Mill', 'Farmer', 'Gross weight (kg)', 'Deduction (kg)', 'Net weight (kg)', 'Moisture (%)', 'Price (Rp/kg)', 'Total (Rp)', 'Status', 'No'],
   xRuns: ['Date', 'Time', 'Mill', 'Farmer', 'Paddy (kg)', 'Rice (kg)', 'Yield (%)', 'Small broken (kg)', 'Bran (kg)', 'Husk (kg)', 'Head rice (%)', 'No'],
   xSales: ['Date', 'Time', 'Mill', 'Buyer', 'Item', 'Weight (kg)', 'Price (Rp/kg)', 'Total (Rp)', 'Status', 'No'],
-  allMillsF: 'All mills',
   forgotQ: 'Forgot your password?', forgotT: 'Forgot password', forgotS: 'We will email you a link to make a new password.', sendLink: 'Send link',
   linkSent: 'If that email has an account, the link is on its way. Check your email.', newPwT: 'New password', newPwS: 'Make a new password for your account.', newPw: 'New password',
   pwChanged: 'Your password is changed.', notConfirmed: 'This email is not confirmed yet. We just sent a new link: click it first, then sign in.', confirmed: 'Your email is confirmed. You can sign in now.', confirmOld: 'This link has run out. Sign in with your password, and we send a new one.',
@@ -147,5 +150,7 @@ export const en: Words = {
   ...legal,
   ...watch,
   ...record,
+  ...desk,
+  ...figures,
   mailErr: 'The email cannot be sent right now. Try again later.', linkOld: 'This link no longer works. Ask for a new one from Forgot your password.', hideRow: 'Delete record',
 };

@@ -1,11 +1,12 @@
 'use client';
 
-// What stands in the sheet that slides up: the menu, a record being typed, a new mill or a permit.
+// What stands in the sheet that slides up: the menu, a record being typed, which mill to open, a new mill or a permit.
 import { useEffect } from 'react';
 import { useApp } from '@/lib/store';
 import FlowSheet from './FlowSheet';
 import Menu from './Menu';
 import NewMill from './NewMill';
+import MillSheet from '../shared/MillPicker';
 import PermitForm from './PermitForm';
 
 export default function RecordSheet() {
@@ -25,6 +26,7 @@ export default function RecordSheet() {
   switch (what?.kind) {
     case 'menu': return <Menu key={n} />;
     case 'flow': return <FlowSheet key={n} start={what} />;
+    case 'mills': return <MillSheet key={n} />;
     case 'newmill': return <NewMill key={n} />;
     case 'permit': return <PermitForm key={n} permit={what.permit} renew={what.renew} />;
     default: return null;

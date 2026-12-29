@@ -24,3 +24,14 @@
 .side .foot p{padding:0 10px 4px;font-size:14px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-height:860px){.side :is(a,.line){min-height:36px}.side h2{padding-top:16px}}
 @media(max-width:760px){.side{display:none}}
+/* The open mill, on top of the menu. A click shows the others below it. */
+.side .mills{padding:12px 14px 0}
+.side .now{min-height:52px;text-align:left;box-shadow:inset 0 0 0 1px var(--line);border-radius:16px;padding:0 14px}
+.side .now span{flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side .now small{display:block;font-size:12.5px;font-weight:400;color:var(--ink2)}
+.side .now .chev{width:16px;height:16px;transform:rotate(90deg);transition:transform .3s var(--ease)}.side .now[aria-expanded=true] .chev{transform:rotate(-90deg)}
+.side .now:disabled{cursor:default}
+.side .mills>div{padding-top:6px;max-height:40vh;overflow-y:auto}
+.side .mills .rad{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ink3);margin:0 2px;flex:none}
+.side .mills [aria-pressed=true] .rad{box-shadow:inset 0 0 0 5px var(--ink)}
+.side .mills .line span:not(.rad){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

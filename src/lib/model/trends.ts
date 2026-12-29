@@ -1,28 +1,35 @@
-// Several mills over many days: profit per day, paddy price per day, and the best farmers.
+// One or more mills over many days: profit per day, paddy price per day, and the best farmers.
 import type { Id, Mill, OrgData } from '../types';
 import { live, n } from './basics.ts';
-import { inWindow, windowSum } from './daily.ts';
+import { dayOf, inWindow, windowSum } from './daily.ts';
 import { dayProfit } from './mill.ts';
 import { addDays, dayKey } from './time.ts';
 
-export interface DayProfit { day: string; value: number | null; active: boolean }
+export interface DayProfit { day: string; value: number | null; active: boolean; riceKg: number }
+export interface ProfitTotal { rp: number; riceKg: number; days: number; good: number; bad: number }
 export interface DayPrice { day: string; price: number | null }
 export interface FarmerRank { id: Id; name: string; village: string; yield: number; paddyKg: number; runs: number }
 
-/** Profit per day for the last `days` days, oldest first. Each entry: { day, value } (value null = prices missing). */
-export function profitDays(data: OrgData, mills: Mill[], now = Date.now(), days = 7): DayProfit[] {
-  const today = dayKey(now);
+/** Profit per day from one day to another, oldest first, for these mills together (value null = prices missing). */
+export function profitDays(data: OrgData, mills: Mill[], from: string, to: string): DayProfit[] {
   const out: DayProfit[] = [];
-  for (let k = days - 1; k >= 0; k--) {
-    const day = addDays(today, -k);
-    let v = 0, missing = false, any = false;
-    for (const m of mills) {
-      const p = dayProfit(data, m, day);
-      if (p == null) missing = true; else { v += p; if (p) any = true; }
-    }
-    out.push({ day, value: missing && !any ? null : v, active: any });
+  for (let day = from; day <= to; day = addDays(day, 1)) {
+    const values = mills.map((m) => dayProfit(data, m, day)), active = values.some(Boolean);
+    out.push({
+      day, active, value: values.includes(null) && !active ? null : values.reduce<number>((a, v) => a + (v ?? 0), 0),
+      riceKg: mills.reduce((a, m) => a + dayOf(data, m.id, day).riceKg, 0),
+    });
   }
   return out;
+}
+
+/** The profit of a week, a month ... with how many days made a profit or a loss. */
+export function profitTotal(days: DayProfit[]): ProfitTotal {
+  const worked = days.filter((d) => d.active && d.value != null);
+  return {
+    rp: worked.reduce((a, d) => a + d.value!, 0), riceKg: worked.reduce((a, d) => a + d.riceKg, 0), days: worked.length,
+    good: worked.filter((d) => d.value! >= 0).length, bad: worked.filter((d) => d.value! < 0).length,
+  };
 }
 
 /** Average paddy price paid per day, last `days` days (null on days with no purchases). */

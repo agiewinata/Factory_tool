@@ -4,6 +4,7 @@
 import { useApp } from '@/lib/store';
 import { openSheet } from '@/lib/actions';
 import { hideRecord } from '@/lib/saves';
+import Documents from '@/components/shared/Documents';
 import * as M from '@/lib/model';
 import type { Id, PermitKind } from '@/lib/types';
 import Icon from '@/components/ui/Icon';
@@ -48,8 +49,9 @@ function PermitRow({ p, mayAdd }: { p: M.PermitRow; mayAdd: boolean }) {
     <div className="row pmt" style={{ alignItems: 'flex-start' }}>
       <div className="main">
         <div className="t" style={{ fontSize: 16 }}>{p.name}</div>
-        <div className="s" style={{ display: 'block' }}>{p.mill_id ? V.snapOf(p.mill_id)?.name || '' : t('allBiz')}{p.number ? ` · ${p.number}` : ''}</div>
+        <div className="s" style={{ display: 'block' }}>{p.mill_id ? V.mill.name : t('allBiz')}{p.number ? ` · ${p.number}` : ''}</div>
         <div className="s" style={{ display: 'block', marginTop: 2 }}><EndsWhen p={p} /></div>
+        <Documents permit={p} mayAdd={mayAdd} />
         {mayAdd && (
           <div className="acts" style={{ display: 'flex', gap: 18, marginTop: 8 }}>
             {p.expires_on && <button className="swap" style={{ color: 'var(--ink)' }} data-permit={p.kind} data-renew={p.id} onClick={() => openForm(p.kind, p.id)}>{t('permitRenew')}</button>}

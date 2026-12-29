@@ -3,7 +3,10 @@
 import * as M from './model';
 import { saved } from './storage';
 import { isRetryable } from './sync';
-import { startCalc, type Calc, type CalcKey } from './view';
+import { NEEDS } from './flow';
+import { goTo } from './nav';
+import { PAGES, pageAt } from './pages';
+import type { Calc, CalcKey } from './view';
 import type { WordKey } from './i18n';
 import { getApp, getBase, set, type AuthMode, type SheetContent } from './store';
 import type { Id, Lang } from './types';
@@ -61,11 +64,10 @@ export function openSheet(what: SheetContent) {
 export function closeSheet() {
   if (S().sheet.on) set({ sheet: { ...S().sheet, on: false } });
 }
-/** What this person may record: trucks and paddy, milling results, sales. */
-export function addKinds(millId?: Id) {
+/** What this person may record here: trucks and paddy, milling results, sales. */
+export function addKinds() {
   const { V } = getApp();
-  const ok = (w: M.Can) => V.mills.some((m) => (!millId || m.id === millId) && V.canAt(m.id, w));
-  return ([['truck', 'buy'], ['buy', 'buy'], ['mill', 'mill'], ['sell', 'sell']] as const).filter(([, w]) => ok(w)).map(([k]) => k);
+  return (['truck', 'buy', 'mill', 'sell'] as const).filter((kind) => V.canSee(NEEDS[kind]));
 }
 /** The big + button: opens the sheet, or closes it when it is open. */
 export function toggleAdd() {
@@ -78,21 +80,32 @@ export function weighTruck(id: Id) {
   const { V, data } = getApp();
   const v = V.gate.find((x) => x.id === id);
   if (!v) return;
-  set({ mill: v.mill_id });
   openSheet({ kind: 'flow', flow: 'buy', gate: v.id, who: v.farmer_id || null, whoName: data.farmers.find((x) => x.id === v.farmer_id)?.name || '' });
 }
 
 // ------------------------------------------------------------ small choices on the pages
 
-export const pickCalcMill = (id: Id) => set({ calc: startCalc(getApp().V, id) });
+/** From now on every page is about this mill. */
+export function setMill(mill: Id) {
+  saved.set('giling:mill', mill);
+  set({ mill, back: 0, logWho: '', sheet: { ...S().sheet, on: false } });
+}
+/** Picks another mill in a list. The open page stays, but now about that mill; from the page of all mills its first page opens. */
+export function openMill(mill: Id) {
+  setMill(mill);
+  const page = pageAt(location.pathname);
+  if (page && PAGES[page].company) goTo('home');
+}
 export function slideCalc(key: CalcKey, value: number) {
   const { calc } = S();
   if (calc) set({ calc: { ...calc, [key]: value } as Calc });
 }
-/** Marks an alert or warning sign as done on this device. */
-export function dismiss(id: string) {
-  const dismissed = new Set(S().dismissed).add(id);
-  saved.set('giling:dismissed', [...dismissed].slice(-300));
-  set({ dismissed });
-  toast(getBase().isId ? 'Ditandai selesai' : 'Marked done');
+const MOST_MARKS = 300;
+/** Marks an alert as done on this device: it comes back when it gets worse, or after a week. A warning sign (`forGood`) stays away. */
+export function dismiss({ id, weight = 0 }: Pick<M.Alert, 'id' | 'weight'>, forGood = false) {
+  const { [id]: _, ...others } = S().marks;
+  const marks: M.Marks = Object.fromEntries([...Object.entries(others), [id, [weight, forGood ? 0 : Date.now() + M.REST]]].slice(-MOST_MARKS));
+  saved.set('giling:done', marks);
+  set({ marks });
+  toast(t('markedDone'));
 }

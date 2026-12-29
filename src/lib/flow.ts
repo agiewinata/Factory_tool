@@ -14,7 +14,6 @@ export type ExtraKey = 'deduction' | 'broken' | 'bran' | 'husk' | 'head';
 export interface Flow {
   kind: FlowKind;
   step: number; // counts from 1
-  mill: Id | undefined;
   who: Id | null; // a farmer or buyer we already know
   whoName: string; // what stands in the name box
   phone: string;
@@ -60,26 +59,23 @@ export const lastStep = (kind: FlowKind) => STEPS.id[kind].length;
 /** On to the next step, or back to the last one when only this step was being changed. */
 export const onward = ({ kind, step, hop }: Flow): Partial<Flow> => ({ step: hop ? lastStep(kind) : step + 1, hop: false });
 
-/** What someone must be allowed to do at a mill to record this. */
-const NEEDS: Record<FlowKind, Can> = { truck: 'buy', buy: 'buy', mill: 'mill', sell: 'sell' };
-export const millsFor = ({ V }: App, kind: FlowKind) => V.millsWhere(NEEDS[kind]);
+/** What someone must be allowed to do to record this. */
+export const NEEDS: Record<FlowKind, Can> = { truck: 'buy', buy: 'buy', mill: 'mill', sell: 'sell' };
 
 // ------------------------------------------------------------ the starting values
 
 /** A new, empty record. `keep` holds what is already known, like the truck that is weighed. */
 export function newFlow(app: App, kind: FlowKind, keep: Partial<Flow> = {}): Flow {
-  const { S } = app, mills = millsFor(app, kind);
-  const mill = mills.some((m) => m.id === S.mill) ? S.mill! : mills[0]?.id;
   return withPrice(app, {
-    kind, step: 1, mill, who: null, whoName: '', phone: '', plate: '', gate: null, item: 'rice', kg: '', moisture: '', rice: '', price: '', suggested: ['price'],
+    kind, step: 1, who: null, whoName: '', phone: '', plate: '', gate: null, item: 'rice', kg: '', moisture: '', rice: '', price: '', suggested: ['price'],
     extra: NO_EXTRA, advance: null, order: undefined, photo: '', photoBusy: false, err: '', hop: false, wrong: null, paid: null, ...keep,
   });
 }
 /** The last price per kg here of the same thing: what was sold to this buyer first, then to anyone. Paddy has one price for all farmers. */
-export function lastPrice({ data }: App, { kind, item, mill, who, wrong }: Flow): number | undefined {
+export function lastPrice({ data }: App, { kind, item, who, wrong }: Flow): number | undefined {
   type Priced = { id: Id; mill_id: Id; created_at: string; price_per_kg: number; deleted_at?: string | null; item?: Item; buyer_id?: Id };
   const all: Priced[] = kind === 'buy' ? data.buys : data.sales;
-  const rows = all.filter((r) => !r.deleted_at && r.mill_id === mill && r.id !== wrong?.id && (kind === 'buy' || (r.item || 'rice') === item))
+  const rows = all.filter((r) => !r.deleted_at && r.id !== wrong?.id && (kind === 'buy' || (r.item || 'rice') === item))
     .sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
   return (rows.find((r) => who && r.buyer_id === who) ?? rows[0])?.price_per_kg;
 }
@@ -95,7 +91,7 @@ const typed = (v: unknown) => (Number(v) ? String(Number(v)).replace('.', ',') :
 /** A saved record that was typed wrongly, back in the sheet: it opens on the last step, with everything that was typed. */
 export function fixFlow(app: App, kind: FlowKind, r: HistoryRow): Flow {
   return newFlow(app, kind, {
-    wrong: r, mill: r.mill_id, step: lastStep(kind), suggested: ['kg', 'moisture', 'rice', 'price'],
+    wrong: r, step: lastStep(kind), suggested: ['kg', 'moisture', 'rice', 'price'],
     who: (kind === 'sell' ? r.buyer_id : r.farmer_id) ?? null, whoName: r.who, gate: r.gate_visit_id ?? null, item: r.item || 'rice',
     kg: typed(r.gross_kg ?? r.paddy_kg ?? r.kg), moisture: typed(r.moisture_pct), rice: typed(r.rice_kg), price: typed(r.price_per_kg),
     extra: { deduction: typed(r.deduction_kg), broken: typed(r.broken_kg), bran: typed(r.bran_kg), husk: typed(r.husk_kg), head: typed(r.head_rice_pct) },

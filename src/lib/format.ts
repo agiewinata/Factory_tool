@@ -34,12 +34,15 @@ function make(lang: Lang) {
   const dateYear = (day: string) => date(day, { day: 'numeric', month: 'short', year: 'numeric' });
   const weekday = (day: string) => date(day, { weekday: 'short' });
   const monthName = (m: number, y: number) => new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString(locale, { month: 'long', timeZone: 'UTC' });
+  /** Of a day: 'Desember 2026', or only 'Des'. */
+  const monthYear = (day: string) => date(day, { month: 'long', year: 'numeric' });
+  const monthShort = (day: string) => date(day, { month: 'short' });
   /** A moment as a short date and time in Jakarta: 24 Des 14.05 */
   const when = (ts: string) => `${dateShort(dayKey(ts))} ${clock(ts)}`;
   /** A moment as a date with its year, for receipts: 24 Des 2026 */
   const dateOf = (ts: string) => dateShort(dayKey(ts)) + ' ' + dayKey(ts).slice(0, 4);
 
-  return { isId, fmt, rp, jt, sg, tn, kg, kilos, pct, dateLong, dateShort, dateYear, weekday, monthName, when, dateOf };
+  return { isId, fmt, rp, jt, sg, tn, kg, kilos, pct, dateLong, dateShort, dateYear, weekday, monthName, monthYear, monthShort, when, dateOf };
 }
 
 export type Formats = ReturnType<typeof make>;

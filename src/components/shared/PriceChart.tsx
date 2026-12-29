@@ -17,7 +17,7 @@ export default function PriceChart() {
   if (!prices.length) return <Empty>{t('noData')}</Empty>;
 
   const even = V.money && S.calc ? breakEven(S.calc) : null;
-  const hpp = V.mills[0]?.hpp_per_kg ?? null;
+  const hpp = V.mill.hpp_per_kg;
   const all = [...prices, even, hpp].filter((p) => p != null);
   const low = Math.min(...all) * 0.97, high = Math.max(...all) * 1.02;
   const y = (price: number) => 118 - ((price - low) / (high - low)) * 108;

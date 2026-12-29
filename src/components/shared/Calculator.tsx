@@ -9,7 +9,7 @@ import type { CalcKey } from '@/lib/view';
 
 /** The answer for the numbers on the sliders. Use it only when S.calc is set. */
 export function calcOut({ S, V, t, f, isId }: App) {
-  const c = S.calc!, s = V.snapOf(c.m)!;
+  const c = S.calc!, s = V.snap;
   // The sliders always hold a price and a yield, so there is always a margin and a break-even price.
   const g = margin(c)!, b = breakEven(c)!;
   const month = g * s.cap * 1000 * 26; // 26 working days at full capacity
@@ -28,11 +28,11 @@ export function Sliders() {
   const { S, V, t, f, isId } = useApp();
   const c = S.calc;
   if (!c) return null;
-  const mill = V.snapOf(c.m)?.mill;
+  const { mill } = V;
   const sliders: Slider[] = [
-    { key: 'paddy', name: t('paddy'), min: 5000, max: 10000, step: 25, show: f.rp, hint: isId ? `HPP pemerintah ${f.rp(mill?.hpp_per_kg)}` : `Government HPP ${f.rp(mill?.hpp_per_kg)}` },
+    { key: 'paddy', name: t('paddy'), min: 5000, max: 10000, step: 25, show: f.rp, hint: isId ? `HPP pemerintah ${f.rp(mill.hpp_per_kg)}` : `Government HPP ${f.rp(mill.hpp_per_kg)}` },
     { key: 'yield', name: t('yield'), min: 50, max: 70, step: 0.1, show: (v) => f.pct(v, 1), hint: isId ? 'Kg beras dari 100 kg gabah' : 'Kilos of rice from 100 kg of paddy' },
-    { key: 'sell', name: t('sell'), min: 9000, max: 16000, step: 50, show: f.rp, hint: isId ? `HET beras ${f.rp(mill?.het_per_kg)}` : `Rice retail cap ${f.rp(mill?.het_per_kg)}` },
+    { key: 'sell', name: t('sell'), min: 9000, max: 16000, step: 50, show: f.rp, hint: isId ? `HET beras ${f.rp(mill.het_per_kg)}` : `Rice retail cap ${f.rp(mill.het_per_kg)}` },
     { key: 'proc', name: t('proc'), min: 0, max: 1500, step: 10, show: f.rp, hint: isId ? 'Listrik, solar, upah, karung per kg beras' : 'Power, diesel, wages and sacks per kg of rice' },
     { key: 'byp', name: t('byp'), min: 0, max: 1500, step: 10, show: f.rp, hint: isId ? 'Dedak, sekam dan menir, per kg beras' : 'Bran, husk and broken rice, per kg of rice' },
   ];

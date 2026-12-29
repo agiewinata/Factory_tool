@@ -30,7 +30,7 @@ const inStore = ({ item, wrong }: Flow, s: MillSnapshot | undefined) => Math.max
 
 /** Open orders of the buyer and item being sold, at this mill. */
 export const openOrdersFor = ({ V }: App, flow: Flow): OrderRow[] =>
-  (flow.who ? V.orders.filter((o) => (!o.done || o.id === flow.wrong?.order_id) && o.mill_id === flow.mill && o.buyer_id === flow.who && o.item === flow.item) : []);
+  (flow.who ? V.orders.filter((o) => (!o.done || o.id === flow.wrong?.order_id) && o.buyer_id === flow.who && o.item === flow.item) : []);
 /** The order this sale counts for: the first open one until someone picks another. '' means none. */
 export const orderPicked = (flow: Flow, open: OrderRow[]): Id | '' => (flow.order === undefined ? open[0]?.id || '' : flow.order);
 export const orderLabel = ({ f, isId }: App, o: OrderRow) =>
@@ -43,7 +43,7 @@ export function checkStep({ V, t, isId }: App, flow: Flow): string {
   const { kind } = flow, asked = numberAsked(flow), kg = num(flow.kg), moisture = num(flow.moisture);
   if (flow.step === 1 && kind !== 'mill' && !flow.who && !flow.whoName.trim()) return t('nameNeeded');
   if (asked === 'kg') {
-    if (kind === 'sell' && kg > inStore(flow, V.snapOf(flow.mill)) + 0.05) return t('stockLow');
+    if (kind === 'sell' && kg > inStore(flow, V.snap) + 0.05) return t('stockLow');
     if (kg > (kind === 'buy' ? 100000 : 200000)) return t('tooBig');
   }
   if (asked === 'moisture' && (moisture <= 0 || moisture > 40)) return isId ? 'Kadar air harus antara 0 dan 40%.' : 'Moisture must be between 0 and 40%.';

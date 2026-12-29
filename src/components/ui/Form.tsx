@@ -4,7 +4,6 @@ import { useRef, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttrib
 import { useApp } from '@/lib/store';
 import { errMsg, toast } from '@/lib/actions';
 import { refresh } from '@/lib/refresh';
-import type { Mill } from '@/lib/types';
 
 export type Values = Record<string, string>;
 
@@ -61,9 +60,9 @@ export function HowPick() {
   return <Pick name="how" label={t('howL')} options={Object.entries(t('hows'))} />;
 }
 
-/** Which mill, starting with the one that was open: its cash box is the one that changes. With only one mill it is filled in by itself. */
-export function MillPick({ mills, optional = false }: { mills: Mill[]; optional?: boolean }) {
-  const { S, t } = useApp();
-  if (mills.length < 2) return <input type="hidden" name="mill_id" value={mills[0]?.id || ''} />;
-  return <Pick name="mill_id" label={t('mills')} value={mills.find((m) => m.id === S.mill)?.id} options={[...mills.map((m) => [m.id, m.name] as const), ...(optional ? [['', t('anyMill')] as const] : [])]} />;
+/** A label with a bigger box for a few sentences. */
+export function TextArea({ label, value, name, ...area }: { label: ReactNode; value?: string | null; name: string; autoFocus?: boolean }) {
+  return <label className="fld"><span>{label}</span><textarea name={name} defaultValue={value ?? ''} required maxLength={1000} {...area} /></label>;
 }
+/** A box to tick: 'on' when it is. */
+export const Tick = ({ name, label }: { name: string; label: ReactNode }) => <label className="tick"><input type="checkbox" name={name} />{label}</label>;

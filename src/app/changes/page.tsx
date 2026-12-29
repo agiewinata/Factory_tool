@@ -50,17 +50,16 @@ function PersonPick({ rows }: { rows: Activity[] }) {
 
 /** One change: who did what, when, and the amount when there is one. A record that was put right also says what it was before. */
 function Change({ a }: { a: Activity }) {
-  const { V, data, t, f } = useApp();
+  const { data, t, f } = useApp();
   const fixed = M.fixOf(data, a);
   const { who, text, amount, bad } = describe(a, fixed, t, f);
-  const mill = a.fields?.mill_id && V.snaps.length > 1 ? ` · ${V.snapOf(a.fields.mill_id)?.name || ''}` : '';
   return (
     <div className="row log">
       <span className={bad ? 'dot neg' : 'dot'} style={{ color: bad ? 'var(--bad)' : 'var(--ink3)' }} />
       <div className="main">
         <div className="s" style={{ display: 'block', color: 'var(--ink)', fontSize: 15 }}><b>{who}</b> {text}</div>
         {fixed && <div className="s">{t('logFrom')([kgOf(a.fields || {}, f), a.fields?.price_per_kg && `${f.rp(Number(a.fields.price_per_kg))}/kg`].filter(Boolean).join(', '))}</div>}
-        <div className="s">{M.clock(a.at)}{mill}</div>
+        <div className="s">{M.clock(a.at)}</div>
       </div>
       {amount != null && <div className="r" style={{ fontSize: 15 }}>{f.rp(Number(amount))}</div>}
     </div>

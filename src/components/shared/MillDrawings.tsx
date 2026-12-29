@@ -53,7 +53,7 @@ export function FlowDrawing({ s }: { s: MillSnapshot }) {
           <g transform={`translate(${x - 30},4)`}>{drawing}</g>
           <circle cx={x} cy="66" r="3.5" fill="var(--bg)" stroke="var(--ink)" strokeWidth="1.3" />
           <text className="tx" x={x} y="90" textAnchor="middle">{name}</text>
-          {V.canAt(s.id, what) && <text className="vx" x={x} y="110" textAnchor="middle">{f.tn(kg)}</text>}
+          {V.canSee(what) && <text className="vx" x={x} y="110" textAnchor="middle">{f.tn(kg)}</text>}
         </Fragment>
       ))}
     </svg>

@@ -1,19 +1,16 @@
 'use client';
 
-// Step 1: which mill, the truck the paddy came with (a purchase), who, and what is sold (a sale).
+// Step 1: the truck the paddy came with (a purchase), who, and what is sold (a sale).
 import { useApp } from '@/lib/store';
 import { pickTruck, type StepProps } from '@/lib/flow';
-import type { Id } from '@/lib/types';
 import { Tabs } from '../ui/Layout';
-import MillChoice from './MillChoice';
 import PeoplePicker from './PeoplePicker';
 
-export default function WhoStep({ flow, change, pickMill }: StepProps & { pickMill: (id: Id) => void }) {
+export default function WhoStep({ flow, change }: StepProps) {
   const { t } = useApp();
   const selling = flow.kind === 'sell';
   return (
     <>
-      <MillChoice flow={flow} pickMill={pickMill} />
       {flow.kind === 'buy' && !flow.wrong && <WaitingTrucks flow={flow} change={change} />}
       <h2>{selling ? t('toWho') : t('who')}</h2>
       <PeoplePicker flow={flow} change={change} />
@@ -31,7 +28,7 @@ export default function WhoStep({ flow, change, pickMill }: StepProps & { pickMi
 function WaitingTrucks({ flow, change }: Omit<StepProps, 's'>) {
   const app = useApp();
   const { V, data, t, isId } = app;
-  const trucks = V.gate.filter((v) => v.mill_id === flow.mill && !v._pending);
+  const trucks = V.gate.filter((v) => !v._pending);
   if (!trucks.length) return null;
   return (
     <>

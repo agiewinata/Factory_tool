@@ -2,26 +2,23 @@
 import type { Id, MillingRun, OrgData, Purchase, Sale } from '../types';
 import { live, n } from './basics.ts';
 import { dk, inWindow } from './daily.ts';
-import { addDays, dayKey } from './time.ts';
+import { spanDays } from './periods.ts';
+import { addDays, dayKey, monthStart } from './time.ts';
 
-export type PeriodKey = 'week' | 'month' | 'lastMonth' | '30' | '90';
+export type PeriodKey = 'week' | 'month' | 'lastMonth' | '30' | '90' | 'year';
 export type HistoryKind = 'buys' | 'runs' | 'sales';
 type HistoryRecord = Partial<Omit<Purchase, 'farmer_id'>> & Partial<MillingRun> & Partial<Sale> & { id: Id; mill_id: Id; created_at: string };
 export type HistoryRow = HistoryRecord & { day: string; mill: string; who: string; total: number | null; yield: number | null };
 export interface HistoryTotals { count: number; kg: number; rp: number | null; yield: number | null }
 
-/** First and last day of a period: 'week' (7 days), 'month' (this month), 'lastMonth', '30' or '90' days. */
-export function periodDays(period: PeriodKey, now = Date.now()): { from: string; to: string } {
+const LAST_DAYS = { week: 7, 30: 30, 90: 90 } as const;
+/** First and last day of a period: the last 7, 30 or 90 days, this month, last month, or a whole `year`. */
+export function periodDays(period: PeriodKey, now = Date.now(), year = 0): { from: string; to: string } {
   const today = dayKey(now);
-  const [y, m] = today.split('-').map(Number);
-  const pad = (x: number) => String(x).padStart(2, '0');
-  if (period === 'month') return { from: `${y}-${pad(m)}-01`, to: today };
-  if (period === 'lastMonth') {
-    const py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
-    return { from: `${py}-${pad(pm)}-01`, to: addDays(`${y}-${pad(m)}-01`, -1) };
-  }
-  const k = period === 'week' ? 7 : period === '90' ? 90 : 30;
-  return { from: addDays(today, -(k - 1)), to: today };
+  if (period === 'year') return { from: monthStart(year, 0), to: `${year}-12-31` };
+  if (period === 'lastMonth') return spanDays('month', today, 1);
+  if (period === 'month') return { from: spanDays('month', today).from, to: today };
+  return { from: addDays(today, 1 - LAST_DAYS[period]), to: today };
 }
 
 /** Records of one kind in a period, newest first, with names filled in. kind: 'buys', 'runs' or 'sales'. */

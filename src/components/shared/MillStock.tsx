@@ -31,15 +31,15 @@ export function StockBars({ stock }: { stock: StockByItem }) {
 /** The stock of one mill, for who may see it. */
 export function StockOf({ s }: { s: MillSnapshot }) {
   const { V, t } = useApp();
-  if (!V.canAt(s.id, 'stock')) return null;
+  if (!V.canSee('stock')) return null;
   return <><Heading top={36}>{t('stock')}</Heading><StockBars stock={s.stock} /></>;
 }
 
 /** The paddy bought today at one mill, newest first. */
 export function TodaysPurchases({ s }: { s: MillSnapshot }) {
   const { V, t, f } = useApp();
-  if (!V.canAt(s.id, 'buysSee')) return null;
-  const canHide = V.canAt(s.id, 'hide');
+  if (!V.canSee('buysSee')) return null;
+  const canHide = V.canSee('hide');
   return (
     <>
       <Heading top={36}>{t('buys')}</Heading>

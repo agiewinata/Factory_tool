@@ -38,7 +38,7 @@ export default function CheckBuy({ flow, s, change }: StepProps) {
         </label>
       )}
       <FixPaid flow={flow} change={change} />
-      <PhotoPick flow={flow} change={change} needed={!!s.mill.need_photo} />
+      <PhotoPick photo={flow.photo} photoBusy={flow.photoBusy} change={change} needed={!!s.mill.need_photo} />
     </>
   );
 }

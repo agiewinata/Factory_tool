@@ -35,16 +35,22 @@ export const photoText = (photo: Blob) => new Promise<string>((done, failed) => 
 /** And back into a file. */
 export function photoFile(url: string): Blob {
   const bytes = Uint8Array.from(atob(url.split(',')[1] || ''), (c) => c.charCodeAt(0));
-  return new Blob([bytes], { type: 'image/jpeg' });
+  return new Blob([bytes], { type: url.slice(5, url.indexOf(';')) });
 }
 
-/** Sends one record. A scale photo goes first: the purchase is only accepted once its photo is there. */
+/** These keep the time they were written, also when they are sent much later. The others go by a date of their own, or by the server's clock. */
+const TIMED: records.Table[] = ['gate_visits', 'paddy_purchases', 'milling_runs', 'sales', 'orders', 'stock_adjustments', 'notices'];
+/** How long a record waited here, in seconds. Not when it was written, because the clock of a phone can be wrong. */
+const waited = ({ table, local }: OutboxItem) => (TIMED.includes(table) ? { age_s: Math.max(0, Math.round((Date.now() - Date.parse(local.created_at)) / 1000)) } : {});
+
+/** Sends one record. A scale photo goes first: the purchase is only accepted once its photo is there. The photo of a report goes last: it hangs on the report. */
 async function sendOne(item: OutboxItem) {
   if (item.photo?.data) {
     await records.sendPhoto(item.photo.path, photoFile(item.photo.data));
     keep(everyones().map((x) => (x.row.id === item.row.id ? { ...x, photo: { path: item.photo!.path } } : x)));
   }
-  await records.add(item.table, item.row);
+  await records.add(item.table, { ...item.row, ...waited(item) });
+  if (item.file) await records.sendFile(item.file.id, { org: item.orgId, [item.table === 'permits' ? 'permit' : 'notice']: item.row.id, name: item.file.name }, photoFile(item.file.data));
 }
 
 async function sendAll(): Promise<Sent> {
@@ -66,16 +72,16 @@ export const flush = (): Promise<Sent> => (sending ??= sendAll().finally(() => {
 /** Which list on screen a waiting record belongs to. */
 const LISTS: Partial<Record<records.Table, keyof OrgData>> = {
   gate_visits: 'gate', paddy_purchases: 'buys', milling_runs: 'runs', sales: 'sales', farmers: 'farmers', buyers: 'buyers', stock_adjustments: 'adj',
-  expenses: 'expenses', advances: 'advances', orders: 'orders', cash_counts: 'cash', permits: 'permits',
+  expenses: 'expenses', advances: 'advances', orders: 'orders', cash_counts: 'cash', permits: 'permits', notices: 'notices',
 };
 /** The server's records plus the ones that still wait here, marked _pending. */
 export function withPending<T extends OrgData | null>(data: T, orgId: Id): T {
   if (!data) return data;
   const all: Row = { ...data };
-  for (const { table, row, local, photo, ...item } of outbox()) {
+  for (const { table, row, local, photo, file, ...item } of outbox()) {
     const list = LISTS[table];
     if (item.orgId !== orgId || !list || all[list]?.some((r: Row) => r.id === row.id)) continue;
-    all[list] = [...(all[list] || []), { ...row, ...local, _pending: true, ...(photo?.data ? { _photo: photo.data } : {}) }];
+    all[list] = [...(all[list] || []), { ...row, ...local, _pending: true, ...(photo?.data || file ? { _photo: photo?.data ?? file?.data } : {}) }];
   }
   return all as T;
 }

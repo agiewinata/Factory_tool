@@ -5,13 +5,9 @@ import { useApp } from '@/lib/store';
 
 export default function PriceTicker() {
   const { V, t, f, isId } = useApp();
-  const prices: [string, number][] = [];
-  for (const s of V.snaps) {
-    if (s.terms.paddy != null) prices.push([`${t('items').paddy} ${s.name}`, s.terms.paddy]);
-    if (V.money && s.terms.sell != null) prices.push([`${t('items').rice} ${s.name}`, s.terms.sell]);
-  }
-  const first = V.mills[0];
-  if (first) prices.push(['HPP', first.hpp_per_kg], ['HET', first.het_per_kg]);
+  const { terms, mill } = V.snap;
+  const known: [string, number | null][] = [[t('items').paddy, terms.paddy], [t('items').rice, V.money ? terms.sell : null], ['HPP', mill.hpp_per_kg], ['HET', mill.het_per_kg]];
+  const prices = known.filter(([, price]) => price != null);
   // The list is there twice, so it slides on without a gap.
   return (
     <div className="mq" aria-label={isId ? 'Harga 30 hari terakhir' : 'Prices, last 30 days'}>

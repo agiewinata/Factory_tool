@@ -38,10 +38,10 @@ async function replace(table: records.Table, row: Draft['row'], photo: Draft['ph
 /** Makes the farmer or buyer first when the name is new. Returns their id. */
 function personId(app: App, flow: Flow): Id | null {
   if (flow.who) return flow.who;
-  const org = app.S.orgId!, name = flow.whoName.trim();
+  const { orgId: org, mill: mill_id } = app.S, name = flow.whoName.trim();
   if (!name) return null;
   const found = peopleFor(app, flow.kind).find((p) => p.name.toLowerCase() === name.toLowerCase());
-  return found ? found.id : queue(org, flow.kind === 'sell' ? 'buyers' : 'farmers', { org_id: org, name, phone: flow.phone.trim() || null });
+  return found ? found.id : queue(org!, flow.kind === 'sell' ? 'buyers' : 'farmers', { mill_id, name, phone: flow.phone.trim() || null });
 }
 /** Only a record that is written down again can already be paid. */
 const payment = ({ paid }: Flow) => (paid ? { paid: true, paid_how: paid } : {});
@@ -51,7 +51,7 @@ const since = (flow: Flow) => ({ paid: !!flow.paid, created_at: flow.wrong?.crea
 const DRAFTS: Record<FlowKind, (app: App, flow: Flow, s: MillSnapshot) => Draft> = {
   truck(app, flow, s) {
     const plate = flow.plate.trim().toUpperCase();
-    return { table: 'gate_visits', row: { id: uuid(), mill_id: s.id, plate, farmer_id: personId(app, flow), arrived_at: new Date().toISOString() }, message: app.t('savedMsg').truck({ plate, mill: s.name }) };
+    return { table: 'gate_visits', row: { id: uuid(), mill_id: s.id, plate, farmer_id: personId(app, flow) }, local: { arrived_at: new Date().toISOString() }, message: app.t('savedMsg').truck({ plate, mill: s.name }) };
   },
   buy(app, flow, s) {
     const { S, t, f } = app, { weight, deduction, price, total, take } = buySums(app, flow);

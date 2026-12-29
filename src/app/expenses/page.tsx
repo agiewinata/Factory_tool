@@ -1,14 +1,14 @@
 'use client';
 
-// What the mills spent in the last 30 days: the total, a bar per kind, a form to add one, and the list.
+// What the mill spent in the last 30 days: the total, a bar per kind, a form to add one, and the list.
 import * as M from '@/lib/model';
 import { useApp } from '@/lib/store';
 import { addExpense, today } from '@/lib/saves';
 import type { Expense } from '@/lib/types';
-import { Field, HowPick, MillPick, Pick, SaveForm } from '@/components/ui/Form';
+import { Field, HowPick, Pick, SaveForm } from '@/components/ui/Form';
 import { Empty, Heading } from '@/components/ui/Layout';
 import { Bar } from '@/components/ui/motion';
-import { HideButton, Waiting, millPrefix } from '@/components/ui/Row';
+import { HideButton, Waiting } from '@/components/ui/Row';
 import Page from '@/components/ui/Page';
 
 const MOST_ROWS = 100;
@@ -16,7 +16,7 @@ const MOST_ROWS = 100;
 export default function ExpensesPage() {
   const { V, t, f } = useApp();
   const x = V.exp;
-  const usesRealCosts = V.snaps.some((s) => s.terms.procReal);
+  const usesRealCosts = V.snap.terms.procReal;
   return (
     <Page name="expenses">
       <div className="duo owed">
@@ -54,13 +54,11 @@ function KindBars() {
 
 function ExpenseForm() {
   const { V, t } = useApp();
-  const mills = V.millsWhere('expensesAdd');
-  if (!mills.length) return null;
+  if (!V.canSee('expensesAdd')) return null;
   return (
     <>
       <Heading>{t('expAdd')}</Heading>
       <SaveForm name="expense" plain onSave={addExpense}>
-        <MillPick mills={mills} />
         <Pick name="kind" label={t('expKind')} options={M.EXPENSE_KINDS.map((k) => [k, t('expKinds')[k]] as const)} />
         <Field name="amount_rp" label={t('amountRp')} type="number" required min={1} max={100000000000} />
         <Field name="spent_on" label={t('dateL')} type="date" required max={today()} value={today()} />
@@ -78,10 +76,10 @@ function ExpenseRow({ r }: { r: Expense }) {
     <div className="row">
       <div className="main">
         <div className="t" style={{ fontSize: 16 }}>{t('expKinds')[r.kind] || r.kind}</div>
-        <div className="s">{millPrefix(V, r.mill_id)}{f.dateShort(String(r.spent_on).slice(0, 10))}{r.how === 'transfer' ? ` · ${t('hows').transfer}` : ''}{r.note ? ` · ${r.note}` : ''}<Waiting r={r} /></div>
+        <div className="s">{f.dateShort(String(r.spent_on).slice(0, 10))}{r.how === 'transfer' ? ` · ${t('hows').transfer}` : ''}{r.note ? ` · ${r.note}` : ''}<Waiting r={r} /></div>
       </div>
       <div className="r">{f.rp(Number(r.amount_rp))}</div>
-      {!r._pending && V.canAt(r.mill_id, 'hide') && <HideButton table="expenses" id={r.id} />}
+      {!r._pending && V.canSee('hide') && <HideButton table="expenses" id={r.id} />}
     </div>
   );
 }

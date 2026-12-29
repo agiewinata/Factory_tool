@@ -1,7 +1,7 @@
 // What the app listens to while it is open: signal coming and going, a check for news every minute,
 // the window changing size, and the keyboard.
 import { useEffect } from 'react';
-import { closeSheet, setMode } from './actions';
+import { closeSheet, openMill, setMode } from './actions';
 import { goTo } from './nav';
 import { mayOpen, pageForLetter } from './pages';
 import { sendOutbox } from './refresh';
@@ -34,7 +34,7 @@ function shortcut(e: KeyboardEvent) {
   if (e.key === 'Escape' && !S.photo) closeSheet(); // the photo viewer closes itself
   const typing = (e.target as HTMLElement).matches?.('input,select,textarea');
   if (S.mode !== 'web' || !V || S.sheet.on || S.setup || typing || e.ctrlKey || e.metaKey || e.altKey) return;
-  const mill = V.snaps[Number(e.key) - 1], page = pageForLetter(e.key);
-  if (mill) goTo('mill', `?id=${mill.id}`);
+  const mill = S.data?.mills[Number(e.key) - 1], page = pageForLetter(e.key);
+  if (mill) openMill(mill.id);
   else if (page && mayOpen(V, page)) goTo(page);
 }

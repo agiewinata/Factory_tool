@@ -4,10 +4,10 @@
 import { useApp } from '@/lib/store';
 import { countCash } from '@/lib/saves';
 import type { CashRow } from '@/lib/model';
-import type { CashPart, Id } from '@/lib/types';
-import { Field, MillPick, SaveForm } from '@/components/ui/Form';
+import type { CashPart } from '@/lib/types';
+import { Field, SaveForm } from '@/components/ui/Form';
 import { Empty, Heading } from '@/components/ui/Layout';
-import { HideButton, millPrefix, Waiting } from '@/components/ui/Row';
+import { HideButton, Waiting } from '@/components/ui/Row';
 import Page from '@/components/ui/Page';
 import TwoFigures from '@/components/shared/TwoFigures';
 
@@ -16,31 +16,21 @@ const SMALL = 10000;
 
 export default function CashPage() {
   const { V, t, f } = useApp();
-  const mills = V.millsWhere('cashCount');
-  // The newest count of each mill (V.cash has the newest first).
-  const newest = new Map<Id, CashRow>();
-  for (const c of V.cash) if (!newest.has(c.mill_id)) newest.set(c.mill_id, c);
-  const last = [...newest.values()];
-  const short = last.reduce((sum, c) => (c.diff != null && c.diff < -SMALL ? sum - c.diff : sum), 0);
-  const lastAt = last.reduce((at, c) => (c.created_at > at ? c.created_at : at), '');
+  const last = V.cash.at(0); // the newest is first
+  const short = last?.diff != null && last.diff < -SMALL ? -last.diff : 0;
   return (
     <Page name="cash">
       <TwoFigures figures={[
-        { label: t('cashLast'), value: last.length ? f.jt(last.reduce((sum, c) => sum + Number(c.counted_rp), 0)) : '–', note: last.length ? f.when(lastAt) : t('cashNone') },
+        { label: t('cashLast'), value: last ? f.jt(Number(last.counted_rp)) : '–', note: last ? f.when(last.created_at) : t('cashNone') },
         { label: t('cashShortT'), value: short ? f.jt(short) : 'Rp0', color: short ? 'neg' : '', note: t('cashShortS') },
       ]} />
-      {mills.length > 0 && (
-        <>
-          <Heading>{t('cashCountT')}</Heading>
-          <SaveForm name="cash" plain onSave={countCash}>
-            <MillPick mills={mills} />
-            <Field name="counted_rp" label={t('cashCountL')} type="number" required min={0} max={1000000000000} />
-            <Field name="note" label={t('note')} maxLength={200} />
-            <p className="lab">{t('cashHint')}</p>
-            <button className="pill k" type="submit">{t('cashSave')}</button>
-          </SaveForm>
-        </>
-      )}
+      <Heading>{t('cashCountT')}</Heading>
+      <SaveForm name="cash" plain onSave={countCash}>
+        <Field name="counted_rp" label={t('cashCountL')} type="number" required min={0} max={1000000000000} />
+        <Field name="note" label={t('note')} maxLength={200} />
+        <p className="lab">{t('cashHint')}</p>
+        <button className="pill k" type="submit">{t('cashSave')}</button>
+      </SaveForm>
       <Heading>{t('cashAll')}</Heading>
       {V.cash.length ? V.cash.slice(0, 60).map((c) => <CashCountRow key={c.id} c={c} />) : <Empty>{t('cashNone')}</Empty>}
     </Page>
@@ -54,7 +44,7 @@ function CashCountRow({ c }: { c: CashRow }) {
     <div className="row cw" style={{ alignItems: 'flex-start' }}>
       <div className="main">
         <div className="t" style={{ fontSize: 16 }}>{f.rp(Number(c.counted_rp))}</div>
-        <div className="s" style={{ display: 'block' }}>{millPrefix(V, c.mill_id)}{f.when(c.created_at)} · {V.who(c.created_by)}{c.note ? ` · ${c.note}` : ''}<Waiting r={c} /></div>
+        <div className="s" style={{ display: 'block' }}>{f.when(c.created_at)} · {V.who(c.created_by)}{c.note ? ` · ${c.note}` : ''}<Waiting r={c} /></div>
       </div>
       <div className="r">
         <Difference diff={c.diff} />

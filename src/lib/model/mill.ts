@@ -7,7 +7,7 @@ import { addDays, dayKey, daysBetween, hourOf } from './time.ts';
 
 export interface Terms { paddy: number | null; sell: number | null; yield: number | null; proc: number; procReal: boolean; byp: number }
 export type StockByItem = Record<Item, number>;
-export interface MachineState { id: Id; name: string; since: number; every: number; frac: number; state: 'due' | 'soon' | 'ok' }
+export interface MachineState { id: Id; name: string; /** The day of its last service. */ last: string; since: number; every: number; frac: number; state: 'due' | 'soon' | 'ok' }
 export interface MillSnapshot {
   id: Id; name: string; cap: number; mill: Mill; day: string; terms: Terms;
   margin: number | null; breakEven: number | null; cost: number | null;
@@ -71,7 +71,7 @@ export function riceByHour(data: OrgData, millId: Id, day: string): number[] {
 export function machineState(m: Machine, day: string): MachineState {
   const since = Math.max(0, daysBetween(m.last_service_on, day));
   const frac = since / Math.max(1, n(m.service_every_days));
-  return { id: m.id, name: m.name, since, every: n(m.service_every_days), frac, state: frac >= 1 ? 'due' : frac >= 0.85 ? 'soon' : 'ok' };
+  return { id: m.id, name: m.name, last: String(m.last_service_on).slice(0, 10), since, every: n(m.service_every_days), frac, state: frac >= 1 ? 'due' : frac >= 0.85 ? 'soon' : 'ok' };
 }
 
 /** Everything one mill card and the mill screen need. */

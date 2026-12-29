@@ -4,9 +4,9 @@
 import * as M from '@/lib/model';
 import { useApp } from '@/lib/store';
 import { addOrder, closeOrder, today } from '@/lib/saves';
-import { Field, MillPick, Pick, SaveForm } from '@/components/ui/Form';
+import { Field, Pick, SaveForm } from '@/components/ui/Form';
 import { Empty, Heading } from '@/components/ui/Layout';
-import { HideButton, Waiting, millPrefix } from '@/components/ui/Row';
+import { HideButton, Waiting } from '@/components/ui/Row';
 import Page from '@/components/ui/Page';
 
 const MOST_DONE = 15;
@@ -40,13 +40,13 @@ export default function OrdersPage() {
 /** One order: the buyer, what and when, how much is left, and the buttons to close or delete it. */
 function OrderLine({ o, buyer }: { o: M.OrderRow; buyer: string }) {
   const { V, t, f } = useApp();
-  const mayChange = !o._pending && V.canAt(o.mill_id, 'ordersAdd');
+  const mayChange = !o._pending && V.canSee('ordersAdd');
   return (
     <div className="row">
       <div className="main">
         <div className="t" style={{ fontSize: 16 }}>{buyer}</div>
         <div className="s">
-          {millPrefix(V, o.mill_id)}{t('items')[o.item]} ·{' '}
+          {t('items')[o.item]} ·{' '}
           <DueDate o={o} />
           {o.price_per_kg ? ` · ${f.rp(o.price_per_kg)}/kg` : ''}{o.note ? ` · ${o.note}` : ''}
           <Waiting r={o} />
@@ -69,15 +69,13 @@ function DueDate({ o }: { o: M.OrderRow }) {
 
 function OrderForm() {
   const { V, data, t, isId } = useApp();
-  const mills = V.millsWhere('ordersAdd');
-  if (!mills.length) return null;
+  if (!V.canSee('ordersAdd')) return null;
   return (
     <>
       <Heading>{t('ordAdd')}</Heading>
       <SaveForm name="order" plain onSave={addOrder}>
         <datalist id="dl-buyers">{(data.buyers || []).slice(0, MOST_NAMES).map((b) => <option key={b.id} value={b.name} />)}</datalist>
         <Field name="buyer" label={t('buyer')} required maxLength={80} list="dl-buyers" autoComplete="off" />
-        <MillPick mills={mills} />
         <Pick name="item" label={isId ? 'Barang' : 'Item'} options={ITEMS.map((i) => [i, t('items')[i]] as const)} />
         <div className="two">
           <Field name="kg" label="kg" type="number" required min={1} max={2000000} />

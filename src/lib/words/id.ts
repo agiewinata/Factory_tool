@@ -3,6 +3,8 @@
 import type { Fmt } from '../i18n';
 import type { PageName } from '../pages';
 import type { ExpenseKind, Item, Role } from '../types';
+import { desk } from './id-desk.ts';
+import { figures } from './id-figures.ts';
 import { legal } from './id-legal.ts';
 import { record } from './id-record.ts';
 import { watch } from './id-watch.ts';
@@ -10,10 +12,13 @@ import { watch } from './id-watch.ts';
 export const id = {
   // The name of every page, and the line below it (the pages are in lib/pages.ts).
   pages: {
-    home: ['Ringkasan', ''], mill: ['Pabrik', ''], menu: ['Lainnya', ''],
+    overview: ['Semua pabrik', 'Semua pabrik jadi satu, hari ini dan selama ini.'], home: ['Beranda', ''], mill: ['Detail pabrik', 'Mesin, mutu, stok, dan uang per kg.'], menu: ['Lainnya', ''],
     margin: ['Untung', 'Geser angkanya. Untung atau rugi per kilo beras langsung dihitung.'],
     alerts: ['Peringatan', 'Yang paling mendesak di atas.'],
+    reports: ['Laporan', 'Lapor ke pemilik, dan baca balasannya.'],
+    farmers: ['Petani', 'Yang dijual tiap petani, dan yang belum beres.'],
     history: ['Riwayat', 'Semua catatan, bisa diunduh sebagai file Excel.'],
+    books: ['Pembukuan', 'Untung rugi dan uang yang masuk dan keluar.'],
     payments: ['Bayar & tagih', 'Nota yang belum dibayar, yang paling lama di atas.'],
     expenses: ['Pengeluaran', 'Biaya pabrik.'], advances: ['Kasbon', 'Uang yang dipinjam petani.'], orders: ['Pesanan', 'Pesanan pembeli.'],
     approvals: ['Persetujuan', 'Uang keluar di atas batas menunggu pemilik.'], cash: ['Kas', 'Hitungan kas, dicocokkan dengan catatan.'],
@@ -21,20 +26,20 @@ export const id = {
     permits: ['Izin usaha', 'Izin usaha dan tanggal habisnya.'], tax: ['Pajak', 'Pajak bulan ini dan cara hitungnya.'],
     settings: ['Pengaturan', 'Perusahaan, bahasa, tim, dan keamanan.'],
     mills: ['Pengaturan pabrik', 'Kapasitas, biaya giling, harga, dan lokasi.'], stock: ['Hitung stok', 'Ketik yang benar-benar ada di gudang. Selisihnya dihitung sendiri.'],
-    team: ['Tim', 'Siapa yang boleh memakai aplikasi, dan perannya.'], backup: ['Cadangan data', 'Semua catatan dalam satu file Excel.'],
+    team: ['Tim', 'Siapa yang bekerja di pabrik ini, dan perannya.'], backup: ['Cadangan data', 'Semua catatan dalam satu file Excel.'],
     people: ['Data pribadi petani dan pembeli', 'Hapus nomor HP dan desa jika orangnya meminta.'], 'two-step': ['Login 2 langkah', 'Kode dari HP Anda, selain kata sandi.'],
   } satisfies Record<PageName, [string, string]>,
   booksG: 'Catatan & stok', moneyG: 'Uang',
   /** The menu on the left of the computer design. A page that is not in `names` goes by its own name. */
   side: {
     add: 'Catat',
-    names: { home: 'Beranda', history: 'Catatan', stock: 'Hitung stok', changes: 'Siapa mengubah', cash: 'Uang kas', advances: 'Kasbon petani', margin: 'Hitung harga beli' },
+    names: { history: 'Catatan', changes: 'Siapa mengubah', cash: 'Uang kas', advances: 'Kasbon petani', margin: 'Hitung harga beli' },
   },
   mills: 'Pabrik', of: 'dari', profit: 'Untung hari ini', paddyIn: 'Gabah masuk', perkg: 'per kg',
   run: 'Jalan', alert: 'Perlu dicek', pause: 'Berhenti', decide: 'Beli gabah?', open: 'Hitung',
   buy: 'Beli.', wait: 'Tunggu.', even: 'Impas.', noData: 'Belum cukup data.',
   compare: 'Bandingkan', yield: 'Rendemen', cost: 'Biaya per kg', riceToday: 'Beras hari ini',
-  nHome: 'Pabrik', add: 'Catat',
+  add: 'Catat',
   intake: 'Masuk', paddyStore: 'Gabah', huller: 'Giling', store: 'Beras', ship: 'Kirim',
   margin: 'Untung per kg', stock: 'Stok di gudang', stockRice: 'Stok beras', machines: 'Mesin', buys: 'Pembelian hari ini',
   mTitle: 'Beli atau tunggu?',
@@ -51,7 +56,7 @@ export const id = {
   deduction: 'Potongan (kg)', broken: 'Menir (kg)', bran: 'Dedak (kg)', husk: 'Sekam (kg)', headRice: 'Beras kepala (%)', optional: 'boleh dikosongkan',
   items: { paddy: 'Gabah', rice: 'Beras', broken: 'Menir', bran: 'Dedak', husk: 'Sekam' } satisfies Record<Item, string>,
   all: 'Semua pabrik', riceT: 'Beras', cap: 'Kapasitas',
-  atGate: 'Di gerbang', weather: 'Cuaca jemur', price30: 'Harga gabah, 30 hari', week: 'Untung 7 hari', cal: 'Untung 8 minggu',
+  atGate: 'Di gerbang', price30: 'Harga gabah, 30 hari',
   today: 'Hari ini', farmers: 'Petani terbaik', tax: 'Pajak bulan ini', moneyKg: 'Uang per kg', quality: 'Mutu beras', stockAll: 'Stok semua pabrik',
   pending: 'belum terkirim', pendingN: (k: number) => `${k} catatan belum terkirim. Akan dikirim saat ada sinyal.`, sendNow: 'Kirim sekarang',
   offline: 'Tidak ada sinyal. Catatan disimpan di HP dulu.', noPermission: 'Anda tidak punya izin untuk ini.', needSignal: 'Perlu sinyal untuk ini. Coba lagi nanti.',
@@ -67,7 +72,7 @@ export const id = {
   advLeftL: 'Sisa kasbon', advTake: 'Potong kasbon', toPay: 'Dibayar', repayQ: (left: string) => `Berapa yang dibayar? Sisa kasbon ${left}.`, repayBad: 'Jumlahnya harus lebih dari 0 dan tidak lebih dari sisa kasbon.', repaid: 'Pembayaran kasbon dicatat.',
   ordOpen: 'Pesanan berjalan', ordLeft: 'belum dikirim', ordLate: 'Terlambat', ordAdd: 'Catat pesanan', priceOpt: 'Harga per kg (boleh kosong)', dueOn: 'Kirim paling lambat (boleh kosong)', ordHint: 'Saat mencatat penjualan ke pembeli ini, pilih pesanannya supaya sisa kiriman terhitung.', ordOpenL: 'Belum selesai', ordNone: 'Tidak ada pesanan yang berjalan.', ordDone: 'Sudah selesai',
   dueL: (d: string, k: number) => (k < 0 ? `terlambat ${-k} hari (${d})` : k === 0 ? `hari ini (${d})` : `${d}, ${k} hari lagi`), noDue: 'tanpa tanggal', ofKg: (a: string, b: string) => `${a} dari ${b} kg terkirim`, closeOrder: 'Tutup', closeQ: 'Tutup pesanan ini? Sisa kiriman tidak akan dihitung lagi.', closed: 'Pesanan ditutup.',
-  forOrder: 'Untuk pesanan', noOrder: 'Bukan untuk pesanan', anyMill: 'Tidak ada pabrik tertentu', noFuture: 'Tanggal tidak boleh di masa depan.',
+  forOrder: 'Untuk pesanan', noOrder: 'Bukan untuk pesanan', noFuture: 'Tanggal tidak boleh di masa depan.',
   reportBtn: 'Kirim laporan hari ini', printR: 'Cetak nota', printed: 'Nota dikirim ke printer.', printNoWrite: 'Printer ini tidak bisa menerima nota. Coba printer thermal Bluetooth lain.', printFail: 'Tidak bisa mencetak. Pastikan printer menyala, Bluetooth aktif, lalu coba lagi.',
   backupS: 'Unduh semua catatan perusahaan, termasuk yang sudah dihapus, dalam satu file Excel. Simpan di tempat aman, misalnya Google Drive pribadi. Sebaiknya setiap minggu.', backupBtn: 'Unduh cadangan', backupMaking: 'Menyiapkan cadangan…', backupDone: 'Cadangan sudah diunduh.', backupWhat: 'Hal', backupVal: 'Isi', backupAt: 'Dibuat',
   helpT: 'Bantuan', guideL: 'Panduan untuk staf', privacyL: 'Kebijakan privasi',
@@ -92,12 +97,8 @@ export const id = {
   taxEst: (m: string) => `perkiraan, ${m}`, payBy: (d: string) => `Bayar paling lambat ${d}`, reportBy: (d: string) => `Lapor paling lambat ${d}`, daysN: (k: number) => `${k} hari`,
   taxNote: 'Hitungan bantu dari catatan dan Izin & pajak. Cek dengan konsultan pajak sebelum bayar.', taxEmpty: 'Belum ada pajak untuk bulan ini. Isi data pajak di Izin & pajak.',
   gateN: (k: number) => `${k} truk antre`, longest: (k: number) => `paling lama ${k} menit`, gateNone: 'Tidak ada truk antre.', gate: 'Gerbang',
-  wxNoLoc: 'Isi lokasi pabrik di Pengaturan untuk melihat cuaca.', wxErr: 'Cuaca tidak bisa dimuat sekarang.',
-  wxDryUntil: (h: string) => `Jemur sampai ${h}.00`, wxWetNow: 'Hujan mungkin turun, pakai pengering', wxAllDry: 'Kering sepanjang siang',
-  wxDry: 'Kering, bisa jemur', wxWet: 'Kemungkinan hujan', wxSource: 'Prakiraan Open-Meteo',
   belowBe: 'di bawah titik impas', aboveBe: 'di atas titik impas', impas: 'impas', todayW: 'hari ini',
   price30Note: 'Rata-rata harga gabah yang Anda bayar tiap hari.',
-  weekTot: (v: string) => `Total 7 hari ${v}.`, calN: (a: number, b: number) => `${a} dari ${b} hari untung`, loss: 'Rugi', bigP: 'Untung besar', noMill: 'Tidak ada giling',
   farmerSub: 'Rendemen dari gabah tiap petani, 30 hari', farmerNone: 'Catat petani di hasil giling untuk melihat siapa yang gabahnya paling bagus.',
   perKgRice: 'Per kg beras', moneyRows: ['Gabah', 'Giling', 'Hasil samping', 'Jual beras'], profitW: 'Untung', lossW: 'Rugi',
   qHead: 'Beras kepala', qBroken: 'Butir patah', qTarget: 'target 80%', qLimit: 'batas 20%', qNone: 'Isi beras kepala di hasil giling untuk melihat mutu.',
@@ -110,11 +111,14 @@ export const id = {
     sell: (e: any, f: Fmt, items: Record<Item, string>): string => `${f.kg(e.kg)} ${items[e.item as Item].toLowerCase()} dikirim${e.who ? ' ke ' + e.who : ''}`,
   },
   al: {
+    own: (a: any, f: any): [string, string] => [a.body, `${a.author}, ${f.when(a.at)}${a.due ? ` · ${a.days < 0 ? `terlambat ${-a.days} hari` : a.days === 0 ? 'paling lambat hari ini' : `${a.days} hari lagi`}` : ''}`],
+    report: (a: any, f: any): [string, string] => [a.body, `Laporan dari ${a.author}, ${f.when(a.at)}`],
+    replied: (a: any): [string, string] => [`Pemilik membalas laporan Anda`, a.reply],
     loss: (a: any, f: Fmt): [string, string] => [`${a.millName} rugi ${f.rp(a.perKg)} per kg`, `Gabah ${f.rp(a.paddy)} sudah di atas titik impas ${f.rp(a.breakEven)}.`],
     service: (a: any): [string, string] => [`${a.machine} di ${a.millName} waktunya servis`, `Servis terakhir ${a.since} hari lalu. Biasanya tiap ${a.every} hari.`],
     serviceSoon: (a: any): [string, string] => [`${a.machine} di ${a.millName} segera servis`, `Servis terakhir ${a.since} hari lalu. Biasanya tiap ${a.every} hari.`],
     truckWait: (a: any): [string, string] => [`Truk ${a.plate} antre ${a.minutes} menit di ${a.millName}`, 'Timbang dan catat pembeliannya, atau hapus kalau sudah pergi.'],
-    negStock: (a: any): [string, string] => [`Stok di ${a.millName} minus`, 'Hitung stok di Lainnya, Pengaturan, supaya angkanya benar.'],
+    negStock: (a: any): [string, string] => [`Stok di ${a.millName} minus`, 'Hitung stok, supaya angkanya benar.'],
     orderDue: (a: any, f: Fmt): [string, string] => [`Pesanan ${a.buyerName} ${a.days < 0 ? `terlambat ${-a.days} hari` : a.days === 0 ? 'jatuh tempo hari ini' : `jatuh tempo ${a.days} hari lagi`}`, `Masih ${f.kg(a.leftKg)} ${a.itemName.toLowerCase()} yang belum dikirim.`],
     permit: (a: any): [string, string] => [a.days < 0 ? `${a.name} sudah habis` : a.days === 0 ? `${a.name} habis hari ini` : `${a.name} habis dalam ${a.days} hari`, `${a.millName ? a.millName + ' · ' : ''}Urus perpanjangannya sebelum terlambat.`],
     yearly: (a: any): [string, string] => [`SPT Tahunan ${a.days === 0 ? 'jatuh tempo hari ini' : `jatuh tempo dalam ${a.days} hari`}`, 'Lapor lewat Coretax di pajak.go.id, atau minta tolong konsultan pajak.'],
@@ -127,7 +131,7 @@ export const id = {
     mill: (x: { kg: number; y: number; mill: string }, f: Fmt) => `${f.kg(x.kg)} beras dicatat di ${x.mill}, rendemen ${f.pct(x.y)}.`,
     sell: (x: { kg: number; who: string; mill: string }, f: Fmt) => `${f.kg(x.kg)} untuk ${x.who} dicatat. Stok ${x.mill} sudah dikurangi.`,
   },
-  keys: 'Tekan 1 sampai 9 untuk buka pabrik', hello: (n: string) => `Selamat datang${n ? ', ' + n : ''}.`,
+  keys: 'Tekan 1 sampai 9 untuk buka pabrik',
   millsN: (a: number, b: number) => `${b} pabrik, ${a} jalan hari ini.`, kpiFarmers: (k: number) => `dari ${k} petani`, afterCost: 'setelah biaya giling', paddyNow: 'gabah sekarang',
   clickRow: 'Klik baris untuk buka', every: 'Semua', ifRun: 'jika jalan', usually: 'biasanya', points: 'poin', against: 'Dibanding biasanya',
   stockLow: 'Stok tidak cukup.', tooBig: 'Angkanya terlalu besar.', mustPos: 'Harus lebih dari 0.', riceMore: 'Beras tidak boleh lebih dari gabah.',
@@ -140,7 +144,6 @@ export const id = {
   xBuys: ['Tanggal', 'Jam', 'Pabrik', 'Petani', 'Berat kotor (kg)', 'Potongan (kg)', 'Berat bersih (kg)', 'Kadar air (%)', 'Harga (Rp/kg)', 'Total (Rp)', 'Status', 'No'],
   xRuns: ['Tanggal', 'Jam', 'Pabrik', 'Petani', 'Gabah (kg)', 'Beras (kg)', 'Rendemen (%)', 'Menir (kg)', 'Dedak (kg)', 'Sekam (kg)', 'Beras kepala (%)', 'No'],
   xSales: ['Tanggal', 'Jam', 'Pabrik', 'Pembeli', 'Barang', 'Berat (kg)', 'Harga (Rp/kg)', 'Total (Rp)', 'Status', 'No'],
-  allMillsF: 'Semua pabrik',
   forgotQ: 'Lupa kata sandi?', forgotT: 'Lupa kata sandi', forgotS: 'Kami kirim tautan ke email Anda untuk membuat kata sandi baru.', sendLink: 'Kirim tautan',
   linkSent: 'Kalau email itu terdaftar, tautannya sudah dikirim. Cek email Anda.', newPwT: 'Kata sandi baru', newPwS: 'Buat kata sandi baru untuk akun Anda.', newPw: 'Kata sandi baru',
   pwChanged: 'Kata sandi sudah diganti.', notConfirmed: 'Email belum dikonfirmasi. Kami baru mengirim tautan baru: klik dulu, lalu masuk.', confirmed: 'Email Anda sudah dikonfirmasi. Silakan masuk.', confirmOld: 'Tautan ini sudah lewat. Masuk dengan kata sandi Anda, lalu kami kirim tautan baru.',
@@ -151,5 +154,7 @@ export const id = {
   ...legal,
   ...watch,
   ...record,
+  ...desk,
+  ...figures,
   mailErr: 'Email tidak bisa dikirim sekarang. Coba lagi nanti.', linkOld: 'Tautan ini sudah tidak berlaku. Minta tautan baru dari Lupa kata sandi.', hideRow: 'Hapus catatan',
 };

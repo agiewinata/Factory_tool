@@ -1,7 +1,7 @@
 // Everything that writes a record. New records go through the outbox on this phone (queue), so they also work
 // with no signal; changes to saved records (paid, approve, delete, settings) need signal.
 // The database checks every one of these again: who may do it, and whether the numbers make sense.
-import { closeSheet, errMsg, refuse, toast } from './actions';
+import { closeSheet, errMsg, refuse, setMill, toast } from './actions';
 import * as M from './model';
 import { goTo } from './nav';
 import { queue } from './outbox';
@@ -11,17 +11,18 @@ import { getApp, getBase, set } from './store';
 import type { Values } from '@/components/ui/Form';
 import type { How, Id, Item, Machine, Mill } from './types';
 
-const t: ReturnType<typeof getBase>['t'] = (k) => getBase().t(k);
+export const t: ReturnType<typeof getBase>['t'] = (k) => getBase().t(k);
 const num = (x: string | null | undefined) => (x === '' || x == null ? null : Number(x));
 export const today = () => M.dayKey(Date.now());
 const nowIso = () => new Date().toISOString();
-/** The company that is open. */
-const org = () => getApp().S.orgId!;
+/** The company and the mill that are open: everything that is written down is for these. */
+export const org = () => getApp().S.orgId!;
+export const mill = () => getApp().V.mill.id;
 
 export const sendNow = () => { sendOutbox(); };
 
 /** After queue(): the record is safe on this phone, so the form is free again at once. Sending goes on by itself. */
-function savedHere(message: string = t('setSaved')): 'queued' {
+export function savedHere(message: string = t('setSaved')): 'queued' {
   toast(message);
   showPending();
   sendOutbox();
@@ -29,7 +30,7 @@ function savedHere(message: string = t('setSaved')): 'queued' {
 }
 
 /** A change to a saved record, with the message to show. Says why when it is refused, and gives back whether it was done. */
-async function change(table: records.Table, id: Id, values: Record<string, unknown>, done: string, force = true): Promise<boolean> {
+export async function change(table: records.Table, id: Id, values: Record<string, unknown>, done: string, force = true): Promise<boolean> {
   try {
     await records.change(table, id, values);
     toast(done);
@@ -74,36 +75,34 @@ export async function saveMill(id: Id, v: Values) {
   });
   set({ calc: null });
 }
-export async function addMill(v: Values) {
-  await records.add('mills', { org_id: org(), name: v.name.trim(), capacity_t_day: num(v.capacity_t_day) });
-}
-/** The add-mill sheet: the new mill can start with the first mill's settings and machines. */
+/** The add-mill sheet: the new mill can start with the settings and machines of the open one. */
 export async function addMillLike(v: Values): Promise<'done'> {
-  const { V, data } = getApp();
+  const { V, data, mills } = getApp();
   const name = v.name.trim(), cap = num(v.capacity_t_day);
   if (!name) throw refuse(t('nameNeeded'));
   if (!(cap! > 0)) throw refuse(t('mustPos'));
-  if (V.mills.some((m) => m.name.trim().toLowerCase() === name.toLowerCase())) throw refuse(t('millSame'));
-  const from = V.mills[0], copy = v.copy === 'on' && from;
-  const keep = copy ? { milling_cost_per_kg: from.milling_cost_per_kg, byproduct_per_kg: from.byproduct_per_kg, hpp_per_kg: from.hpp_per_kg, het_per_kg: from.het_per_kg, need_photo: !!from.need_photo } : {};
+  if (mills.some((m) => m.name.trim().toLowerCase() === name.toLowerCase())) throw refuse(t('millSame'));
+  const from = V.mill, copy = v.copy === 'on';
+  const keep = copy ? { milling_cost_per_kg: from.milling_cost_per_kg, byproduct_per_kg: from.byproduct_per_kg, hpp_per_kg: from.hpp_per_kg, het_per_kg: from.het_per_kg, need_photo: !!from.need_photo, approve_over_rp: from.approve_over_rp ?? null } : {};
   const m = await records.add('mills', { org_id: org(), name, capacity_t_day: cap, ...keep });
   if (copy) {
-    const machines = (data.machines || []).filter((x: Machine) => x.mill_id === from.id && !x.deleted_at);
+    const machines = data.machines.filter((x: Machine) => !x.deleted_at);
     if (machines.length) await records.add('machines', machines.map((x) => ({ mill_id: m.id, name: x.name, service_every_days: x.service_every_days })));
   }
   closeSheet();
   toast(t('millAdded')(name));
   await refresh({ force: true });
-  goTo('mill', `?id=${m.id}`);
+  setMill(m.id);
+  goTo('home');
   return 'done';
 }
 /** What was counted in the warehouse. The difference with the records is what is saved, so the stock becomes what was counted. */
 export async function countStock(v: Values) {
-  const counted = num(v.kg), known = getApp().V.snapOf(v.mill_id)?.stock[v.item as Item] ?? 0;
+  const counted = num(v.kg), known = getApp().V.snap.stock[v.item as Item];
   if (counted == null || !(counted >= 0)) throw refuse(t('badValue'));
   const kg = Math.round((counted - known) * 10) / 10;
   if (!kg) { toast(t('stockSame')); return 'queued'; }
-  queue(org(), 'stock_adjustments', { mill_id: v.mill_id, item: v.item, kg, note: v.note || null });
+  queue(org(), 'stock_adjustments', { mill_id: mill(), item: v.item, kg, note: v.note || null });
   return savedHere(t('stockSaved'));
 }
 export async function addMember(v: Values) {
@@ -121,7 +120,7 @@ export async function addExpense(v: Values) {
   const amount = num(v.amount_rp)!;
   if (!(amount > 0)) throw refuse(t('mustPos'));
   if (v.spent_on > today()) throw refuse(t('noFuture'));
-  queue(org(), 'expenses', { mill_id: v.mill_id, kind: v.kind, amount_rp: Math.round(amount), spent_on: v.spent_on, how: v.how, note: v.note.trim() || null }, waitsFor(amount));
+  queue(org(), 'expenses', { mill_id: mill(), kind: v.kind, amount_rp: Math.round(amount), spent_on: v.spent_on, how: v.how, note: v.note.trim() || null }, waitsFor(amount));
   return savedHere();
 }
 export async function giveAdvance(v: Values) {
@@ -132,39 +131,38 @@ export async function giveAdvance(v: Values) {
   const name = v.farmer.trim();
   if (!name) throw refuse(t('nameNeeded'));
   const found = data.farmers.find((x) => x.name.toLowerCase() === name.toLowerCase());
-  const farmer = found ? found.id : queue(org(), 'farmers', { org_id: org(), name });
-  queue(org(), 'advances', { org_id: org(), farmer_id: farmer, mill_id: v.mill_id || null, kind: 'give', amount_rp: Math.round(amount), given_on: v.given_on, how: v.how, note: v.note.trim() || null }, waitsFor(amount));
+  const farmer = found ? found.id : queue(org(), 'farmers', { mill_id: mill(), name });
+  queue(org(), 'advances', { mill_id: mill(), farmer_id: farmer, kind: 'give', amount_rp: Math.round(amount), given_on: v.given_on, how: v.how, note: v.note.trim() || null }, waitsFor(amount));
   return savedHere(V.limit && !V.owner && amount > V.limit ? t('okSent') : undefined);
 }
 export async function repayAdvance(farmerId: Id, v: Values) {
   const left = getApp().V.advLeft.get(farmerId)?.left || 0, amount = Math.round(num(v.amount_rp)!);
   if (!(amount > 0) || amount > left) throw refuse(t('repayBad'));
-  queue(org(), 'advances', { org_id: org(), farmer_id: farmerId, mill_id: v.mill_id || null, kind: 'repay', amount_rp: amount, given_on: today(), how: v.how });
+  queue(org(), 'advances', { mill_id: mill(), farmer_id: farmerId, kind: 'repay', amount_rp: amount, given_on: today(), how: v.how });
   return savedHere();
 }
 export async function addOrder(v: Values) {
   if (!(num(v.kg)! > 0)) throw refuse(t('mustPos'));
   const name = v.buyer.trim();
   if (!name) throw refuse(t('nameNeeded'));
-  const found = (getApp().data.buyers || []).find((b) => b.name.toLowerCase() === name.toLowerCase());
-  const buyer = found ? found.id : queue(org(), 'buyers', { org_id: org(), name });
-  queue(org(), 'orders', { mill_id: v.mill_id, buyer_id: buyer, item: v.item, kg: num(v.kg), price_per_kg: v.price_per_kg ? Math.round(num(v.price_per_kg)!) : null, due_on: v.due_on || null, note: v.note.trim() || null });
+  const found = getApp().data.buyers.find((b) => b.name.toLowerCase() === name.toLowerCase());
+  const buyer = found ? found.id : queue(org(), 'buyers', { mill_id: mill(), name });
+  queue(org(), 'orders', { mill_id: mill(), buyer_id: buyer, item: v.item, kg: num(v.kg), price_per_kg: v.price_per_kg ? Math.round(num(v.price_per_kg)!) : null, due_on: v.due_on || null, note: v.note.trim() || null });
   return savedHere();
 }
 
 // ------------------------------------------------------------ oversight, permits and tax
 
-/** The owner's approval limit; empty turns it off. */
+/** The owner's approval limit of this mill; empty turns it off. */
 export async function saveLimit(v: Values) {
   const limit = v.limit === '' ? null : Math.round(Number(v.limit));
   if (limit != null && !(limit > 0)) throw refuse(t('mustPos'));
-  await records.change('organizations', org(), { approve_over_rp: limit });
-  set({ orgs: getApp().S.orgs.map((o) => (o.id === org() ? { ...o, approve_over_rp: limit } : o)) });
+  await records.change('mills', mill(), { approve_over_rp: limit });
 }
 export async function countCash(v: Values) {
   const amount = Math.round(Number(v.counted_rp));
   if (!(amount >= 0) || v.counted_rp === '') throw refuse(t('badValue'));
-  queue(org(), 'cash_counts', { mill_id: v.mill_id, counted_rp: amount, note: v.note.trim() || null }, { created_by: getApp().S.user?.id || null });
+  queue(org(), 'cash_counts', { mill_id: mill(), counted_rp: amount, note: v.note.trim() || null }, { created_by: getApp().S.user?.id || null });
   return savedHere();
 }
 export async function saveTax(v: Values) {

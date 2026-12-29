@@ -48,10 +48,13 @@ export function taxMonth(settings: TaxSettings | null | undefined, now = Date.no
   return { month: pm, year: py, items, total: items.reduce((a, x) => a + x.rp, 0), payBy, reportBy, daysLeft: daysBetween(today, payBy), plan, yearly: yearlyReturn(s.entity || 'person', now) };
 }
 
-/** Sales per month from the server plus sales still waiting on this phone. */
+/** Sales per month from the server (one line for each mill) plus sales still waiting on this phone. */
 function monthSales(turnover: Rows<MonthTurnover>, pending: Rows<Sale>): Map<string, { total: number; other: number }> {
   const out = new Map<string, { total: number; other: number }>();
-  for (const r of turnover || []) out.set(r.month, { total: n(r.total_rp), other: n(r.other_rp) });
+  for (const r of turnover || []) {
+    const x = out.get(r.month);
+    out.set(r.month, { total: n(r.total_rp) + (x?.total ?? 0), other: n(r.other_rp) + (x?.other ?? 0) });
+  }
   for (const r of pending || []) {
     if (r.deleted_at) continue;
     const k = dayKey(r.created_at || Date.now()).slice(0, 7), x = out.get(k) || { total: 0, other: 0 };

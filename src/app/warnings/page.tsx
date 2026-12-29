@@ -7,7 +7,7 @@ import type { Signal } from '@/lib/model';
 import type { Words } from '@/lib/i18n';
 import { Empty, Heading } from '@/components/ui/Layout';
 import Page from '@/components/ui/Page';
-import { PhotoButton } from '@/components/shared/Receipts';
+import { PhotoButton } from '@/components/shared/PhotoButton';
 import TwoFigures from '@/components/shared/TwoFigures';
 
 export default function WarningsPage() {
@@ -41,7 +41,7 @@ function Sign({ g, k, open = false }: { g: Signal; k: number; open?: boolean }) 
       <div className="main">
         <div className="t">{title}</div>
         <div className="s" style={{ display: 'block' }}>{text} <span className="nw">{f.when(g.at)}</span></div>
-        {open && <div className="acts" style={{ display: 'flex', gap: 18, marginTop: 8 }}><button className="swap" data-done={g.id} onClick={() => dismiss(g.id)}>{t('sigDone')}</button></div>}
+        {open && <div className="acts" style={{ display: 'flex', gap: 18, marginTop: 8 }}><button className="swap" data-done={g.id} onClick={() => dismiss(g, true)}>{t('sigDone')}</button></div>}
       </div>
       {purchase && <PhotoButton r={purchase} />}
     </div>

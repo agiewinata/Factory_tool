@@ -28,15 +28,15 @@ export default function PermitForm({ permit, renew }: { permit: PermitKind; rene
   };
 
   // Only someone with a role in the whole company may add a permit for all of it.
-  const all = V.canAt(null, 'permitsAdd');
-  const places = [...(all ? [['', t('allBiz')] as const] : []), ...V.millsWhere('permitsAdd').map((m) => [m.id, m.name] as const)];
+  const all = V.canAll('permitsAdd');
+  const places = [[V.mill.id, V.mill.name] as const, ...(all ? [['', t('allBiz')] as const] : [])];
   return (
     <>
       <SheetTitle>{old ? t('permitRenew') : t('permitAdd')}</SheetTitle>
       <SaveForm name="permit" data={{ 'data-renew': old?.id || '' }} onSave={(v) => savePermit(v, old?.id || null)} style={{ border: 0, paddingTop: 4 }}>
         <Pick label={t('permitKind')} name="kind" data-pkind options={M.PERMIT_KINDS.map((k) => [k, words(k)[0]] as const)} value={old?.kind || permit} onChange={(e) => pickKind(e.target.value as PermitKind)} />
         <label className="fld"><span>{t('permitName')}</span><input name="name" type="text" value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} autoComplete="off" /></label>
-        {places.length > 1 ? <Pick label={t('mills')} name="mill_id" options={places} value={old?.mill_id || ''} /> : <input type="hidden" name="mill_id" value={places[0]?.[0] || ''} />}
+        {places.length > 1 ? <Pick label={t('mills')} name="mill_id" options={places} value={old ? old.mill_id || '' : V.mill.id} /> : <input type="hidden" name="mill_id" value={V.mill.id} />}
         <Field label={t('permitNo')} name="number" value={old?.number} maxLength={60} autoComplete="off" />
         <Field label={t('permitFrom')} name="issued_on" value={old && V.day} {...DATES} />
         <Field label={t('permitUntil')} name="expires_on" {...DATES} />

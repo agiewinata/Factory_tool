@@ -7,9 +7,9 @@ import { approve, refuseRecord, saveLimit, togglePhotoRule } from '@/lib/saves';
 import Icon from '@/components/ui/Icon';
 import { Field, SaveForm } from '@/components/ui/Form';
 import { Empty, Heading } from '@/components/ui/Layout';
-import { millPrefix } from '@/components/ui/Row';
+import { } from '@/components/ui/Row';
 import Page from '@/components/ui/Page';
-import { PhotoButton } from '@/components/shared/Receipts';
+import { PhotoButton } from '@/components/shared/PhotoButton';
 import TwoFigures from '@/components/shared/TwoFigures';
 
 type Table = 'advances' | 'expenses' | 'pay';
@@ -35,13 +35,13 @@ export default function ApprovalsPage() {
       {ok.exp.length > 0 && <Heading>{t('okExp')}</Heading>}
       {ok.exp.map((r) => (
         <Request key={r.id} table="expenses" id={r.id} title={t('expKinds')[r.kind] || r.kind} amount={Number(r.amount_rp)}>
-          {millPrefix(V, r.mill_id)}{asked(r)}{note(r)}
+          {asked(r)}{note(r)}
         </Request>
       ))}
       {ok.pay.length > 0 && <Heading>{t('okPay')}</Heading>}
       {ok.pay.map((r) => (
         <Request key={r.id} table="pay" id={r.id} title={V.farmerName(r.farmer_id)} amount={Number(r.total_rp) - Number(r.advance_rp || 0)} extra={<PhotoButton r={r} />}>
-          {millPrefix(V, r.mill_id)}{f.fmt(Number(r.net_kg))} kg · {f.rp(r.price_per_kg)}/kg · {t('okBought')(V.who(r.created_by), f.when(r.created_at))}
+          {f.fmt(Number(r.net_kg))} kg · {f.rp(r.price_per_kg)}/kg · {t('okBought')(V.who(r.created_by), f.when(r.created_at))}
         </Request>
       ))}
       {owner && <Rules />}
@@ -70,9 +70,9 @@ function Request({ table, id, title, amount, extra, children }: { table: Table; 
   );
 }
 
-/** The owner's rules: the approval limit, and which mills must take a photo of the scale. */
+/** The owner's rules for this mill: the approval limit, and whether every purchase needs a photo of the scale. */
 function Rules() {
-  const { V, t } = useApp();
+  const { V, t } = useApp(), { mill } = V;
   return (
     <>
       <Heading>{t('okRulesT')}</Heading>
@@ -81,15 +81,13 @@ function Rules() {
         <p className="lab">{t('okLimitHint')}</p>
         <button className="pill k" type="submit">{t('saveSet')}</button>
       </SaveForm>
-      {V.mills.map((m) => (
-        <div key={m.id} className="row">
-          <div className="main">
-            <div className="t" style={{ fontSize: 16 }}>{t('photoRule')}</div>
-            <div className="s">{m.name} · {m.need_photo ? t('photoOn') : t('photoOff')}</div>
-          </div>
-          <button className="sw" role="switch" aria-checked={!!m.need_photo} aria-label={`${t('photoRule')}: ${m.name}`} data-photorule={m.id} onClick={() => togglePhotoRule(m)} />
+      <div className="row">
+        <div className="main">
+          <div className="t" style={{ fontSize: 16 }}>{t('photoRule')}</div>
+          <div className="s">{mill.need_photo ? t('photoOn') : t('photoOff')}</div>
         </div>
-      ))}
+        <button className="sw" role="switch" aria-checked={!!mill.need_photo} aria-label={t('photoRule')} data-photorule={mill.id} onClick={() => togglePhotoRule(mill)} />
+      </div>
     </>
   );
 }

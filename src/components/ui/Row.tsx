@@ -20,11 +20,6 @@ export function HideButton({ table, id, className = 'gx', label }: { table: Tabl
   return <button className={className} data-hide={`${table}:${id}`} onClick={() => hideRecord(table, id)} aria-label={label || t('hideRow')}><Icon name="x" /></button>;
 }
 
-/** "Haurgeulis · " in front of a line, when there is more than one mill. */
-export function millPrefix(V: ReturnType<typeof useApp>['V'], id?: string | null) {
-  return V.snaps.length > 1 && id ? `${V.snapOf(id)?.name || ''} · ` : '';
-}
-
 const statusClass = (st: MillStatus) => (st === 'run' ? 'pos live' : st === 'alert' ? 'neg live' : '');
 /** A dot and a word: running, needs a look or stopped. */
 export function MillState({ st }: { st: MillStatus }) {

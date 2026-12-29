@@ -3,14 +3,13 @@
 // Recording a truck, a purchase, a milling result or a sale, step by step, or writing a wrong one down again (`start.wrong`).
 // It holds what was typed so far; the steps are in lib/flow.ts, the rules in lib/flow-check.ts, and each step has its own file here.
 import { useEffect, useRef, useState } from 'react';
-import { getApp, set, useApp, type SheetContent } from '@/lib/store';
+import { getApp, useApp, type SheetContent } from '@/lib/store';
 import { closeSheet, errMsg, openSheet } from '@/lib/actions';
 import { fixFlow, lastStep, newFlow, num, numberAsked, onward, withPrice, type Flow } from '@/lib/flow';
 import { checkLast, checkStep, oddPrice } from '@/lib/flow-check';
 import { saveFlow, type SavedRecord } from '@/lib/flow-save';
 import { photoText } from '@/lib/outbox';
-import { loadPhoto } from '@/lib/records';
-import type { Id } from '@/lib/types';
+import { loadFile } from '@/lib/records';
 import CheckStep from './CheckStep';
 import { DeleteWrong } from './FixParts';
 import NumberStep from './NumberStep';
@@ -39,18 +38,8 @@ export default function FlowSheet({ start }: { start: Start }) {
   });
   useOldPhoto(start, change);
 
-  const s = V.snapOf(flow.mill);
-  const noMill = !s && !saved;
-  useEffect(() => { if (noMill) closeSheet(); }, [noMill]);
   if (saved) return <Saved {...saved} />;
-  if (!s) return null;
-
-  /** Another mill has its own trucks and prices, so the record starts again; who and what was picked stays. */
-  const pickMill = (mill: Id) => {
-    const { who, whoName, item, plate, phone } = flow;
-    set({ mill });
-    setFlow(newFlow(getApp(), kind, { who, whoName, item, plate, phone }));
-  };
+  const s = V.snap;
   const back = () => {
     if (flow.hop) change(onward(flow));
     else if (wrong) closeSheet();
@@ -75,8 +64,8 @@ export default function FlowSheet({ start }: { start: Start }) {
   return (
     <>
       <StepHead flow={flow} onBack={back} />
-      {kind === 'truck' ? <TruckStep {...props} pickMill={pickMill} />
-        : step === 1 ? <WhoStep {...props} pickMill={pickMill} />
+      {kind === 'truck' ? <TruckStep {...props} />
+        : step === 1 ? <WhoStep {...props} />
           : asked ? <NumberStep key={asked} {...props} asked={asked} />
             : <CheckStep {...props} odd={odd} />}
       {flow.err && <p className="ferr" role="alert">{flow.err}</p>}
@@ -93,6 +82,6 @@ function useOldPhoto({ wrong }: Start, change: (patch: Partial<Flow>) => void) {
   useEffect(() => {
     if (!wrong?.photo) return;
     change({ photoBusy: true });
-    loadPhoto(wrong.photo).then(photoText).then((photo) => change({ photo, photoBusy: false }), () => change({ photoBusy: false }));
+    loadFile(`photos/${wrong.photo}`).then(photoText).then((photo) => change({ photo, photoBusy: false }), () => change({ photoBusy: false }));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 }

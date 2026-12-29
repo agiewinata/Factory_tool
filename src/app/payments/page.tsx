@@ -8,9 +8,10 @@ import { markPaid } from '@/lib/saves';
 import { Empty, Heading } from '@/components/ui/Layout';
 import Page from '@/components/ui/Page';
 import type { Id } from '@/lib/types';
-import { Waiting, millPrefix } from '@/components/ui/Row';
+import { Waiting } from '@/components/ui/Row';
 import { OwedFigures } from '@/components/shared/OwedSummary';
-import { PhotoButton, PrintButton, WaButton } from '@/components/shared/Receipts';
+import { PhotoButton } from '@/components/shared/PhotoButton';
+import { PrintButton, WaButton } from '@/components/shared/Receipts';
 
 const MOST_ROWS = 150;
 type Kind = 'buy' | 'sell';
@@ -53,14 +54,14 @@ function UnpaidList({ kind, list }: { kind: Kind; list: M.OwedList }) {
 /** One unpaid receipt: who, since when, how much, and the buttons to send, print or mark it as paid. */
 function UnpaidRow({ kind, r, name, paying, onPay }: { kind: Kind; r: M.OwedRow; name: string; paying: boolean; onPay: () => void }) {
   const { V, t, f } = useApp();
-  const mayPay = !r._pending && V.canAt(r.mill_id, kind === 'buy' ? 'payFarmer' : 'payBuyer');
+  const mayPay = !r._pending && V.canSee(kind === 'buy' ? 'payFarmer' : 'payBuyer');
   const waitsForOwner = kind === 'buy' && !V.owner && M.needsPayOk(r, V.limit);
   return (
     <div className="row">
       <div className="main">
         <div className="t" style={{ fontSize: 16 }}>{name}</div>
         <div className="s">
-          {millPrefix(V, r.mill_id)}
+          
           <span className="nw">{f.dateShort(M.dayKey(r.created_at))}, <span className={r.days > 14 ? 'neg' : ''}>{t('daysAgo')(r.days)}</span></span>
           <Waiting r={r} />
         </div>

@@ -5,7 +5,7 @@ import { Fragment, useState } from 'react';
 import { useApp } from '@/lib/store';
 import { giveAdvance, repayAdvance, today } from '@/lib/saves';
 import type { Id } from '@/lib/types';
-import { Field, HowPick, MillPick, SaveForm } from '@/components/ui/Form';
+import { Field, HowPick, SaveForm } from '@/components/ui/Form';
 import { Empty, Heading } from '@/components/ui/Layout';
 import { HideButton, Waiting } from '@/components/ui/Row';
 import Page from '@/components/ui/Page';
@@ -54,11 +54,10 @@ function OwingFarmers({ owing, names, mayAdd }: { owing: [Id, { left: number; la
 
 /** How much a farmer paid back; it starts with everything that is left. */
 function RepayForm({ farmerId, left, onClose }: { farmerId: Id; left: number; onClose: () => void }) {
-  const { V, t, f } = useApp();
+  const { t, f } = useApp();
   return (
     <SaveForm name="repay" data={{ 'data-fid': farmerId }} style={{ border: 0, padding: '4px 0 14px' }} onSave={async (v) => { await repayAdvance(farmerId, v); onClose(); }}>
       <Field name="amount_rp" className="fld sm" label={t('repayQ')(f.rp(left))} type="number" required min={1} max={left} value={left} autoFocus />
-      <MillPick mills={V.millsWhere('advancesAdd')} />
       <HowPick />
       <button className="pill k" type="submit">{t('save')}</button>{' '}
       <button className="swap" type="button" data-repay="" onClick={onClose}>{t('cancel')}</button>
@@ -67,7 +66,7 @@ function RepayForm({ farmerId, left, onClose }: { farmerId: Id; left: number; on
 }
 
 function AdvanceForm() {
-  const { V, data, t } = useApp();
+  const { data, t } = useApp();
   return (
     <>
       <Heading>{t('advAdd')}</Heading>
@@ -76,7 +75,6 @@ function AdvanceForm() {
         <Field name="farmer" label={t('farmer')} required maxLength={80} list="dl-farmers" autoComplete="off" />
         <Field name="amount_rp" label={t('amountRp')} type="number" required min={1} max={10000000000} />
         <Field name="given_on" label={t('dateL')} type="date" required max={today()} value={today()} />
-        <MillPick mills={V.millsWhere('advancesAdd')} optional />
         <HowPick />
         <Field name="note" label={t('note')} maxLength={200} />
         <p className="lab">{t('advHint')}</p>

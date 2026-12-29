@@ -27,6 +27,10 @@ export function addDays(day: string, k: number): string {
   const d = new Date(day + 'T12:00:00Z');
   return new Date(d.getTime() + k * DAY).toISOString().slice(0, 10);
 }
+/** The first day of a month, counted from January (0) of this year: 12 is January of the next. */
+export const monthStart = (year: number, month: number): string => new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
+/** Monday is 0, Sunday is 6. */
+export const weekdayOf = (day: string): number => (new Date(day + 'T12:00:00Z').getUTCDay() + 6) % 7;
 /** Whole days from day key a to day key b. */
 export function daysBetween(a: string, b: string): number {
   return Math.round(((new Date(b + 'T12:00:00Z') as any) - (new Date(a + 'T12:00:00Z') as any)) / DAY);

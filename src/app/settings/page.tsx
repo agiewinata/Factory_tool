@@ -25,12 +25,12 @@ export default function SettingsPage() {
 
 /** Which company is open (a list when there are several) and the language. */
 function Company() {
-  const { S, V, t } = useApp();
+  const { S, company, t } = useApp();
   return (
     <div className="set">
       {S.orgs.length > 1
         ? <Pick label={t('orgPick')} data-org value={S.orgId!} options={S.orgs.map((o) => [o.id, o.name] as const)} onChange={(e) => pickOrg(e.target.value)} />
-        : <p className="lab">{V.company}</p>}
+        : <p className="lab">{company}</p>}
       <LangSwitch long label style={{ margin: '14px 0' }} />
     </div>
   );

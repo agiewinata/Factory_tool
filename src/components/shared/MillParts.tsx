@@ -15,10 +15,10 @@ export function MillFigures({ s }: { s: MillSnapshot }) {
   const { V, t, f } = useApp();
   return (
     <>
-      {V.canAt(s.id, 'money') && <div><span className="lab">{t('margin')}</span><b className={s.margin == null ? '' : s.margin >= 0 ? 'pos' : 'neg'}>{f.sg(s.margin)}</b></div>}
+      {V.canSee('money') && <div><span className="lab">{t('margin')}</span><b className={s.margin == null ? '' : s.margin >= 0 ? 'pos' : 'neg'}>{f.sg(s.margin)}</b></div>}
       <div><span className="lab">{t('yield')}</span><b>{f.pct(s.yieldToday ?? s.terms.yield)}</b></div>
       <div><span className="lab">{t('riceToday')}</span><b>{f.tn(s.riceKg)}</b></div>
-      {V.canAt(s.id, 'stock') && <div><span className="lab">{t('stockRice')}</span><b>{f.tn(s.stock.rice)}</b></div>}
+      {V.canSee('stock') && <div><span className="lab">{t('stockRice')}</span><b>{f.tn(s.stock.rice)}</b></div>}
     </>
   );
 }
@@ -26,7 +26,7 @@ export function MillFigures({ s }: { s: MillSnapshot }) {
 /** Where the money of one kg of rice goes, and what is left. */
 export function MoneyPerKg({ s }: { s: MillSnapshot }) {
   const { V, t } = useApp();
-  if (!V.canAt(s.id, 'money')) return null;
+  if (!V.canSee('money')) return null;
   return (
     <>
       <Heading top={36}>{t('moneyKg')}</Heading>
@@ -66,7 +66,7 @@ function MoneyRows({ s, margin }: { s: MillSnapshot; margin: number }) {
 /** Whole and broken grains of the last milling result that was checked, against their target. */
 export function Quality({ s }: { s: MillSnapshot }) {
   const { V, t, f } = useApp();
-  if (!V.canAt(s.id, 'stock')) return null;
+  if (!V.canSee('stock')) return null;
   const q = s.quality;
   const rows = q ? [
     { name: t('qHead'), value: q.head_rice_pct, fill: 'a', aim: t('qTarget'), bad: q.head_rice_pct != null && q.head_rice_pct < 80 },
@@ -97,7 +97,7 @@ const LOOK = {
 export function Machines({ s }: { s: MillSnapshot }) {
   const { V, t } = useApp();
   if (!s.machines.length) return null;
-  const can = V.canAt(s.id, 'service');
+  const can = V.canSee('service');
   return (
     <>
       <Heading top={36}>{t('machines')}</Heading>

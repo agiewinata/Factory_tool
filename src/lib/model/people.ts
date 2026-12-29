@@ -33,6 +33,10 @@ export const CAN = {
   cashCount: ['owner', 'manager', 'accountant'],
   signals: ['owner', 'manager'],
   activity: ['owner'],
+  farmersAdd: ['owner', 'manager', 'clerk', 'operator'],
+  farmersEdit: ['owner', 'manager'],
+  write: ['owner', 'manager', 'clerk', 'operator', 'accountant'],
+  answer: ['owner'],
   photoSee: ['owner', 'manager', 'clerk', 'accountant', 'viewer'],
 };
 /** The roles a person holds for a mill, from their membership rows. */

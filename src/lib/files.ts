@@ -6,17 +6,19 @@ import { receiptText, waLink } from './receipt';
 import { escposBytes, reportText } from './report';
 import { printBytes } from './printer';
 import { errMsg, toast } from './actions';
-import { getApp, getBase, type App } from './store';
-import type { Purchase, Sale } from './types';
+import { yearKey } from './older';
+import { getApp, getBase, type App, type Older, type OlderRow } from './store';
+import type { OrgData, Purchase, Sale } from './types';
+import type { View } from './view';
 
 export type ReceiptKind = 'buy' | 'sell';
 /** A purchase or sale as far as a receipt needs it. */
 export type ReceiptRecord = Partial<Purchase> & Partial<Sale> & { id: string; mill_id: string; created_at: string };
 
-function receipt({ S, V, data, t, f }: App, kind: ReceiptKind, r: ReceiptRecord) {
+function receipt({ S, V, data, company, t, f }: App, kind: ReceiptKind, r: ReceiptRecord) {
   const who = kind === 'buy' ? data.farmers.find((x) => x.id === r.farmer_id) : data.buyers.find((x) => x.id === r.buyer_id);
   const text = receiptText(kind, r, {
-    company: V.company, mill: V.snapOf(r.mill_id)?.name || '', who: who?.name || '', item: t('items')[r.item || 'rice'], lang: S.lang,
+    company, mill: V.mill.name, who: who?.name || '', item: t('items')[r.item || 'rice'], lang: S.lang,
     advanceLeft: kind === 'buy' && Number(r.advance_rp) > 0 ? (V.advLeft.get(r.farmer_id!)?.left ?? null) : null,
     f: { rp: f.rp, kgs: f.kilos, pct: f.pct, date: f.dateOf, clock: M.clock },
   });
@@ -40,11 +42,11 @@ export async function printReceipt(kind: ReceiptKind, r: ReceiptRecord) {
 
 let lastReport: { data: unknown; key: string; link: string } | null = null;
 /** Today's totals as a WhatsApp message. Worked out once per copy of the data, language and minute. */
-export function reportLink({ S, V, data, f }: App) {
+export function reportLink({ S, V, data, company, f }: App) {
   const key = [S.lang, V.money, Math.floor(Date.now() / 60000)].join('|');
   if (lastReport && lastReport.data === data && lastReport.key === key) return lastReport.link;
-  const r = M.dayReport(data, V.millsWhere('report'), Date.now());
-  const text = reportText(r, { company: V.company, lang: S.lang, money: V.money, f: { rp: f.rp, kgs: f.kilos, pct: f.pct, date: f.dateLong } });
+  const r = M.dayReport(data, [V.mill], Date.now());
+  const text = reportText(r, { company, lang: S.lang, money: V.money, f: { rp: f.rp, kgs: f.kilos, pct: f.pct, date: f.dateLong } });
   const link = waLink('', text);
   lastReport = { data, key, link };
   return link;
@@ -65,10 +67,16 @@ function saveFile(bytes: Uint8Array, filename: string) {
 export function historyOf({ S, V, data }: App) {
   const kinds = ([['buys', V.canSee('buysSee')], ['runs', V.canSee('stock')], ['sales', V.money]] as const).filter(([, ok]) => ok).map(([k]) => k);
   const kind = kinds.includes(S.hist.kind) ? S.hist.kind : kinds[0] || 'buys';
-  const mill = S.hist.mill !== 'all' && V.snapOf(S.hist.mill) ? S.hist.mill : 'all';
-  const { from, to } = M.periodDays(S.hist.period, V.now);
-  const rows = M.historyRows(data, kind, mill === 'all' ? V.millIds : [mill], from, to);
-  return { kinds, kind, mill, from, to, rows, total: M.historyTotals(rows, kind) };
+  const { from, to } = M.periodDays(S.hist.period, V.now, yearOf(S.hist.year, V));
+  const rows = M.historyRows(S.hist.period === 'year' ? ofYear(data, kind, S.years[yearKey(V.mill.id, kind, yearOf(S.hist.year, V))]) : data, kind, [V.mill.id], from, to);
+  return { kinds, kind, from, to, rows, total: M.historyTotals(rows, kind) };
+}
+/** The year that was picked; this year until someone picks one. */
+export const yearOf = (picked: number, V: View) => picked || Number(V.day.slice(0, 4));
+/** The records of a whole year in place of the last 90 days, with what still waits on this phone. */
+function ofYear(data: OrgData, kind: M.HistoryKind, year: Older<OlderRow[]> | undefined): OrgData {
+  const waiting = (data[kind] as OlderRow[]).filter((r) => r._pending);
+  return { ...data, [kind]: [...waiting, ...(year?.got ?? [])] };
 }
 /** Downloads what the history screen shows as an Excel file. */
 export function downloadHistory() {
@@ -84,6 +92,19 @@ export function downloadHistory() {
   });
   const name = { buys: t('hBuys'), runs: t('hRuns'), sales: t('hSales') }[h.kind];
   saveFile(makeXlsx(`${name} ${h.from} ${h.to}`, head, rows), `giling-${name.toLowerCase()}-${h.from}-${h.to}.xlsx`);
+}
+/** The accounting page as an Excel file: a sheet for the profit and one for the money, with a column for each month. */
+export function downloadBooks({ months, year: total }: { months: M.BookMonth[]; year: M.BookMonth }, year: number, name: string) {
+  const { t, f } = getApp(), columns = [...months, total], names = t('moneyNames'), kinds = t('expKinds');
+  const line = (title: string, of: (b: M.BookMonth) => number | null): Cell[] => [title, ...columns.map((b) => { const v = of(b); return v == null ? null : Math.round(v); })];
+  const header = [`${name} ${year}`, ...months.map((b) => f.monthName(b.month, year)), t('total')];
+  saveFile(makeWorkbook([
+    { name: t('bookProfit'), header, rows: [
+      line(t('bookRice'), (b) => b.rice), line(t('bookOther'), (b) => b.other), line(t('bookIncome'), (b) => b.income), line(t('bookPaddy'), (b) => b.paddy),
+      ...M.EXPENSE_KINDS.map((k) => line(kinds[k], (b) => b.costs[k] ?? 0)), line(t('bookNet'), (b) => b.profit),
+    ] },
+    { name: t('bookMoney'), header, rows: [...[...M.MONEY_IN, ...M.MONEY_OUT].map((k) => line(names[k], (b) => b.money[k])), line(t('bookLeft'), (b) => b.moneyIn - b.moneyOut)] },
+  ]), `giling-${t('pages').books[0].toLowerCase()}-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${year}.xlsx`);
 }
 /** The owner's backup: every record of the company, hidden ones too, one sheet per table. */
 export async function downloadBackup() {

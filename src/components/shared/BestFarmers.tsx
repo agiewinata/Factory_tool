@@ -6,7 +6,7 @@ import { Empty } from '../ui/Layout';
 
 export default function BestFarmers() {
   const { V, t, f } = useApp();
-  const top = V.farmers.slice(0, 5);
+  const top = V.best.slice(0, 5);
   if (!top.length) return <Empty>{t('farmerNone')}</Empty>;
   // The yields lie close together, so the bars start just below the lowest one.
   const low = Math.min(...top.map((r) => r.yield)) - 2, high = Math.max(...top.map((r) => r.yield)) + 0.5;

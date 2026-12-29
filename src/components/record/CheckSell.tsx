@@ -21,7 +21,7 @@ export default function CheckSell({ flow, s, change }: StepProps) {
         <Line label={t('weightL')} edit={edit('kg')}>{f.fmt(kg)} kg</Line>
         <Line label={t('price')} edit={edit('price')}>{f.rp(price)} / kg</Line>
         <Total label={t('total')}>{f.rp(kg * price)}</Total>
-        {profit != null && V.canAt(s.id, 'money') && <Line label={t('estP')} tone={profit >= 0 ? 'pos' : 'neg'}>{f.jt(profit)}</Line>}
+        {profit != null && V.canSee('money') && <Line label={t('estP')} tone={profit >= 0 ? 'pos' : 'neg'}>{f.jt(profit)}</Line>}
       </Review>
       {orders.length > 0 && (
         <label className="fld sm">

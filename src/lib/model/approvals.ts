@@ -18,8 +18,8 @@ export function approvals(data: OrgData, millIds: Id[], limit: number | null | u
   return memo(data, 'ok|' + limit + '|' + millIds.join(','), () => approvalsNow(data, millIds, limit));
 }
 function approvalsNow(data: OrgData, millIds: Id[], limit: number | null | undefined): Approvals {
-  const inIds = (r: { mill_id: Id | null }) => millIds.includes(r.mill_id!);
-  const adv = live(data.advances).filter((a) => waiting(a) && !a._pending && (a.mill_id == null || inIds(a)));
+  const inIds = (r: { mill_id: Id }) => millIds.includes(r.mill_id);
+  const adv = live(data.advances).filter((a) => waiting(a) && !a._pending && inIds(a));
   const exp = live(data.expenses).filter((e) => waiting(e) && !e._pending && inIds(e));
   const seen = new Set<Id>();
   const pay = limit ? [...live(data.owedBuys || []), ...live(data.buys || [])]

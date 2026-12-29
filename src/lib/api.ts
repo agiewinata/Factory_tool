@@ -31,8 +31,8 @@ async function overNetwork(path: string, { method = 'GET', query = {}, body }: A
       method, cache: 'no-store', signal: AbortSignal.timeout(LONGEST_WAIT),
       ...(body === undefined ? {} : { headers: { 'content-type': file ? body.type : 'application/json' }, body: file ? body : JSON.stringify(body) }),
     });
-    // Anything but JSON or a photo is not our server: the login page of a Wi-Fi network, for example.
-    content = answer.headers.get('content-type')?.startsWith('image/') ? await answer.blob() : await answer.json();
+    // Anything but JSON, a photo or a PDF is not our server: the login page of a Wi-Fi network, for example.
+    content = /^(image\/|application\/pdf)/.test(answer.headers.get('content-type') ?? '') ? await answer.blob() : await answer.json();
   } catch { throw problem(0); }
   if (answer.ok) return content;
   if (content?.code === 'no_login') onNoLogin();

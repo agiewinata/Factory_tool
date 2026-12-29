@@ -17,7 +17,7 @@ const savedMe = () => { const me = saved.get<Me | null>('giling:me', null); retu
 function showCompany(id: Id | null) {
   saved.set('giling:org', id);
   const raw = id ? savedCompany(id) : null;
-  set({ orgId: id, raw, data: id ? withPending(raw, id) : null });
+  set({ orgId: id, raw, data: id ? withPending(raw, id) : null, books: {}, years: {} });
 }
 function show({ user, orgs, mine }: Me) {
   setUser(user.email);
@@ -67,7 +67,7 @@ function forget() {
   saved.set('giling:org', null);
   setUser('');
   set({
-    user: null, email: '', needCode: false, twoStep: null, orgs: [], mine: [], orgId: null, raw: null, data: null, setup: false,
+    user: null, email: '', needCode: false, twoStep: null, orgs: [], mine: [], orgId: null, raw: null, data: null, books: {}, years: {}, setup: false,
     mill: null, calc: null, sheet: { ...S().sheet, on: false },
   });
 }
