@@ -61,14 +61,14 @@ test('only cash goes through the cash box, and only since the last count', () =>
 
 test('a purchase that was typed wrongly opens with everything that was typed, and gives its advance back first', () => {
   const wrong = { id: 'b1', mill_id: 'm1', farmer_id: 'f1', who: 'Pak Asep', gross_kg: '3971.0', moisture_pct: '22.4', deduction_kg: 40, price_per_kg: 75000, advance_rp: 200000, paid: true, paid_how: 'transfer', created_at: at('2026-12-20') };
-  const app = { S: { mill: 'm1' }, V: { millsWhere: () => [{ id: 'm1' }], advLeft: new Map([['f1', { left: 100000 }]]) }, data: { buys: [wrong], sales: [] } };
+  const app = { S: { mill: 'm1' }, V: { advLeft: new Map([['f1', { left: 100000 }]]) }, data: { buys: [wrong], sales: [] } };
   const flow = fixFlow(app, 'buy', wrong);
   assert.deepEqual([flow.step, flow.kg, flow.moisture, flow.price, flow.extra.deduction, flow.who, flow.whoName, flow.paid], [5, '3971', '22,4', '75000', '40', 'f1', 'Pak Asep', 'transfer']);
   assert.deepEqual((({ left, take }) => [left, take])(buySums(app, flow)), [300000, 200000]);
   assert.equal(num(typeKey({ ...flow, step: 4 }, '7').price), 7, 'typing replaces the wrong number');
   const sale = fixFlow(app, 'sell', { id: 's1', mill_id: 'm1', buyer_id: 'y1', who: 'Toko', item: 'bran', kg: 500, price_per_kg: 3000, created_at: at('2026-12-20') });
   assert.deepEqual([sale.step, sale.item, sale.paid, sale.order], [4, 'bran', null, '']);
-  const left = { ...app, V: { snapOf: () => ({ stock: { bran: 100 } }) }, t: (key) => key };
+  const left = { ...app, V: { snap: { stock: { bran: 100 } } }, t: (key) => key };
   assert.equal(checkStep(left, { ...sale, step: 2, kg: '600' }), '', 'what the wrong sale took is there again');
   assert.equal(checkStep(left, { ...sale, step: 2, kg: '601' }), 'stockLow');
 });
@@ -81,7 +81,7 @@ test('a record that was put right is not a deleted one', () => {
 });
 
 test('the demo takes a wrong record out of the stock and the advance again', () => {
-  const data = { orgId: 'o', stock: [{ mill_id: 'm1', item: 'paddy', kg: 1000 }], advBal: [{ farmer_id: 'f1', left_rp: 0 }] };
+  const data = { orgId: 'o', stock: [{ mill_id: 'm1', item: 'paddy', kg: 1000 }], advBal: [{ farmer_id: 'f1', mill_id: 'm1', left_rp: 0 }] };
   effects(data, 'paddy_purchases', { mill_id: 'm1', farmer_id: 'f1', net_kg: 400, advance_rp: 50 }, -1);
   assert.deepEqual([data.stock[0].kg, data.advBal[0].left_rp], [600, 50]);
 });

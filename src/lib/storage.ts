@@ -8,13 +8,15 @@ export const saved: { get<T>(key: string, otherwise: T): T; set(key: string, val
   remove: (key) => { try { localStorage.removeItem(key); } catch { /* ignore */ } },
 };
 
-const COPY = 'giling:data:';
-export const savedCompany = (org: Id): OrgData | null => saved.get<OrgData | null>(COPY + org, null);
-export const saveCompany = (data: OrgData): void => saved.set(COPY + data.orgId, data);
+const COPIES = 'giling:data:';
+/** The number changes when the shape of the records does: a copy from an older version of the app is not used, and thrown away. */
+const copyOf = (org: Id) => `${COPIES}2:${org}`;
+export const savedCompany = (org: Id): OrgData | null => saved.get<OrgData | null>(copyOf(org), null);
+export const saveCompany = (data: OrgData): void => saved.set(copyOf(data.orgId), data);
 
 /** Forgets the saved copies of every company, except the ones to keep. Records that were not sent yet always stay. */
 export function forgetCompanies(keep: Id[] = []): void {
   try {
-    Object.keys(localStorage).filter((key) => key.startsWith(COPY) && !keep.includes(key.slice(COPY.length))).forEach(saved.remove);
+    Object.keys(localStorage).filter((key) => key.startsWith(COPIES) && !keep.some((org) => key === copyOf(org))).forEach(saved.remove);
   } catch { /* ignore */ }
 }

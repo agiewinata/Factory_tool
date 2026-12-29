@@ -4,13 +4,13 @@ import type { Id, Item, Lang } from '../types';
 import type { Table } from '../records';
 import { addDays, dayKey } from '../model/time.ts';
 import { chance, type Chance } from './chance.ts';
-import { BUYERS, FARMERS, type Staff } from './facts.ts';
+import type { MillFacts, Staff } from './mills.ts';
 
 type Row = Record<string, any>;
 /** One line of the book: a new record, or (with `change`) new values for an old one. */
 export interface Step { at: string; by: Staff; table: Table; id: Id; row: Row; change?: true }
 export interface SampleInput {
-  orgId: Id; millId: Id; now: number; days: number; lang: Lang; newId: () => Id;
+  orgId: Id; millId: Id; /** Which mill of mills.ts. */ facts: MillFacts; now: number; days: number; lang: Lang; newId: () => Id;
   /** Is there more than the owner? On a real server everything in the sample is written down by its owner. */
   hasStaff?: boolean;
 }
@@ -20,6 +20,8 @@ export interface Book extends SampleInput, Chance {
   farmers: Id[]; buyers: Id[];
   /** The farmers, the one who came longest ago first. */
   line: Id[];
+  /** Kilos or rupiah that fit the size of this mill, rounded. */
+  sized: (amount: number, step?: number) => number;
   stock: Record<Item, number>;
   /** What is in the cash box. */
   cash: number;
@@ -40,11 +42,12 @@ export function openBook(input: SampleInput): Book {
   const day = (ago: number) => addDays(today, -ago);
   const isSunday = (ago: number) => ago > 0 && new Date(`${day(ago)}T12:00:00Z`).getUTCDay() === 0;
   const note = (step: Step) => { if (Date.parse(step.at) <= input.now) steps.push(step); };
-  const farmers = FARMERS.map(input.newId);
+  const { size, name } = input.facts, sized = (amount: number, step = 1) => Math.round((amount * size) / step) * step;
+  const farmers = input.facts.farmers.map(input.newId);
   return {
-    ...input, ...chance(20261228), steps, day,
-    farmers, buyers: BUYERS.map(input.newId), line: [...farmers],
-    stock: { paddy: 31000, rice: 14500, broken: 600, bran: 1400, husk: 3200 }, cash: 24500000, owes: new Map(),
+    ...input, ...chance(20261228 + name.length * 7), steps, day, sized,
+    farmers, buyers: input.facts.buyers.map(input.newId), line: [...farmers],
+    stock: { paddy: sized(31000, 100), rice: sized(14500, 100), broken: sized(600, 10), bran: sized(1400, 10), husk: sized(3200, 10) }, cash: sized(24500000, 100000), owes: new Map(),
     time: (ago, hour) => new Date(Date.parse(`${day(ago)}T00:00:00+07:00`) + Math.round(hour * 60) * 60000).toISOString(),
     workday: (ago) => (isSunday(ago) ? ago + 1 : ago),
     add: (table, by, at, values) => {

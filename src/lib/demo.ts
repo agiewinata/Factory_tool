@@ -2,11 +2,12 @@
 // so the app can be tried without typing anything. It never touches a real company.
 import { api } from './api';
 import { add, change, type Table } from './records';
-import { COMPANY, sampleSteps, type Step } from './sample';
+import { COMPANY, MILLS, sampleSteps, type Step } from './sample';
 import { uuid } from './sync';
 import type { Id, Lang, OrgData } from './types';
 
 const DAYS = 60;
+const [FACTS] = MILLS;
 const AT_ONCE = 200; // records in one request
 /** What has to be there first comes first. */
 const ORDER = ['farmers', 'buyers', 'machines', 'permits', 'stock_adjustments', 'advances', 'orders', 'gate_visits', 'paddy_purchases', 'milling_runs', 'sales', 'expenses'] as const satisfies Table[];
@@ -18,9 +19,9 @@ function paidAlready(steps: Step[]) {
 }
 
 export async function makeDemo(lang: Lang = 'id'): Promise<Id> {
-  const { id: orgId }: { id: Id } = await api('company', { method: 'POST', body: { name: COMPANY.name[lang], mill: COMPANY.mill, capacity: COMPANY.capacity } });
+  const { id: orgId }: { id: Id } = await api('company', { method: 'POST', body: { name: COMPANY[lang], mill: FACTS.name, capacity: FACTS.capacity } });
   const { mills: [mill], machines } = await api<OrgData>('sync', { query: { org: orgId } });
-  const steps = paidAlready(sampleSteps({ orgId, millId: mill.id, now: Date.now(), days: DAYS, lang, newId: uuid }, machines));
+  const steps = paidAlready(sampleSteps({ orgId, millId: mill.id, facts: FACTS, now: Date.now(), days: DAYS, lang, newId: uuid }, machines));
   for (const table of ORDER) {
     const rows = steps.filter((s) => s.table === table && !s.change).map((s) => s.row);
     for (let i = 0; i < rows.length; i += AT_ONCE) await add(table, rows.slice(i, i + AT_ONCE));

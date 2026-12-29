@@ -12,7 +12,7 @@ const row = (id, days = 1, more = {}) => ({ id, created_at: ago(days), updated_a
 /** An answer of GET /api/sync with nothing in it. */
 const answer = (lists = {}) => ({
   mills: [{ id: 'm1' }], machines: [], farmers: [], buyers: [], members: [], people: [], tax: null, stock: [], advBal: [], adj: [],
-  gate: [], buys: [], runs: [], sales: [], cash: [], expenses: [], advances: [], orders: [], permits: [],
+  gate: [], buys: [], runs: [], sales: [], cash: [], expenses: [], advances: [], orders: [], permits: [], notices: [], files: [], sold: [], firstYear: 2026,
   owedBuys: [], owedSales: [], orderStatus: [], turnover: [], activity: [], more: {}, ...lists,
 });
 let asked, answers;
@@ -42,9 +42,9 @@ test('after that only the changes: new rows come in, changed ones are replaced, 
 });
 
 test('nothing new: the same records, so the screen is not drawn again', async () => {
-  answers = [answer({ buys: [row('b1')], orderStatus: [{ order_id: 'o1' }], turnover: [{ month: '2026-12' }] })];
+  answers = [answer({ buys: [row('b1')], orderStatus: [{ order_id: 'o1' }], turnover: [{ month: '2026-12' }], sold: [{ farmer_id: 'f1' }] })];
   const first = await loadOrg(ORG);
-  answers = [answer({ owedBuys: null, owedSales: null, orderStatus: null, turnover: null })];
+  answers = [answer({ owedBuys: null, owedSales: null, orderStatus: null, turnover: null, sold: null })];
   const second = await loadOrg(ORG, first);
   assert.equal(sameData(first, second), true);
   assert.equal(sameData(first, { ...second, buys: [] }), false);

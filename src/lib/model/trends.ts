@@ -5,20 +5,18 @@ import { dayOf, inWindow, windowSum } from './daily.ts';
 import { dayProfit } from './mill.ts';
 import { addDays, dayKey } from './time.ts';
 
-export interface DayProfit { day: string; value: number | null; active: boolean; riceKg: number }
+export interface DayProfit { day: string; value: number | null; /** Something was milled. */ active: boolean; riceKg: number }
 export interface ProfitTotal { rp: number; riceKg: number; days: number; good: number; bad: number }
 export interface DayPrice { day: string; price: number | null }
 export interface FarmerRank { id: Id; name: string; village: string; yield: number; paddyKg: number; runs: number }
 
-/** Profit per day from one day to another, oldest first, for these mills together (value null = prices missing). */
+/** Profit per day from one day to another, oldest first, for these mills together. The value is null when it cannot be worked out: a price is missing. */
 export function profitDays(data: OrgData, mills: Mill[], from: string, to: string): DayProfit[] {
   const out: DayProfit[] = [];
   for (let day = from; day <= to; day = addDays(day, 1)) {
-    const values = mills.map((m) => dayProfit(data, m, day)), active = values.some(Boolean);
-    out.push({
-      day, active, value: values.includes(null) && !active ? null : values.reduce<number>((a, v) => a + (v ?? 0), 0),
-      riceKg: mills.reduce((a, m) => a + dayOf(data, m.id, day).riceKg, 0),
-    });
+    const values = mills.map((m) => dayProfit(data, m, day)), known = values.filter((v) => v != null);
+    const riceKg = mills.reduce((a, m) => a + dayOf(data, m.id, day).riceKg, 0);
+    out.push({ day, riceKg, active: riceKg > 0, value: known.length ? known.reduce((a, v) => a + v, 0) : null });
   }
   return out;
 }

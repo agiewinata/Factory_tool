@@ -22,7 +22,7 @@ export async function authRoute(request: Request, { params }: { params: Promise<
     if (!OPEN.has(`${request.method} ${path}`)) return answerError(404, { code: 'not_found', message: 'no such route' });
     sameSite(request);
     await signedIn(request.headers, false); // ends the logins of a banned person first
-    const body = request.method === 'GET' ? undefined : (await readBody(request, 'application/json', 10_000)).toString('utf8') || '{}';
+    const body = request.method === 'GET' ? undefined : (await readBody(request, ['application/json'], 10_000)).toString('utf8') || '{}';
     const headers = new Headers(request.headers);
     headers.delete('content-length');
     if (body) headers.set('content-type', 'application/json');

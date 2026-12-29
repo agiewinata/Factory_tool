@@ -22,7 +22,7 @@ test('waiting advances and expenses do not count until the owner approves them',
 
 test('approvals: what waits for the owner, and which payments need a yes', () => {
   const data = {
-    advances: [{ id: 'a1', mill_id: null, farmer_id: 'f1', kind: 'give', amount_rp: 5e6, approved_at: null, created_at: at(1) }, { id: 'a2', mill_id: 'm1', farmer_id: 'f1', kind: 'give', amount_rp: 5e6, approved_at: at(1), created_at: at(1) }],
+    advances: [{ id: 'a1', mill_id: 'm1', farmer_id: 'f1', kind: 'give', amount_rp: 5e6, approved_at: null, created_at: at(1) }, { id: 'a2', mill_id: 'm1', farmer_id: 'f1', kind: 'give', amount_rp: 5e6, approved_at: at(1), created_at: at(1) }],
     expenses: [{ id: 'e1', mill_id: 'm1', kind: 'repair', amount_rp: 3e6, approved_at: null, created_at: at(1) }, { id: 'e2', mill_id: 'm9', kind: 'repair', amount_rp: 3e6, approved_at: null, created_at: at(1) }],
     buys: [buy({ id: 'b1' }), buy({ id: 'b2', paid: true }), buy({ id: 'b3', pay_ok_at: at(0) }), buy({ id: 'b4', total_rp: 900000, net_kg: 100 }), buy({ id: 'b5', advance_rp: 6500000 })],
     owedBuys: [buy({ id: 'b1' })],

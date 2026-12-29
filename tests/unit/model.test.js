@@ -126,8 +126,8 @@ test('stock adds records that are still waiting to be sent', () => {
   assert.equal(s.rice, 4000);
 });
 
-test('profit for the last 7 days', () => {
-  const w = M.profitDays(data, [mill], NOW, 7);
+test('profit per day, for the calendar', () => {
+  const w = M.profitDays(data, [mill], '2026-12-17', '2026-12-23');
   assert.equal(w.length, 7);
   assert.equal(w[6].day, '2026-12-23');
   assert.equal(w[0].day, '2026-12-17');
@@ -135,6 +135,7 @@ test('profit for the last 7 days', () => {
   // Dec 22: prices up to Dec 22 have no rice sale yet, so the profit cannot be worked out
   assert.equal(w[5].value, null);
   close(w[6].value, M.dayProfit(data, mill, '2026-12-23'));
+  assert.deepEqual(M.profitTotal(w), { rp: w[6].value, riceKg: w[6].riceKg, days: 1, good: Number(w[6].value >= 0), bad: Number(w[6].value < 0) }, 'a day without prices does not count');
 });
 
 test('paddy price per day', () => {

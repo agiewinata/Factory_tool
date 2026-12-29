@@ -1,8 +1,10 @@
-// What happens at the scale of the sample mill: paddy comes in, is milled, and rice and by-products go out.
+// What happens at the scale of a sample mill: paddy comes in, is milled, and rice and by-products go out.
 import type { Id, Item } from '../types';
 import type { Book } from './book.ts';
-import { BESIDES, BUYERS, FARMERS, LIMIT, PLATES, paddyPrice, ricePrice } from './facts.ts';
+import { BESIDES, LIMIT, paddyPrice, ricePrice } from './facts.ts';
+import type { Odd } from './mills.ts';
 
+const PLATES = ['8124 KQ', '9031 DF', '8460 LB', '9377 GN', '8715 HE', '9208 KM'];
 const to = (step: number, x: number) => Math.round(x / step) * step;
 
 /** One of the farmers who came longest ago, so nobody comes twice on one day. */
@@ -19,21 +21,19 @@ function takeOff(book: Book, farmer: Id): number {
 }
 /** The truck at the gate, a quarter of an hour before it was weighed. */
 function truck(book: Book, ago: number, hour: number, farmer_id: Id): Id {
-  const { id } = book.add('gate_visits', 'clerk', book.time(ago, hour - 0.3), { mill_id: book.millId, plate: book.pick(PLATES), farmer_id, arrived_at: book.time(ago, hour - 0.3) });
+  const { id } = book.add('gate_visits', 'clerk', book.time(ago, hour - 0.3), { mill_id: book.millId, plate: `${book.facts.plate} ${book.pick(PLATES)}`, farmer_id, arrived_at: book.time(ago, hour - 0.3) });
   book.change('gate_visits', 'clerk', book.time(ago, hour), id, { done_at: book.time(ago, hour) });
   return id;
 }
 
-/** A load that is not like the others: its weight, how much too dear it was, the weight that was typed at first, or written down twice. */
-export interface Load { gross?: number; dearer?: number; typed?: number; twice?: boolean }
 
-/** Buys a load of paddy. A small one is paid from the cash box, a truck by transfer within three days. */
-export function buyPaddy(book: Book, ago: number, hour: number, { gross, dearer = 1, typed, twice }: Load = {}) {
+/** Buys a load of paddy: like the others, or with its own weight, too dear, typed wrongly at first (`typed`), or written down twice. A small one is paid from the cash box, a truck by transfer within three days. */
+export function buyPaddy(book: Book, ago: number, hour: number, { gross, dearer = 1, typed, twice }: NonNullable<Odd['load']> = {}) {
   const small = !gross && book.maybe(0.3), farmer_id = nextFarmer(book), created_at = book.time(ago, hour);
-  const gross_kg = gross ?? (small ? book.round(700, 1900, 5) : book.round(2800, 6200, 5)), moisture_pct = +book.between(19, 25.4).toFixed(1);
+  const gross_kg = gross ?? book.sized(small ? book.round(700, 1900) : book.round(2800, 6200), 5), moisture_pct = +book.between(19, 25.4).toFixed(1);
   const deduction_kg = Math.round(gross_kg * (0.008 + Math.max(0, moisture_pct - 22) * 0.004)), net = gross_kg - deduction_kg;
-  const price_per_kg = to(25, (paddyPrice(ago) + (22.5 - moisture_pct) * 35 + book.between(-40, 40)) * dearer);
-  const advance_rp = takeOff(book, farmer_id), left = net * price_per_kg - advance_rp, inCash = small && book.cash - left > 6000000;
+  const price_per_kg = to(25, (paddyPrice(ago) + book.facts.paddy + (22.5 - moisture_pct) * 35 + book.between(-40, 40)) * dearer);
+  const advance_rp = takeOff(book, farmer_id), left = net * price_per_kg - advance_rp, inCash = small && book.cash - left > book.sized(6000000);
   const load = {
     mill_id: book.millId, farmer_id, gross_kg, moisture_pct, deduction_kg, price_per_kg, advance_rp, created_at,
     ...(ago < 2 ? { gate_visit_id: truck(book, ago, hour, farmer_id) } : {}), ...(inCash ? { paid: true, paid_how: 'cash' } : {}),
@@ -60,9 +60,9 @@ function payFarmer(book: Book, ago: number, id: Id, big: boolean) {
 
 /** Mills one batch. `missing` is how many kilos of rice too few came out of every 100 kg of paddy. */
 export function millBatch(book: Book, ago: number, hour: number, missing = 0) {
-  const paddy_kg = Math.min(book.round(5200, 7000, 50), to(50, book.stock.paddy - 1500));
-  if (paddy_kg < 2000) return;
-  const farmer = book.round(0, FARMERS.length - 1), mixed = book.maybe(0.25), usual = mixed ? 55.3 : FARMERS[farmer][2];
+  const paddy_kg = Math.min(book.sized(book.round(5200, 7000), 50), to(50, book.stock.paddy - book.sized(1500)));
+  if (paddy_kg < book.sized(2000)) return;
+  const { farmers } = book.facts, farmer = book.round(0, farmers.length - 1), mixed = book.maybe(0.25), usual = mixed ? 55.3 : farmers[farmer][2];
   const part = (percent: number) => Math.round((paddy_kg * percent) / 100), about = (percent: number) => part(percent * book.between(0.94, 1.06));
   const made = { rice: part(usual + book.between(-0.8, 0.8) - missing), broken: about(BESIDES.broken), bran: about(BESIDES.bran), husk: about(BESIDES.husk) };
   const head_rice_pct = +book.between(84.2, 88.4).toFixed(1);
@@ -77,9 +77,9 @@ export function millBatch(book: Book, ago: number, hour: number, missing = 0) {
 interface Goods { item?: Exclude<Item, 'paddy'>; price?: number; order?: Id }
 /** Sells rice, or something else. Shops pay in cash, everyone else by transfer after some days. */
 export function sell(book: Book, ago: number, hour: number, buyer: number, wanted: number, { item = 'rice', price, order }: Goods = {}) {
-  const kg = Math.min(wanted, to(25, book.stock[item] - 200)), isShop = BUYERS[buyer][1] === 'shop', inCash = isShop && book.cash < 30000000;
+  const kg = Math.min(wanted, to(25, book.stock[item] - 200)), isShop = book.facts.buyers[buyer][1] === 'shop', inCash = isShop && book.cash < book.sized(30000000);
   if (kg < 100) return;
-  const price_per_kg = price ?? to(25, ricePrice(ago) + (isShop ? 100 : -50)), created_at = book.time(ago, hour);
+  const price_per_kg = price ?? to(25, ricePrice(ago) + book.facts.rice + (isShop ? 100 : -50)), created_at = book.time(ago, hour);
   const { id } = book.add('sales', 'manager', created_at, {
     mill_id: book.millId, buyer_id: book.buyers[buyer], item, kg, price_per_kg, order_id: order ?? null, created_at, ...(inCash ? { paid: true, paid_how: 'cash' } : {}),
   });

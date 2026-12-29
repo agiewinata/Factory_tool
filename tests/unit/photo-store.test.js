@@ -43,15 +43,15 @@ const PATH = '0b9f2c1e-1111-4222-8333-444455556666/0b9f2c1e-7777-4888-8999-aaaab
 test('a photo goes up signed and comes back the same', async () => {
   assert.equal(store.hasStore, true);
   const photo = new Uint8Array([0xff, 0xd8, 0xff, ...Array(5000).fill(9)]);
-  await store.savePhoto(PATH, photo);
+  await store.save(PATH, photo, 'image/jpeg');
   assert.deepEqual([...files.keys()], [`/scale/${PATH}`], 'the bucket is in the path');
   assert.equal(files.get(`/scale/${PATH}`).type, 'image/jpeg');
-  assert.deepEqual(await store.loadPhoto(PATH), photo);
+  assert.deepEqual(await store.load(PATH), photo);
 });
 test('a "no" from the storage is an error, so the row in the database is not kept', async () => {
-  await assert.rejects(store.loadPhoto(PATH.replace('0b9f', 'ffff')), /404/);
+  await assert.rejects(store.load(PATH.replace('0b9f', 'ffff')), /404/);
   broken = true;
-  await assert.rejects(store.savePhoto(PATH, new Uint8Array([1])), /403/);
+  await assert.rejects(store.save(PATH, new Uint8Array([1]), 'image/jpeg'), /403/);
 });
 test('the stand-in really checks: a changed request is refused', async () => {
   broken = false;
