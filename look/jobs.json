@@ -1,0 +1,8 @@
+[
+ {"name":"pc","width":1440,"height":2600,"shots":[["home","/"],["overview","/overview"],["alerts","/alerts"],["reports","/reports"],["farmers","/farmers"],["farmer","/farmers","farmer"],["books","/books"],["history","/history","hyear"],["permits","/permits"],["mill","/mill"],["approvals","/approvals"],["team","/settings/team"],["tax","/tax"],["stock","/settings/stock"]]},
+ {"name":"ph","width":390,"height":2600,"shots":[["home","/"],["overview","/overview"],["alerts","/alerts"],["reports","/reports"],["farmers","/farmers"],["farmer","/farmers","farmer"],["books","/books"],["history","/history","hyear"],["permits","/permits"],["mill","/mill"],["menu","/menu"]]},
+ {"name":"pcd","width":1440,"height":1000,"dark":true,"shots":[["wx","/","wx"],["month","/","day","cal"],["week","/","week","cal"],["quarter","/","quarter","cal"],["half","/","half","cal"],["year","/","year","cal"],["oyear","/overview","year","cal"],["switch","/","switch"]]},
+ {"name":"phd","width":390,"height":844,"dark":true,"shots":[["first","/"],["wx","/","wx"],["month","/","day","cal"],["year","/","year","cal"],["pick","/","pick"]]},
+ {"name":"pcl","width":1440,"height":1000,"shots":[["first","/"],["wx","/","wx"],["month","/","day","cal"],["week","/","week","cal"],["year","/","year","cal"],["answer","/reports","answer"]]},
+ {"name":"en","width":390,"height":844,"lang":"en","mill":1,"shots":[["first","/"],["wx","/","wx"],["quarter","/","quarter","cal"],["overview","/overview"],["reports","/reports"],["menu","/menu"]]}
+]

@@ -1,0 +1,32 @@
+# Temporary: pictures of the demo.
+name: all
+on:
+  push:
+    branches: ['look-in/**']
+permissions:
+  contents: write
+concurrency:
+  group: look-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  side:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: { NEXT_TELEMETRY_DISABLED: 1 }
+    steps:
+      - { uses: actions/checkout@v4, with: { path: new } }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: new/package-lock.json }
+      - name: Build
+        run: |
+          (cd new && npm ci --silent && (npx playwright-core install --with-deps chromium > /tmp/pw.log 2>&1 & GILING_PREVIEW=1 npx next build; wait))
+          (cd new && GILING_PREVIEW=1 nohup npx next start -p 4174 > /tmp/run.log 2>&1 &)
+          for i in $(seq 60); do curl -sf http://localhost:4174/ > /dev/null && exit 0; sleep 1; done; cat /tmp/run.log; exit 1
+      - name: Look
+        run: cd new && node look/all.mjs
+      - name: Keep the pictures
+        if: always()
+        run: |
+          mkdir -p new/look/out && cd new/look/out && git init -q -b out && git add -A
+          git -c user.name=look -c user.email=look@users.noreply.github.com commit -qm "Pictures of ${GITHUB_SHA}" --allow-empty
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" "out:refs/heads/look-out/${GITHUB_REF_NAME#look-in/}"
