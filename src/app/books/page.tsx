@@ -7,7 +7,7 @@ import { YearPick } from '@/components/shared/YearPick';
 import { Pick } from '@/components/ui/Form';
 import { Empty, Heading, Tabs } from '@/components/ui/Layout';
 import Page from '@/components/ui/Page';
-import { downloadBooks } from '@/lib/files';
+import { excel } from '@/lib/files';
 import * as M from '@/lib/model';
 import { useBooks } from '@/lib/older';
 import { useApp } from '@/lib/store';
@@ -38,7 +38,7 @@ export default function BooksPage() {
           <p className="e-note">{t('bookMoneyWhy')}</p>
           <Heading>{t('bookMonths')}</Heading>
           <Months months={books.months.slice(0, last)} year={books.year} names={monthNames} />
-          <button className="pill k" data-xlsx style={{ width: '100%', margin: '18px 0 0' }} onClick={() => downloadBooks(books, year, name)}>{t('download')}</button>
+          <button className="pill k" data-xlsx style={{ width: '100%', margin: '18px 0 0' }} onClick={() => excel((x) => x.downloadBooks(books, year, name))}>{t('download')}</button>
           <p className="e-note">{t('bookAdvice')}</p>
         </>
       )}

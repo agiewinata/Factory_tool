@@ -3,7 +3,7 @@
 // The owner's backup: every record of the company in one Excel file.
 import { useState } from 'react';
 import { useApp } from '@/lib/store';
-import { downloadBackup } from '@/lib/files';
+import { excel } from '@/lib/files';
 import Page from '@/components/ui/Page';
 
 export default function BackupPage() {
@@ -11,7 +11,7 @@ export default function BackupPage() {
   const [working, setWorking] = useState(false);
   const download = async () => {
     setWorking(true);
-    await downloadBackup();
+    await excel((x) => x.downloadBackup());
     setWorking(false);
   };
   return (

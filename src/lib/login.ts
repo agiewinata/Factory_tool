@@ -2,7 +2,6 @@
 // The routes under /api/auth answer them (src/server/login.ts). Each function throws an error whose message can be shown as it is.
 import { errMsg, refuse, setAuthMode, toast } from './actions';
 import { api } from './api';
-import { makeDemo } from './demo';
 import { enter, openNewOrg } from './session';
 import { saved } from './storage';
 import { getBase, set, type AuthMode } from './store';
@@ -98,5 +97,6 @@ export async function startCompany(v: Values) {
   await openNewOrg(id);
 }
 export async function startDemo() {
+  const { makeDemo } = await import('./demo'); // the sample is big, and few people ask for it
   await openNewOrg(await makeDemo(getBase().S.lang));
 }

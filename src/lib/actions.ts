@@ -7,7 +7,7 @@ import { NEEDS } from './flow';
 import { goTo } from './nav';
 import { PAGES, pageAt } from './pages';
 import type { Calc, CalcKey } from './view';
-import type { WordKey } from './i18n';
+import { loadWords, type WordKey } from './i18n';
 import { getApp, getBase, set, type AuthMode, type SheetContent } from './store';
 import type { Id, Lang } from './types';
 
@@ -50,7 +50,8 @@ export function setMode() {
   const mode = forced ?? (innerWidth >= 1000 ? 'web' : 'phone');
   if (mode !== S().mode) set({ mode, sheet: { ...S().sheet, on: false } });
 }
-export function setLang(lang: Lang) {
+export async function setLang(lang: Lang) {
+  try { await loadWords(lang); } catch (e) { return toast(errMsg(e)); }
   saved.set('giling:lang', lang);
   set({ lang, authNote: '' });
 }

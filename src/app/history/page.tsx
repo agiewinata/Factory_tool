@@ -5,7 +5,7 @@ import * as M from '@/lib/model';
 import type { Purchase } from '@/lib/types';
 import { set, useApp } from '@/lib/store';
 import { openSheet } from '@/lib/actions';
-import { downloadHistory, historyOf, yearOf, type ReceiptRecord } from '@/lib/files';
+import { excel, historyOf, yearOf, type ReceiptRecord } from '@/lib/files';
 import { useYear } from '@/lib/older';
 import { Empty, Tabs } from '@/components/ui/Layout';
 import Page from '@/components/ui/Page';
@@ -36,7 +36,7 @@ export default function HistoryPage() {
       <Tabs attr="hper" items={periods} value={S.hist.period} onPick={(period) => pick({ period })} className="seg tight" style={{ marginTop: 10 }} />
       {whole && <YearPick year={year} onPick={(next) => pick({ year: next })} />}
       <Totals h={h} />
-      <button className="pill k" data-xlsx style={{ width: '100%', margin: '6px 0 10px' }} disabled={!h.rows.length} onClick={downloadHistory}>{t('download')}</button>
+      <button className="pill k" data-xlsx style={{ width: '100%', margin: '6px 0 10px' }} disabled={!h.rows.length} onClick={() => excel((x) => x.downloadHistory())}>{t('download')}</button>
       {shown.length ? shown.map((r) => <Row key={r.id} r={r} />) : <Empty>{t(ready ? 'hNone' : failed ? 'calNoSignal' : 'loading')}</Empty>}
       {h.rows.length > shown.length && <Empty pad={10}>{t('hMore')(h.rows.length - shown.length)}</Empty>}
     </Page>

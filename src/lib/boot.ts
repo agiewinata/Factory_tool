@@ -1,6 +1,7 @@
 // What has to happen in the browser before the first screen, in this order.
 import { setMode } from './actions';
 import { PREVIEW, answerWith } from './api';
+import { loadWords } from './i18n';
 import { wake } from './store';
 import { saved } from './storage';
 
@@ -11,6 +12,7 @@ async function open() {
     saved.set('giling:me', await demo.seed());
     answerWith(demo.answer);
   }
+  await loadWords(saved.get('giling:lang', 'id')).catch(() => saved.set('giling:lang', 'id')); // no signal and never loaded: Indonesian
   wake();
   setMode(); // before the first draw, so a computer never flashes the phone design
 }
