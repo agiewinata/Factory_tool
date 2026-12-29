@@ -139,7 +139,7 @@ export default async function oversight() {
     await submit(p, 'newmill', { name: 'Sukamaju' });
     await see(p, '#toast', /Sudah ada pabrik dengan nama itu/);
     await submit(p, 'newmill', { name: 'Pabrik Tiga', capacity_t_day: '35' });
-    await see(p, '#p-mill h1', /Pabrik Tiga/);
+    await see(p, '#p-home h1', /Pabrik Tiga/);
     const after = await mills();
     assert.equal(after.length, before.length + 1);
     const made = after.find((m) => m.name === 'Pabrik Tiga'), [first] = after;
@@ -147,8 +147,6 @@ export default async function oversight() {
     assert.deepEqual([made.milling_cost_per_kg, made.hpp_per_kg], [first.milling_cost_per_kg, first.hpp_per_kg]);
     assert.deepEqual(await machines(made), await machines(first));
     // The name at the top of the page opens the other mill again.
-    await go(p, 'home');
-    await see(p, '#p-home h1', /Pabrik Tiga/);
     assert.doesNotMatch(await text(p, '#p-home'), /Pak Foto/, 'nothing of the first mill');
     await p.click('#p-home [data-millpick]');
     await sheet(p).locator('[data-wmill]').first().click();
