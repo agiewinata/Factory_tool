@@ -1,5 +1,5 @@
 // The demo only: starts the sample company in this browser and plays the days of its three mills (sample/), each record at its own time.
-import type { Id, Me, Mill, OrgData, Person, Role } from './types';
+import type { Id, Me, Mill, OrgData, PermitKind, Person, Role } from './types';
 import { COMPANY, MILLS, sampleSteps, type Step } from './sample';
 import type { MillFacts, Staff } from './sample/mills.ts';
 import { addDays, dayKey, daysBetween, monthStart } from './model/time.ts';
@@ -7,6 +7,9 @@ import { addDays, dayKey, daysBetween, monthStart } from './model/time.ts';
 const ORG = 'giling-demo';
 /** The machines that every new mill starts with, as in create_org() in db/06_limits.sql. */
 const MACHINES: [name: string, days: number][] = [['Pemecah kulit', 30], ['Pemutih', 60], ['Pengilap', 60], ['Pemilah warna', 90]];
+
+/** The permits that have their paper with them, and how that file is called. */
+const PAPERS: Partial<Record<PermitKind, string>> = { nib: 'NIB PB Sumber Rejeki.pdf', scale: 'Surat tera.pdf', halal: 'Sertifikat halal.pdf' };
 
 export interface Sample { me: Me; data: OrgData; /** Photos and documents that were added, by their address. */ blobs: Record<string, string> }
 /** The first day: a whole year and the last three months of the year before it, or a bit more. */
@@ -52,4 +55,8 @@ export function plantSample(now: number, begin: (sample: Sample) => void, play: 
     const steps = sampleSteps({ orgId: ORG, millId, facts, now, days, lang: 'id', newId, hasStaff: true }, sample.data.machines.filter((m) => m.mill_id === millId), !i);
     for (const step of steps) play(step, people[step.by]);
   });
+  for (const { id: permit_id, kind } of sample.data.permits) {
+    const id = newId(), name = PAPERS[kind];
+    if (name) play({ table: 'files', at: start, by: 'owner', id, row: { id, org_id: ORG, permit_id, notice_id: null, name, type: 'application/pdf', size: 640 } }, person(MILLS[0].staff.owner));
+  }
 }

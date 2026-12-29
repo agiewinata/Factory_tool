@@ -8,7 +8,7 @@ before(async () => { c = await company('Maju'); });
 after(finish);
 
 /** The newest change times the browser would send. */
-const newest = (data) => Object.fromEntries(['buys', 'sales', 'runs', 'gate', 'expenses', 'advances', 'orders', 'cash', 'permits']
+const newest = (data) => Object.fromEntries(['buys', 'sales', 'runs', 'gate', 'expenses', 'advances', 'orders', 'cash', 'permits', 'notices', 'files']
   .filter((k) => data[k].length).map((k) => [k, Math.max(...data[k].map((r) => Date.parse(r.updated_at)))]).concat([['activity', data.activity[0]?.id ?? 0]]));
 const save = async (feature, row) => {
   const { status, data } = await c.owner.post(`/api/${feature}`, { id: uuid(), ...row });
@@ -18,10 +18,8 @@ const save = async (feature, row) => {
 
 test('who am I, and my company', async () => {
   const { data, headers } = await c.owner.get('/api/me');
-  assert.deepEqual(data, { user: { id: c.owner.id, email: c.owner.email }, orgs: [{ id: c.org, name: 'PB Maju', approve_over_rp: null }], mine: [{ org_id: c.org, mill_id: null, role: 'owner', email: c.owner.email }] });
+  assert.deepEqual(data, { user: { id: c.owner.id, email: c.owner.email }, orgs: [{ id: c.org, name: 'PB Maju' }], mine: [{ org_id: c.org, mill_id: null, role: 'owner', email: c.owner.email }] });
   assert.equal(headers.get('cache-control'), 'no-store');
-  assert.equal((await c.owner.patch(`/api/company?id=${c.org}`, { approve_over_rp: 40000000 })).data.approve_over_rp, 40000000);
-  assert.equal((await c.owner.patch(`/api/company?id=${c.org}`, { approve_over_rp: null })).data.approve_over_rp, null);
 });
 
 test('every feature: add one, send it again, change it', async () => {
@@ -41,7 +39,7 @@ test('every feature: add one, send it again, change it', async () => {
   assert.equal((await sql('select 1 from public.expenses where id = $1', [row.id])).length, 1);
   // A repayment sent twice (the first answer got lost) is not refused as "more than is owed".
   await save('advances', { ...samples(c).advances, amount_rp: 100000 });
-  const back = { id: uuid(), org_id: c.org, farmer_id: c.farmer, kind: 'repay', amount_rp: 100000, given_on: today() };
+  const back = { id: uuid(), mill_id: c.mill, farmer_id: c.farmer, kind: 'repay', amount_rp: 100000, given_on: today() };
   assert.equal((await c.owner.post('/api/advances', back)).status, 200);
   assert.equal((await c.owner.post('/api/advances', back)).status, 200);
 });
@@ -75,7 +73,7 @@ test('sync: everything first, then only what changed', async () => {
   await save('purchases', samples(c).purchases);
   const sale = await save('sales', samples(c).sales), order = await save('orders', samples(c).orders);
   const full = (await c.owner.sync(c.org)).data;
-  assert.deepEqual(Object.keys(full).sort(), ['activity', 'adj', 'advBal', 'advances', 'buyers', 'buys', 'cash', 'expenses', 'farmers', 'gate', 'machines', 'members', 'mills', 'more', 'orderStatus', 'orders', 'owedBuys', 'owedSales', 'people', 'permits', 'runs', 'sales', 'stock', 'tax', 'turnover']);
+  assert.deepEqual(Object.keys(full).sort(), ['activity', 'adj', 'advBal', 'advances', 'buyers', 'buys', 'cash', 'expenses', 'farmers', 'files', 'firstYear', 'gate', 'machines', 'members', 'mills', 'more', 'notices', 'orderStatus', 'orders', 'owedBuys', 'owedSales', 'people', 'permits', 'runs', 'sales', 'sold', 'stock', 'tax', 'turnover']);
   const row = full.sales.find((r) => r.id === sale.id);
   assert.deepEqual([row.kg, row.total_rp, row.paid], [100, 1290000, false], 'numbers are numbers');
   assert.match(row.created_at, /^\d{4}-\d\d-\d\dT[\d:.]+\+00:00$/);
@@ -87,7 +85,7 @@ test('sync: everything first, then only what changed', async () => {
   await new Promise((r) => setTimeout(r, 5));
   let since = newest(full);
   const quiet = (await c.owner.sync(c.org, since)).data;
-  assert.deepEqual([quiet.orderStatus, quiet.turnover, quiet.owedBuys, quiet.owedSales, quiet.activity], [null, null, null, null, []]);
+  assert.deepEqual([quiet.orderStatus, quiet.turnover, quiet.sold, quiet.owedBuys, quiet.owedSales, quiet.activity], [null, null, null, null, null, []]);
   assert.equal(quiet.mills.length, full.mills.length);
 
   await c.owner.patch(`/api/sales?id=${sale.id}`, { deleted_at: new Date().toISOString() });
@@ -124,7 +122,7 @@ test('sync: big lists come in pages', async () => {
 test('backup: every record, hidden ones too, only for the owner', async () => {
   const { status, data } = await c.owner.get(`/api/backup?org=${c.org}`);
   assert.equal(status, 200);
-  assert.equal(Object.keys(data).length, 17);
+  assert.equal(Object.keys(data).length, 19);
   assert.ok(data.sales.some((r) => r.deleted_at));
   assert.equal(data.organizations[0].id, c.org);
   assert.equal((await (await staff(c, 'manager')).get(`/api/backup?org=${c.org}`)).status, 403);
@@ -147,7 +145,7 @@ test('a photo of the scale goes with its purchase', async () => {
 
 test('the approval limit works through the API', async () => {
   const manager = await staff(c, 'manager');
-  await c.owner.patch(`/api/company?id=${c.org}`, { approve_over_rp: 1000000 });
+  await c.owner.patch(`/api/mills?id=${c.mill}`, { approve_over_rp: 1000000 });
   const id = uuid(), waiting = await manager.post('/api/expenses', { id, ...samples(c).expenses });
   assert.equal(waiting.data.approved_at, null);
   assert.equal((await manager.patch(`/api/expenses?id=${id}`, { approved_at: new Date().toISOString() })).status, 403);
@@ -157,5 +155,5 @@ test('the approval limit works through the API', async () => {
   assert.deepEqual([pay.status, pay.data.code, pay.data.hint], [403, '42501', 'needs_ok']);
   await c.owner.patch(`/api/purchases?id=${buy.id}`, { pay_ok_at: new Date().toISOString() });
   assert.equal((await manager.patch(`/api/purchases?id=${buy.id}`, { paid: true })).data.paid, true);
-  await c.owner.patch(`/api/company?id=${c.org}`, { approve_over_rp: null });
+  await c.owner.patch(`/api/mills?id=${c.mill}`, { approve_over_rp: null });
 });

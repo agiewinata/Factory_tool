@@ -20,7 +20,7 @@ import { useApp } from '@/lib/store';
 import type { Item } from '@/lib/types';
 import type { View } from '@/lib/view';
 
-const MOST_ALERTS = 8;
+const MOST_ALERTS = 5;
 const sum = (views: View[], of: (v: View) => number) => views.reduce((a, v) => a + of(v), 0);
 
 export default function OverviewPage() {
@@ -35,12 +35,12 @@ export default function OverviewPage() {
     <Page name="overview" sub={t('millsN')(running, mills.length)}>
       <PendingBar />
       <Totals views={views} money={money} />
-      <Heading extra={<span className="lab">{t('clickRow')}</span>}>{t('mills')}</Heading>
+      <Heading extra={S.mode === 'web' && <span className="lab">{t('clickRow')}</span>}>{t('mills')}</Heading>
       <MillTable views={views} />
       <AddMill className="choice" />
+      {money.length > 0 && <><Heading>{t('cal')}</Heading><ProfitCalendar mills={money.map((v) => v.mill)} /></>}
       <Heading>{t('pages').alerts[0]}</Heading>
       <div className={S.mode === 'web' ? 'alist' : undefined}><AlertList list={alerts.slice(0, MOST_ALERTS)} named />{alerts.length > MOST_ALERTS && <p className="lab" style={{ padding: '12px 0' }}>{t('andMore')(alerts.length - MOST_ALERTS)}</p>}</div>
-      {money.length > 0 && <><Heading>{t('cal')}</Heading><ProfitCalendar mills={money.map((v) => v.mill)} /></>}
       {money.length > 1 && <><Heading>{t('compare')}</Heading><Compare views={money} /></>}
       {stock.length > 0 && <><Heading>{t('stockAll')}</Heading><StockBars stock={inStock} /></>}
       {money.length > 0 && <><Heading>{t('owedT')}</Heading><OwedFigures views={money} /></>}

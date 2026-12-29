@@ -46,5 +46,5 @@ function SeeLink({ a }: { a: Alert }) {
   const { V, t } = useApp();
   const look = { className: 'swap', style: { color: 'var(--ink)' } };
   const to = ([a.go, a.notice ? undefined : 'mill'] as const).find((page) => page && mayOpen(V, page));
-  return to && <PageLink to={to} {...look} onClick={() => { if (a.mill) setMill(a.mill); }}>{t('see')}</PageLink>;
+  return to && <PageLink to={to} {...look} onClick={() => { if (a.mill) setMill(a.mill); }}>{t(to === 'mill' ? 'see' : 'view')}</PageLink>;
 }

@@ -49,7 +49,7 @@ export function makeView(s: ViewInput, words: Words) {
   const waiting: M.Alert[] = owner && ok.count
     ? [{ id: `ok:${ok.count}:${[...ok.adv, ...ok.exp, ...ok.pay].map((r) => r.id.slice(0, 4)).join('')}`, mill: mill.id, level: 'warn', kind: 'okWait', count: ok.count, go: 'approvals' }] : [];
   const signs: M.Alert[] = openSigns.filter((g) => g.level === 'bad').map((g) => ({ ...g, ...sigNames(g), sig: true, go: 'warnings' }));
-  const alerts = [...waiting, ...signs, ...M.worstFirst([...M.writtenAlerts(data, s.me, owner, now), ...found])].filter((a) => !M.isMarked(s.marks, a, now));
+  const alerts = M.worstFirst([...waiting, ...signs, ...M.writtenAlerts(data, s.me, owner, now), ...found]).filter((a) => !M.isMarked(s.marks, a, now));
   const status: MillStatus = alerts.some((a) => a.level === 'bad' && !a.sig) ? 'alert' : snap.running ? 'run' : 'pause';
 
   const permits = canSee('permitsSee') ? M.permitRows(data, ids, now) : [];

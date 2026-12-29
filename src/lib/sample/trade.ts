@@ -7,10 +7,12 @@ import type { Odd } from './mills.ts';
 const PLATES = ['8124 KQ', '9031 DF', '8460 LB', '9377 GN', '8715 HE', '9208 KM'];
 const to = (step: number, x: number) => Math.round(x / step) * step;
 
-/** One of the farmers who came longest ago, so nobody comes twice on one day. */
-function nextFarmer({ line, next }: Book): Id {
+/** How soon a farmer comes again: some have a lot of land and stand halfway the line again, others go to the end of it. */
+const COMES_BACK = [1, 0.6, 1, 0.8];
+/** One of the farmers who came longest ago. */
+function nextFarmer({ line, next, farmers }: Book): Id {
   const [farmer] = line.splice(Math.floor(next() * (line.length / 2)), 1);
-  line.push(farmer);
+  line.splice(Math.ceil(line.length * COMES_BACK[farmers.indexOf(farmer) % COMES_BACK.length]), 0, farmer);
   return farmer;
 }
 /** An advance goes off the farmer's next loads, half a million at a time. */

@@ -3,6 +3,7 @@
 /* ============ the profit calendar ============ */
 .pcal{margin-top:10px}
 .pcal .top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:16px}
+.pcal .top .lab{display:block;font-size:15px}
 .pcal .top>div>b{font-size:clamp(38px,11vw,54px);font-weight:300;letter-spacing:-.05em;margin-top:4px}
 .pcal nav{display:flex;gap:6px}
 .pcal nav button{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line);transition:background .2s,opacity .2s}
@@ -15,30 +16,30 @@
 .spans button:first-child{justify-content:flex-start}.spans button:last-child{justify-content:flex-end}
 .spans button[aria-pressed=true]{color:var(--ink);font-weight:500}
 /* A day: gold for a profit, red for a loss, the stronger the bigger. */
-.d{--hue:var(--grain);background:var(--soft)}
-.d:is(.good,.bad){background:color-mix(in srgb,var(--hue) calc(var(--l)*15%),var(--bg))}
-.d.bad{--hue:var(--bad)}
+.pday{--hue:var(--grain);background:var(--soft)}
+.pday:is(.good,.bad){background:color-mix(in srgb,var(--hue) calc(12% + var(--l)*12%),var(--bg))}
+.pday.bad{--hue:var(--bad)}
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:18px}
 .days>small{padding-bottom:4px;text-align:center;font-size:12.5px;color:var(--ink3)}
-.days .d{display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:1;padding:6px 7px;border-radius:12px;animation:epop .4s var(--ease) both;transition:box-shadow .2s}
-.days.tall .d{aspect-ratio:.62}
-.days .d span{font-size:12px;color:var(--ink2)}
-.days .d b{align-self:flex-end;font-size:clamp(12px,3.4vw,17px);font-weight:500;letter-spacing:-.03em;line-height:1.1}
-.days .d:hover{box-shadow:inset 0 0 0 1px var(--ink3)}
-.days .d:disabled{background:none;box-shadow:inset 0 0 0 1px var(--line)}.days .d:disabled span{color:var(--ink3)}
-.days .d[aria-current=date]{box-shadow:inset 0 0 0 1.5px var(--ink)}.days .d[aria-current=date] span{color:var(--ink);font-weight:600}
-.days .d[aria-pressed=true]{background:var(--ink);color:var(--bg)}.days .d[aria-pressed=true] span{color:inherit}
+.days .pday{display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:1;padding:6px 7px;border-radius:12px;animation:epop .4s var(--ease) both;transition:box-shadow .2s}
+.days.tall .pday{aspect-ratio:.62}
+.days .pday span{font-size:12px;color:var(--ink2)}
+.days .pday b{align-self:flex-end;font-size:clamp(12px,3.4vw,17px);font-weight:500;letter-spacing:-.03em;line-height:1.1}
+.days .pday:hover{box-shadow:inset 0 0 0 1px var(--ink3)}
+.days .pday:disabled{background:none;box-shadow:inset 0 0 0 1px var(--line)}.days .pday:disabled span{color:var(--ink3)}
+.days .pday[aria-current=date]{box-shadow:inset 0 0 0 1.5px var(--ink)}.days .pday[aria-current=date] span{color:var(--ink);font-weight:600}
+.days .pday[aria-pressed=true]{background:var(--ink);color:var(--bg)}.days .pday[aria-pressed=true] span{color:inherit}
 /* Longer periods: small months. */
 .months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 18px;margin-top:20px}
 .months>button{display:grid;grid-template-columns:auto 1fr;gap:0 8px;align-items:baseline;align-content:start;border-radius:10px}
 .months>button>span:first-child{font-size:14px;color:var(--ink2)}
 .months>button>b{font-size:13.5px;font-weight:500;letter-spacing:-.02em;text-align:right;white-space:nowrap}
 .months>button:disabled{opacity:.4}
-.months>button:hover .mini{opacity:.75}
-.months .mini{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2.5px;width:auto;height:auto;margin:7px 0 0;background:none;transition:opacity .2s}
-.months .mini i{position:static;width:auto;aspect-ratio:1;border-radius:3px}
+.months>button:hover .dots{opacity:.75}
+.months .dots{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2.5px;margin-top:7px;transition:opacity .2s}
+.months .dots i{aspect-ratio:1;border-radius:3px}
 .pcal .key{display:flex;align-items:center;gap:4px;margin-top:14px;font-size:13px;color:var(--ink3)}
-.pcal .key .d{width:12px;height:12px;border-radius:3px}.pcal .key span{margin:0 12px 0 4px}.pcal .key .unit{margin:0 0 0 auto;text-align:right}
+.pcal .key .pday{width:12px;height:12px;border-radius:3px}.pcal .key span{margin:0 12px 0 4px}.pcal .key .unit{margin:0 0 0 auto;text-align:right}
 .pcal .details{margin-top:14px;padding:14px 16px;border-radius:16px;background:var(--soft)}
 .pcal .details div{display:flex;justify-content:space-between;gap:14px;padding:5px 0;font-size:15px}
 .pcal .details div:first-child{font-size:17px}.pcal .details span{color:var(--ink2)}.pcal .details div:first-child span{color:var(--ink)}
@@ -76,7 +77,8 @@
 .wx .next>div{display:grid;grid-template-columns:38px 30px minmax(0,1fr) 28px minmax(50px,110px) 28px;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
 .wx .next .wet{font-weight:500}.wx .next span{color:var(--ink2)}.wx .next .wet,.wx .next>div>span:first-child{color:var(--ink)}.wx .next b{font-weight:500;text-align:right}
 .wx .range{position:relative;height:4px;border-radius:2px;background:var(--soft)}.wx .range i{position:absolute;top:0;bottom:0;border-radius:2px;background:var(--grain)}
-@media(max-width:430px){.wx .hour b[data-every="1"]{display:none}.wx .hour em{font-size:10px;letter-spacing:-.03em}}
+@media(max-width:430px){.wx .next>div{grid-template-columns:32px 30px minmax(0,1fr) 28px 84px 28px}.wx .next span{white-space:nowrap}
+.wx .hour b[data-every="1"]{display:none}.wx .hour em{font-size:10px;letter-spacing:-.03em}}
 
 /* ============ the books ============ */
 .books td,.books th{padding-inline:8px}.books td:first-child{padding-left:0}
@@ -84,11 +86,11 @@
 .books .tot td{border-top:1px solid var(--ink);border-bottom:0;font-weight:600}
 .lines>div{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);font-size:16px}
 .lines>div>span small{display:block;font-size:13px;color:var(--ink3)}
-.lines b{font-weight:500;white-space:nowrap}
+.lines b{flex:none;font-weight:500}
 .lines .sub{color:var(--ink2);font-size:15px;padding-left:16px}
 .lines .tot{border-top:1px solid var(--ink);border-bottom:0;font-size:19px;font-weight:500}
 .lines .tot b{font-size:24px;font-weight:400;letter-spacing:-.03em}
-.yearpick{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.yearpick{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0}
 .yearpick b{font-size:30px;font-weight:300;letter-spacing:-.04em}
 .yearpick button{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line)}
 .yearpick button:disabled{opacity:.3}
@@ -99,6 +101,7 @@
 h1 .millname{font:inherit;letter-spacing:inherit;gap:8px;text-align:left}h1 .millname .ico{width:26px;height:26px;stroke-width:1.8;margin-top:6px}
 
 /* ============ what people write, and documents ============ */
+.wsec+form{margin-top:16px}
 .fld textarea{width:100%;min-height:104px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;resize:vertical;outline:none;transition:border-color .2s}
 .fld textarea:focus{border-color:var(--ink)}
 .tick{display:flex;align-items:center;gap:12px;min-height:44px;margin-bottom:12px;font-size:16px;cursor:pointer}
@@ -110,3 +113,5 @@ h1 .millname{font:inherit;letter-spacing:inherit;gap:8px;text-align:left}h1 .mil
 .files .file>button:first-child{display:inline-flex;align-items:center;gap:8px;min-width:0;padding-right:6px}.files .file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .files .ico{width:17px;height:17px}
 @media(prefers-reduced-motion:reduce){.wx .rays,.wx .drops path{animation:none!important}}
+/* Six choices that have to stand next to each other on a phone too. */
+@media(max-width:430px){.seg.tight{gap:10px;overflow-x:auto;scrollbar-width:none}.seg.tight button{flex:none;font-size:14px;letter-spacing:-.02em}.seg.tight button::after{bottom:0!important}}

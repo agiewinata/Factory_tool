@@ -88,8 +88,8 @@ function Legend({ millions }: { millions: boolean }) {
   const { t } = useApp();
   return (
     <div className="key">
-      {[4, 2, 1].map((l) => <i key={`-${l}`} className="d bad" style={{ '--l': l } as CSSProperties} />)}<span>{t('loss')}</span>
-      {[1, 2, 4].map((l) => <i key={l} className="d good" style={{ '--l': l } as CSSProperties} />)}<span>{t('profitW')}</span>
+      {[4, 2, 1].map((l) => <i key={`-${l}`} className="pday bad" style={{ '--l': l } as CSSProperties} />)}<span>{t('loss')}</span>
+      {[1, 2, 4].map((l) => <i key={l} className="pday good" style={{ '--l': l } as CSSProperties} />)}<span>{t('profitW')}</span>
       {millions && <span className="unit">{t('calUnit')}</span>}
     </div>
   );

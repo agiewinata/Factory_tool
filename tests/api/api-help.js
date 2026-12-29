@@ -74,8 +74,8 @@ export async function company(name) {
   const owner = await someone(`owner-${name}`);
   const org = (await owner.post('/api/company', { name: `PB ${name}`, mill: 'Satu', capacity: 50 })).data.id;
   const mill = (await owner.sync(org)).data.mills[0].id;
-  const farmer = (await owner.post('/api/farmers', { id: uuid(), org_id: org, name: 'Pak Darto', village: 'Lelea', phone: '0812' })).data.id;
-  const buyer = (await owner.post('/api/buyers', { id: uuid(), org_id: org, name: 'Toko Sumber' })).data.id;
+  const farmer = (await owner.post('/api/farmers', { id: uuid(), mill_id: mill, name: 'Pak Darto', village: 'Sukamaju', phone: '0812' })).data.id;
+  const buyer = (await owner.post('/api/buyers', { id: uuid(), mill_id: mill, name: 'Toko Sumber' })).data.id;
   return { owner, org, mill, farmer, buyer };
 }
 /** Gives someone new a job in the company. */
@@ -95,21 +95,22 @@ export const samples = ({ org, mill, farmer, buyer }) => ({
   sales: { mill_id: mill, buyer_id: buyer, item: 'rice', kg: 100, price_per_kg: 12900, order_id: null },
   stock: { mill_id: mill, item: 'paddy', kg: 40000, note: 'Stok awal' },
   expenses: { mill_id: mill, kind: 'diesel', amount_rp: 2000000, spent_on: today(), note: null },
-  advances: { org_id: org, farmer_id: farmer, mill_id: mill, kind: 'give', amount_rp: 1500000, given_on: today(), note: null },
+  advances: { mill_id: mill, farmer_id: farmer, kind: 'give', amount_rp: 1500000, given_on: today(), note: null },
   orders: { mill_id: mill, buyer_id: buyer, item: 'rice', kg: 8000, price_per_kg: 13000, due_on: today(6), note: null },
   cash: { mill_id: mill, counted_rp: 18500000, note: 'Pagi' },
   permits: { org_id: org, mill_id: null, kind: 'nib', name: 'NIB (OSS)', number: '9120', issued_on: null, expires_on: today(70), note: null },
-  farmers: { org_id: org, name: 'Bu Sri' },
-  buyers: { org_id: org, name: 'CV Beras', kind: 'distributor' },
+  farmers: { mill_id: mill, name: 'Bu Sri' },
+  buyers: { mill_id: mill, name: 'CV Beras', kind: 'distributor' },
   mills: { org_id: org, name: 'Dua', capacity_t_day: 30, need_photo: false },
   machines: { mill_id: mill, name: 'Pengering', service_every_days: 30 },
+  notices: { mill_id: mill, kind: 'alert', topic: 'other', body: 'Ganti terpal', urgent: false, due_on: today(3) },
 });
 /** One allowed change for every feature (as the owner). */
 const now = () => new Date().toISOString();
 export const changes = {
   gate: () => ({ done_at: now() }), purchases: () => ({ paid: true }), milling: () => ({ deleted_at: now() }), sales: () => ({ paid: true }), stock: () => ({ deleted_at: now() }),
   expenses: () => ({ deleted_at: now() }), advances: () => ({ deleted_at: now() }), orders: () => ({ closed_at: now() }), cash: () => ({ deleted_at: now() }), permits: () => ({ deleted_at: now() }),
-  farmers: () => ({ phone: null, village: null }), buyers: () => ({ phone: null }), mills: () => ({ het_per_kg: 13600 }), machines: () => ({ last_service_on: today() }),
+  farmers: () => ({ phone: null, village: null }), buyers: () => ({ phone: null }), mills: () => ({ het_per_kg: 13600 }), machines: () => ({ last_service_on: today() }), notices: () => ({ done_at: now() }),
 };
 /** A picture that starts like a JPEG. */
 export const jpeg = (size = 2000, fill = 7) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(size - 4, fill)]);

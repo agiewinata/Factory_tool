@@ -64,7 +64,7 @@ function FirstAlert() {
   const more = V.alerts.length - 1;
   return (
     <PageLink to="alerts" className="alert">
-      <span className="ab" />
+      <span className="ab" style={{ background: `var(--${a.level})` }} />
       <p>{words[a.kind](a, f)[0]}<small>{more > 0 && (isId ? `dan ${more} hal lain` : `and ${more} more`)}</small></p>
       <Icon name="chev" className="ico " />
     </PageLink>

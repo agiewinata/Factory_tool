@@ -10,8 +10,8 @@ const STEPS = 4;
 /** Gold for a profit and red for a loss, in four steps up to the biggest day. Nothing milled: no colour. */
 function useTint(days: M.DayProfit[]) {
   const most = Math.max(...days.map((d) => (d.active ? Math.abs(d.value ?? 0) : 0)), 1);
-  return ({ active, value }: M.DayProfit) => (!active || value == null ? { className: 'd' }
-    : { className: `d ${value < 0 ? 'bad' : 'good'}`, style: { '--l': Math.max(1, Math.ceil((Math.abs(value) / most) * STEPS)) } as CSSProperties });
+  return ({ active, value }: M.DayProfit) => (!active || value == null ? { className: 'pday' }
+    : { className: `pday ${value < 0 ? 'bad' : 'good'}`, style: { '--l': Math.max(1, Math.ceil((Math.abs(value) / most) * STEPS)) } as CSSProperties });
 }
 /** "12 Des: untung Rp4,3 jt", for a screen reader and under the mouse. */
 function useDayWords() {
@@ -54,7 +54,7 @@ export function MonthGrid({ days, from, to, today, onPick }: { days: M.DayProfit
         return (
           <button key={first} className="reveal" data-pmonth={first} disabled={first > today} style={{ animationDelay: `${k * 0.03}s` }} onClick={() => onPick(first)}>
             <span>{f.monthShort(first)}</span><b className={rp < 0 ? 'neg' : ''}>{worked ? f.jt(rp) : '–'}</b>
-            <span className="mini" aria-hidden="true">
+            <span className="dots" aria-hidden="true">
               {own.map((d, i) => { const { className, style } = tint(d); return <i key={d.day} className={className} title={words(d)} style={{ ...style, ...(i ? {} : startAt(d.day)) }} />; })}
             </span>
           </button>

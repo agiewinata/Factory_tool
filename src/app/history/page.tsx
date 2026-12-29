@@ -33,7 +33,7 @@ export default function HistoryPage() {
   return (
     <Page name="history">
       <Tabs attr="hkind" items={h.kinds.map((k) => [k, kindNames[k]] as const)} value={h.kind} onPick={(kind) => pick({ kind })} style={TABS_STYLE} />
-      <Tabs attr="hper" items={periods} value={S.hist.period} onPick={(period) => pick({ period })} style={TABS_STYLE} />
+      <Tabs attr="hper" items={periods} value={S.hist.period} onPick={(period) => pick({ period })} className="seg tight" style={{ marginTop: 10 }} />
       {whole && <YearPick year={year} onPick={(next) => pick({ year: next })} />}
       <Totals h={h} />
       <button className="pill k" data-xlsx style={{ width: '100%', margin: '6px 0 10px' }} disabled={!h.rows.length} onClick={downloadHistory}>{t('download')}</button>
