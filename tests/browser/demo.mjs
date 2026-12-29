@@ -11,7 +11,7 @@ const start = async (width) => {
 /** Opens another mill, from the name at the top of the phone or the box in the menu of a computer. */
 async function switchTo(p, name) {
   const phone = await isPhone(p);
-  await p.locator(phone ? '.on [data-millpick], #p-home [data-millpick]' : '#wside [data-millswitch]').first().click();
+  await p.locator(phone ? '#P [data-millpick]' : '#wside [data-millswitch]').first().click();
   await (phone ? sheet(p) : p.locator('#wside')).locator('[data-wmill]', { hasText: name }).click();
 }
 

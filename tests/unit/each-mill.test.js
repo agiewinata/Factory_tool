@@ -97,6 +97,16 @@ test('the books: profit on the rice that was sold, money when it was really paid
   assert.equal(M.bookYear(books, []).year.income, 0);
 });
 
+test('any period added up at once is the same as adding its days one by one', () => {
+  const buys = Array.from({ length: 60 }, (_, k) => ({ id: `b${k}`, mill_id: k % 3 ? 'a' : 'b', net_kg: 100.1 + k, price_per_kg: 6500, created_at: ago(k * 1.4) }));
+  const data = { ...empty, at: NOW, buys, runs: [], sales: [], adj: [], older: [{ mill_id: 'a', day: '2025-12-24', buyKg: 500.5, buyRp: 3250000 }] };
+  for (const [until, days] of [['2026-12-23', 1], ['2026-12-23', 30], ['2026-11-02', 7], ['2026-12-20', 400], ['2025-12-23', 5]]) {
+    const each = Array.from({ length: days }, (_, k) => M.windowSum(data, ['a', 'b', 'gone'], new Date(Date.parse(until) - k * DAY).toISOString().slice(0, 10), 1));
+    assert.ok(Math.abs(M.windowSum(data, ['a', 'b', 'gone'], until, days).buyKg - each.reduce((sum, x) => sum + x.buyKg, 0)) < 0.01, `${days} days until ${until}`);
+  }
+  assert.equal(M.windowSum(data, ['a'], '2025-12-23', 400).buyKg, 0); // nothing before the first record, also not a crumb
+});
+
 test('the weather: the lists of the service become hours and days, and the next dry hours are found', () => {
   const time = Array.from({ length: 48 }, (_, i) => `2026-12-${23 + Math.floor(i / 24)}T${String(i % 24).padStart(2, '0')}:00`);
   const answer = (rain) => ({

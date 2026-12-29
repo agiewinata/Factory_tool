@@ -10,13 +10,12 @@ import Icon from '../ui/Icon';
 import { MillState } from '../ui/Row';
 import AddMill from './AddMill';
 
-/** One line for each mill. In the menu of a computer (`onPick`) only their names, in the sheet of the phone also how they run. */
-export function MillChoices({ onPick }: { onPick?: () => void }) {
+/** One line for each mill. In the menu of a computer only their names, in the sheet of the phone also how they run. */
+export function MillChoices({ names = false }: { names?: boolean }) {
   const { V, mills } = useApp();
-  const pick = (id: Id) => { openMill(id); onPick?.(); };
   return mills.map((m) => (
-    <button key={m.id} className={onPick ? 'line' : 'choice'} data-wmill={m.id} aria-pressed={m.id === V.mill.id} onClick={() => pick(m.id)}>
-      <span className="rad" />{onPick ? <span>{m.name}</span> : <Running id={m.id} name={m.name} />}
+    <button key={m.id} className={names ? 'line' : 'choice'} data-wmill={m.id} aria-pressed={m.id === V.mill.id} onClick={() => openMill(m.id)}>
+      <span className="rad" />{names ? <span>{m.name}</span> : <Running id={m.id} name={m.name} />}
     </button>
   ));
 }

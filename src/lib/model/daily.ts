@@ -44,12 +44,37 @@ function buckets(data: OrgData): Map<Id, Map<string, DayTotals>> {
 }
 const NONE = emptyDay();
 export const dayOf = (data: OrgData, millId: Id, day: string): DayTotals => buckets(data).get(millId)?.get(day) || NONE;
+
+// Everything a mill did up to each of its days, so that any period is one subtraction, however long it is.
+interface Running { days: string[]; /** sums[i] is everything before days[i]. */ sums: DayTotals[] }
+const RUNNING = new WeakMap<Map<string, DayTotals>, Running>();
+function running(byDay: Map<string, DayTotals>): Running {
+  let r = RUNNING.get(byDay);
+  if (r) return r;
+  const days = [...byDay.keys()].sort(), sums = [emptyDay()];
+  for (const day of days) {
+    const next = { ...sums.at(-1)! }, x = byDay.get(day)!;
+    for (const f of FIELDS) next[f] += x[f];
+    sums.push(next);
+  }
+  RUNNING.set(byDay, (r = { days, sums }));
+  return r;
+}
+/** Everything before `day`: the place of the day is found by halving. */
+function before({ days, sums }: Running, day: string): DayTotals {
+  let low = 0, high = days.length;
+  while (low < high) { const mid = (low + high) >> 1; if (days[mid] < day) low = mid + 1; else high = mid; }
+  return sums[low];
+}
 /** Totals for the `days` days ending on `day`. */
 export function windowSum(data: OrgData, millIds: Id[], day: string, days: number): DayTotals {
-  const s = emptyDay();
-  for (let k = 0; k < days; k++) {
-    const d = addDays(day, -k);
-    for (const id of millIds) { const x = dayOf(data, id, d); if (x !== NONE) for (const f of FIELDS) s[f] += x[f]; }
+  const s = emptyDay(), from = addDays(day, 1 - days), until = addDays(day, 1);
+  for (const id of millIds) {
+    const byDay = buckets(data).get(id);
+    if (!byDay) continue;
+    const r = running(byDay), a = before(r, from), b = before(r, until);
+    for (const f of FIELDS) s[f] += b[f] - a[f];
   }
+  for (const f of FIELDS) s[f] = Math.round(s[f] * 1000) / 1000; // what subtracting leaves behind the decimals
   return s;
 }
