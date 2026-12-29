@@ -3,6 +3,7 @@ import { chromium } from 'playwright-core';
 import pg from 'pg';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
+import { PAGES } from '../../src/lib/pages.ts';
 import { openMailbox } from '../api/mailbox.js';
 
 try { process.loadEnvFile(new URL('../../.env', import.meta.url)); } catch { /* then the values come from outside */ }
@@ -66,6 +67,12 @@ export const text = (p, selector) => p.locator(selector).first().innerText();
 /** Waits until this is written somewhere. */
 export const see = (p, selector, words) => p.locator(selector).filter({ hasText: words }).first().waitFor();
 
+/** Signal on, and the first page without a sheet over it. */
+async function startOver(p) {
+  await p.context().setOffline(false);
+  await p.goto(APP).catch(() => {});
+  await p.waitForSelector('#P h1, #wm h1, #A h1', { timeout: 5000 }).catch(() => {});
+}
 let passed = 0;
 const failed = [];
 /** One check. When it fails the next ones still run, so one run shows everything that is wrong. */
@@ -73,7 +80,10 @@ export async function step(name, run) {
   try { await run(); passed++; console.log('ok -', name); } catch (e) {
     failed.push(name);
     console.log('NOT OK -', name, '\n', e.stack);
-    for (const context of browser.contexts()) for (const p of context.pages()) console.log('  Open page:', p.url(), (await p.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 600));
+    for (const context of browser.contexts()) for (const p of context.pages()) {
+      console.log('  Open page:', p.url(), (await p.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 600));
+      await startOver(p); // so that the next step does not fail because this one did
+    }
   }
 }
 /** Runs the tests one after the other, then says how it went. */
@@ -92,7 +102,7 @@ export async function runAll(tests) {
 // ------------------------------------------------------------ taps
 
 const TABS = ['home', 'margin', 'alerts', 'menu'];
-const SETTINGS = ['mills', 'stock', 'team', 'backup', 'people', 'two-step'];
+const SETTINGS = ['mills', 'team', 'backup', 'people', 'two-step'];
 export const isPhone = async (p) => (await p.locator('#P').count()) > 0;
 /** Opens a page the way a person does: through the menu, on the phone at the bottom, on a computer on the left. */
 export async function go(p, name) {
@@ -103,7 +113,7 @@ export async function go(p, name) {
   else if (TABS.includes(above)) await tap('#pnav', above);
   else { await tap('#pnav', 'menu'); await tap('#p-menu', above); }
   if (above !== name) await tap(phone ? '#p-settings' : '#wm', name);
-  await p.waitForURL((url) => url.pathname === (name === 'home' ? '/' : `/${above === name ? '' : 'settings/'}${name}`));
+  await p.waitForURL((url) => url.pathname === PAGES[name].path);
   await p.locator(phone ? `#p-${name} h1` : '#wm h1').first().waitFor();
 }
 export async function signIn(p, who, password = PASSWORD) {

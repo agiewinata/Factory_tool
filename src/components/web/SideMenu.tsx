@@ -47,7 +47,7 @@ function MillSwitch() {
       <button className="line now" data-millswitch aria-expanded={more ? on : undefined} disabled={!more} onClick={() => setOn(!on)}>
         <Icon name="mill" /><span><small>{t('openMillL')}</small>{V.mill.name}</span>{more && <Icon name="chev" className="ico chev" />}
       </button>
-      {on && <div className="reveal"><MillChoices onPick={() => setOn(false)} /><AddMill className="line" /></div>}
+      {on && <div className="reveal" onClick={() => setOn(false)}><MillChoices names /><AddMill className="line" /></div>}
     </div>
   );
 }

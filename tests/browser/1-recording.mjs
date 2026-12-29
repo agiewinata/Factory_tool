@@ -104,7 +104,7 @@ export default async function recording() {
   });
   await step('the mill page: stock, money per kg, quality, machines', async () => {
     await p.click('#p-home .mc');
-    await p.waitForSelector('#p-mill h1.mt');
+    await p.waitForSelector('#p-mill h1');
     await settle(p);
     const words = await text(p, '#p-mill');
     assert.match(words, /Gabah\s*2,0 t/); // 4950 - 3000

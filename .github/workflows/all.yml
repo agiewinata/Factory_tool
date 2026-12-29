@@ -1,0 +1,35 @@
+# Temporary: the browser tests, each on a machine of its own.
+name: all
+on: { push: { branches: ['look-in/**'] } }
+permissions: { contents: read }
+concurrency: { group: 'look-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { part: [browser, offline, attack-ui, demo] } }
+    services:
+      postgres: { image: 'postgres:16', env: { POSTGRES_PASSWORD: test }, ports: ['5432:5432'], options: '--health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30' }
+    env: { NEXT_TELEMETRY_DISABLED: 1, DATABASE_URL: 'postgres://giling:test@127.0.0.1:5432/giling', SMTP_URL: 'smtp://127.0.0.1:5299', BETTER_AUTH_SECRET: only-for-the-tests-on-github-0123456789, PGPASSWORD: test }
+    steps:
+      - uses: actions/checkout@v4
+      - { uses: actions/setup-node@v4, with: { node-version: 22, cache: npm } }
+      - name: Install
+        run: |
+          npm ci --silent & pip install -q openpyxl & wait; npx playwright-core install --with-deps chromium > /tmp/pw.log 2>&1
+          psql -h 127.0.0.1 -U postgres -c "create role giling login password 'test' createrole createdb bypassrls" -c "create database giling owner giling"; npm run db:setup
+      - name: Start
+        run: |
+          case ${{ matrix.part }} in
+            browser) RATE_LIMITS=off nohup npm run dev > /tmp/app.log 2>&1 & P=5173 ;;
+            demo) node scripts/demo.mjs --build-only > /dev/null; nohup node scripts/demo.mjs --no-build > /tmp/app.log 2>&1 & P=4174 ;;
+            *) npm run build > /dev/null; nohup npm start -- -p 4173 > /tmp/app.log 2>&1 & P=4173 ;;
+          esac
+          case ${{ matrix.part }} in browser) P=5173 ;; demo) P=4174 ;; *) P=4173 ;; esac
+          echo "APP_URL=http://localhost:$P" >> $GITHUB_ENV
+          for i in $(seq 90); do curl -sf http://localhost:$P/ > /dev/null && exit 0; sleep 1; done; cat /tmp/app.log; exit 1
+      - name: Test
+        run: npm run test:${{ matrix.part }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'shots-${{ matrix.part }}', path: test-shots/, if-no-files-found: ignore, retention-days: 3 }
