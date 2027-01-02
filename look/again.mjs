@@ -21,11 +21,11 @@ function weather(day) {
 }
 
 /** A window. `demo`: the clock stands at 29 December 2026, 10.20 in Jakarta. */
-async function open({ width = 390, height = width < 1000 ? 844 : 900, demo = true, dark = false, state } = {}) {
+async function open({ width = 390, height = width < 1000 ? 844 : 900, demo = true, dark = false, calm = true, state } = {}) {
   const phone = width < 1000;
   const context = await browser.newContext({
     bypassCSP: true, viewport: { width, height }, deviceScaleFactor: phone ? 2 : 1.5, isMobile: phone, hasTouch: phone, locale: 'id-ID', timezoneId: 'Asia/Jakarta',
-    serviceWorkers: 'block', reducedMotion: 'reduce', colorScheme: dark ? 'dark' : 'light', storageState: state,
+    serviceWorkers: 'block', reducedMotion: calm ? 'reduce' : 'no-preference', colorScheme: dark ? 'dark' : 'light', storageState: state,
   });
   await context.route('https://api.open-meteo.com/**', (route) => route.fulfill({ json: weather(demo ? DAY : jakartaDay()) }));
   context.setDefaultTimeout(12000);
@@ -114,7 +114,7 @@ const calendars = (width, size) => async () => {
   await p.context().close();
 };
 async function saved() {
-  const p = await open(), photo = await scalePhoto();
+  const p = await open({ calm: false }), photo = await scalePhoto();
   const save = async (name) => { await sheet(p).locator('[data-save]').click(); await sheet(p).locator('.okc').waitFor(); await p.waitForTimeout(3500); await shot(p, name); };
   await steps(p, [
     ['buy', async () => {
@@ -126,6 +126,6 @@ async function saved() {
   ]);
   await p.context().close();
 }
-await Promise.all([calendars(1440, 'pc')(), calendars(390, 'ph')(), saved()]);
+await saved();
 await browser.close();
 say('done');
