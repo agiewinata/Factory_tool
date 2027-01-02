@@ -2,9 +2,11 @@
 import type { Id, Mill, OrgData } from '../types';
 import { live, memo, n, type Dated, type Hideable, type Rows } from './basics.ts';
 import { isDelete } from './changes.ts';
+import { dryRows } from './drying.ts';
 import { millStock } from './mill.ts';
 import { cashRows } from './money.ts';
 import { dayKey } from './time.ts';
+import { lotRows } from './toll.ts';
 
 export interface Signal {
   id: string; kind: string; level: 'bad' | 'warn'; mill: Id | null; at: string; by?: Id | null;
@@ -96,6 +98,29 @@ function signalsNow(data: OrgData, mills: Mill[], now: number): Signal[] {
     hides.set(a.user_id, v);
   }
   for (const v of hides.values()) if (v.count >= 3) out.push(v);
+  out.push(...workSignals(data, ids, week, recent, now));
   const rank = { bad: 0, warn: 1 };
   return out.sort((a, b) => rank[a.level] - rank[b.level] || (a.at < b.at ? 1 : -1));
+}
+
+/** Typed weights next to a scale that works, sales above a limit, paddy that is gone in the dryer, and too little rice for somebody else's paddy. */
+function workSignals(data: OrgData, ids: Id[], week: number, recent: (r: Dated) => boolean, now: number): Signal[] {
+  const here = <T extends Dated & Hideable & { mill_id: Id; _pending?: boolean }>(rows: Rows<T>) => live(rows).filter((r) => ids.includes(r.mill_id) && !r._pending && recent(r));
+  // The scale of each mill, from the moment it was connected. One that has been silent for a week does not count.
+  const scales = new Map(live(data.devices).filter((d) => d.kind === 'scale' && Date.parse(d.seen_at ?? '') >= week).map((d) => [d.mill_id, d.created_at]));
+  const typed = new Map<string, Signal>();
+  for (const r of [...here(data.buys).filter((b) => !b.replaces), ...here(data.tollLots)]) {
+    if (r.weighed !== 'typed' || r.created_at < (scales.get(r.mill_id) ?? '9')) continue;
+    const id = `typed:${r.created_by}:${dayKey(r.created_at)}`, sign = typed.get(id) ?? { id, kind: 'typedWeight', level: 'warn' as const, mill: r.mill_id, at: r.created_at, by: r.created_by, count: 0 };
+    typed.set(id, { ...sign, count: sign.count + 1, at: r.created_at > sign.at ? r.created_at : sign.at });
+  }
+  return [
+    ...typed.values(),
+    ...here(data.sales).filter((s) => s.over_limit).map((s): Signal => ({ id: `over:${s.id}`, kind: 'overLimit', level: 'warn', mill: s.mill_id, at: s.created_at, by: s.created_by, buyerId: s.buyer_id, rp: n(s.total_rp) })),
+    ...dryRows(data, now).filter((d) => ids.includes(d.mill_id) && d.lossy && Date.parse(d.done_at!) >= week).map((d): Signal => ({ id: `dryloss:${d.id}`, kind: 'dryLoss', level: 'bad', mill: d.mill_id, at: d.done_at!, by: d.created_by, kg: d.lostKg, pct: d.lostPct })),
+    ...lotRows(data, now).filter((l) => ids.includes(l.mill_id) && l.terms?.rice_pct).flatMap((l) => l.runs.filter((r) => !r._pending && recent(r)).flatMap((r): Signal[] => {
+      const short = (n(r.paddy_kg) * n(l.terms!.rice_pct)) / 100 - n(r.rice_kg);
+      return short > n(r.paddy_kg) * 0.01 ? [{ id: `short:${r.id}`, kind: 'tollShort', level: 'bad', mill: l.mill_id, at: r.created_at, by: r.created_by, owner: l.who, kg: short }] : [];
+    })),
+  ];
 }

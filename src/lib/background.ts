@@ -5,6 +5,7 @@ import { closeSheet, openMill, setMode } from './actions';
 import { goTo } from './nav';
 import { mayOpen, pageForLetter } from './pages';
 import { sendOutbox } from './refresh';
+import { saved } from './storage';
 import { wakeUp } from './session';
 import { getBase, set } from './store';
 
@@ -24,6 +25,7 @@ export function useBackground() {
     addEventListener('keydown', shortcut, { signal });
     document.addEventListener('visibilitychange', checkForNews, { signal });
     const every = setInterval(checkForNews, 60000);
+    if (saved.get('giling:scale', null)) import('./scale').then((x) => x.resumeScale());
     return () => { stop.abort(); clearInterval(every); clearTimeout(timer); };
   }, []);
 }

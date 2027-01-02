@@ -34,7 +34,7 @@ export function makeView(s: ViewInput, words: Words) {
   const farmerName = (id?: Id | null) => data.farmers.find((f) => f.id === id)?.name || '–';
   /** Names for a warning sign, for its text. */
   const sigNames = (g: M.Signal) => ({
-    who: who(g.by), millName: mill.name, farmer: g.farmerId ? farmerName(g.farmerId) : '',
+    who: who(g.by), millName: mill.name, farmer: g.farmerId ? farmerName(g.farmerId) : '', buyer: data.buyers.find((b) => b.id === g.buyerId)?.name ?? '',
     itemName: g.item ? (words.items[g.item as keyof Words['items']] || String(g.item)).toLowerCase() : '',
   });
 
@@ -44,7 +44,7 @@ export function makeView(s: ViewInput, words: Words) {
 
   // Alerts: what waits for the owner, the worst warning signs, what people wrote, and what the records say needs a look.
   const found = M.alerts(data, [snap], money ? tax : null, now)
-    .filter((a) => (a.kind !== 'loss' || money))
+    .filter((a) => (a.kind !== 'loss' || money) && (a.kind !== 'tollTerms' || canSee('tollDeal')) && (a.kind !== 'buyerLate' || money))
     .map((a) => (a.kind === 'orderDue' ? { ...a, buyerName: data.buyers.find((b) => b.id === a.buyerId)?.name || '', itemName: words.items[a.item as keyof Words['items']] || a.item } : a));
   const waiting: M.Alert[] = owner && ok.count
     ? [{ id: `ok:${ok.count}:${[...ok.adv, ...ok.exp, ...ok.pay].map((r) => r.id.slice(0, 4)).join('')}`, mill: mill.id, level: 'warn', kind: 'okWait', count: ok.count, go: 'approvals' }] : [];
@@ -52,6 +52,7 @@ export function makeView(s: ViewInput, words: Words) {
   const alerts = M.worstFirst([...waiting, ...signs, ...M.writtenAlerts(data, s.me, owner, now), ...found]).filter((a) => !M.isMarked(s.marks, a, now));
   const status: MillStatus = alerts.some((a) => a.level === 'bad' && !a.sig) ? 'alert' : snap.running ? 'run' : 'pause';
 
+  const buyers = money ? M.buyerRows(data, ids, now) : [];
   const permits = canSee('permitsSee') ? M.permitRows(data, ids, now) : [];
   return {
     now, day, mill, snap, /** There is more than one mill. */ many: s.all.mills.length > 1, data, tax, alerts, status, canSee, canAll, money, owner, limit, names, who, farmerName, sigNames, ok, sig, openSigns, permits,
@@ -62,6 +63,10 @@ export function makeView(s: ViewInput, words: Words) {
     owed: money ? M.owed(data, ids, now) : null,
     advLeft: M.advanceLeft(data),
     orders: M.orderRows(data, ids, now),
+    lots: M.lotRows(data, now),
+    buyers, lateBuyers: buyers.filter((b) => b.lateRp > 0).length,
+    /** Farmers to call before their harvest. */
+    calls: M.plantingRows(data, now).filter((p) => p.call).length,
     exp: M.expenseSummary(data, ids, day, 30),
     /** Permits that ran out, or do within 30 days. */
     urgentPermits: permits.filter((p) => p.daysLeft != null && p.daysLeft <= 30),

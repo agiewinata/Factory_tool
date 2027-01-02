@@ -45,7 +45,9 @@ function make(lang: Lang) {
   /** A moment as a date with its year, for receipts: 24 Des 2026 */
   const dateOf = (ts: string) => dateShort(dayKey(ts)) + ' ' + dayKey(ts).slice(0, 4);
 
-  return { isId, fmt, rp, jt, sg, tn, kg, kilos, pct, dateLong, dateShort, dateYear, weekday, monthName, monthYear, monthShort, when, dateOf };
+  /** The day of a moment, in Jakarta. */
+  const dayOf = (ts: string) => dayKey(ts);
+  return { isId, dayOf, fmt, rp, jt, sg, tn, kg, kilos, pct, dateLong, dateShort, dateYear, weekday, monthName, monthYear, monthShort, when, dateOf };
 }
 
 export type Formats = ReturnType<typeof make>;

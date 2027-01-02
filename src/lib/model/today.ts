@@ -6,8 +6,8 @@ import { dayKey } from './time.ts';
 
 export type GateRow = GateVisit & { waitMin: number };
 export interface TimelineEvent {
-  id: Id; table: 'gate_visits' | 'paddy_purchases' | 'milling_runs' | 'sales'; millId: Id; at: string;
-  kind: 'truck' | 'buy' | 'mill' | 'sell'; mill: string; pending: boolean;
+  id: Id; table: 'gate_visits' | 'paddy_purchases' | 'milling_runs' | 'sales' | 'toll_lots' | 'toll_runs' | 'toll_outs'; millId: Id; at: string;
+  kind: 'truck' | 'buy' | 'mill' | 'sell' | 'tollIn' | 'tollMill' | 'tollOut'; mill: string; pending: boolean;
   plate?: string; who?: string; kg?: number; yield?: number; item?: Item;
 }
 
@@ -30,5 +30,12 @@ export function timeline(data: OrgData, mills: Mill[], now = Date.now()): Timeli
   for (const r of onDay(live(data.buys), day)) if (ids.includes(r.mill_id)) ev.push({ id: r.id, table: 'paddy_purchases', millId: r.mill_id, at: r.created_at, kind: 'buy', mill: name.get(r.mill_id)!, kg: n(r.net_kg), who: farmers.get(r.farmer_id) || '', pending: !!r._pending });
   for (const r of onDay(live(data.runs), day)) if (ids.includes(r.mill_id)) ev.push({ id: r.id, table: 'milling_runs', millId: r.mill_id, at: r.created_at, kind: 'mill', mill: name.get(r.mill_id)!, kg: n(r.rice_kg), yield: (n(r.rice_kg) / n(r.paddy_kg)) * 100, pending: !!r._pending });
   for (const r of onDay(live(data.sales), day)) if (ids.includes(r.mill_id)) ev.push({ id: r.id, table: 'sales', millId: r.mill_id, at: r.created_at, kind: 'sell', mill: name.get(r.mill_id)!, kg: n(r.kg), item: r.item || 'rice', who: buyers.get(r.buyer_id) || '', pending: !!r._pending });
+  const owners = new Map((data.tollOwners ?? []).map((o) => [o.id, o.name])), lots = new Map((data.tollLots ?? []).map((l) => [l.id, owners.get(l.owner_id) ?? '']));
+  const toll = <T extends { id: Id; mill_id: Id; created_at: string; deleted_at?: string | null; _pending?: boolean }>(rows: T[] | undefined, table: TimelineEvent['table'], kind: TimelineEvent['kind'], more: (r: T) => Partial<TimelineEvent>) => {
+    for (const r of onDay(live(rows), day)) if (ids.includes(r.mill_id)) ev.push({ id: r.id, table, kind, millId: r.mill_id, at: r.created_at, mill: name.get(r.mill_id)!, pending: !!r._pending, ...more(r) });
+  };
+  toll(data.tollLots, 'toll_lots', 'tollIn', (r) => ({ kg: n(r.paddy_kg), who: owners.get(r.owner_id) }));
+  toll(data.tollRuns, 'toll_runs', 'tollMill', (r) => ({ kg: n(r.rice_kg), who: lots.get(r.lot_id) }));
+  toll(data.tollOuts, 'toll_outs', 'tollOut', (r) => ({ kg: n(r.kg), item: r.item, who: r.taken_by }));
   return ev.sort((a, b) => (a.at < b.at ? -1 : 1));
 }

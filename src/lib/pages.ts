@@ -6,11 +6,12 @@ import type { View } from './view';
 
 export type PageName =
   | 'overview' | 'home' | 'mill' | 'alerts' | 'reports' | 'menu'
-  | 'history' | 'farmers' | 'stock'
-  | 'books' | 'payments' | 'expenses' | 'cash' | 'advances' | 'margin' | 'orders' | 'approvals'
+  | 'history' | 'farmers' | 'harvest' | 'stock'
+  | 'toll' | 'drying' | 'quality'
+  | 'books' | 'bank' | 'payments' | 'buyers' | 'expenses' | 'cash' | 'advances' | 'margin' | 'orders' | 'approvals'
   | 'warnings' | 'changes'
   | 'permits' | 'tax'
-  | 'settings' | 'mills' | 'team' | 'backup' | 'people' | 'two-step';
+  | 'settings' | 'mills' | 'team' | 'backup' | 'people' | 'devices' | 'import' | 'two-step';
 
 interface PageInfo {
   path: string;
@@ -39,10 +40,17 @@ export const PAGES: Record<PageName, PageInfo> = {
 
   history: { path: '/history', icon: 'list', parent: 'menu', letter: 'R', may: (V) => V.canSee('history') },
   farmers: { path: '/farmers', icon: 'people', parent: 'menu', letter: 'F', may: (V) => V.canSee('buysSee') },
+  harvest: { path: '/harvest', icon: 'calendar', parent: 'menu', letter: 'V', may: (V) => V.canSee('harvest'), waiting: (V) => V.calls },
   stock: { path: '/settings/stock', icon: 'store', parent: 'menu', letter: 'H', may: (V) => V.canSee('adjust') },
 
+  toll: { path: '/toll', icon: 'swap', parent: 'menu', letter: 'T' },
+  drying: { path: '/drying', icon: 'flame', parent: 'menu', letter: 'Y', may: (V) => V.canSee('dryingSee') },
+  quality: { path: '/quality', icon: 'grain', parent: 'menu', letter: 'Q', may: (V) => V.canSee('qualitySee') },
+
   books: { path: '/books', icon: 'book', parent: 'menu', letter: 'J', may: (V) => V.money },
+  bank: { path: '/bank', icon: 'bank', parent: 'menu', may: (V) => V.canSee('bank') },
   payments: { path: '/payments', icon: 'wallet', parent: 'menu', letter: 'B', may: (V) => V.money },
+  buyers: { path: '/buyers', icon: 'buyer', parent: 'menu', letter: 'I', may: (V) => V.money, waiting: (V) => V.lateBuyers },
   expenses: { path: '/expenses', icon: 'receipt', parent: 'menu', letter: 'E', may: (V) => V.canSee('expensesSee') },
   cash: { path: '/cash', icon: 'cash', parent: 'menu', letter: 'C', may: (V) => V.canSee('cashCount') },
   advances: { path: '/advances', icon: 'sack', parent: 'menu', letter: 'K', may: (V) => V.canSee('advancesSee') },
@@ -61,13 +69,16 @@ export const PAGES: Record<PageName, PageInfo> = {
   team: { path: '/settings/team', icon: 'people', parent: 'settings', may: isOwner },
   backup: { path: '/settings/backup', icon: 'book', parent: 'settings', company: true, may: isOwner },
   people: { path: '/settings/people', icon: 'doc', parent: 'settings', may: (V) => V.canSee('adjust') },
+  devices: { path: '/settings/devices', icon: 'scale', parent: 'settings', may: isOwner },
+  import: { path: '/settings/import', icon: 'sheet', parent: 'settings', may: isOwner },
   'two-step': { path: '/settings/two-step', icon: 'shield', parent: 'settings', company: true },
 };
 
 /** The menu, in groups: `label` is a word from lib/words. The phone shows it on the menu page, a computer on the left. */
 export const GROUPS = [
-  { label: 'booksG', pages: ['history', 'farmers', 'stock', 'mill'] },
-  { label: 'moneyG', pages: ['books', 'payments', 'expenses', 'cash', 'advances', 'margin', 'orders', 'approvals'] },
+  { label: 'booksG', pages: ['history', 'farmers', 'harvest', 'stock', 'mill'] },
+  { label: 'workG', pages: ['toll', 'drying', 'quality'] },
+  { label: 'moneyG', pages: ['books', 'bank', 'payments', 'buyers', 'expenses', 'cash', 'advances', 'margin', 'orders', 'approvals'] },
   { label: 'watchT', pages: ['warnings', 'changes'] },
   { label: 'legalT', pages: ['permits', 'tax'] },
 ] as const satisfies readonly { label: string; pages: readonly PageName[] }[];
@@ -76,7 +87,7 @@ export const FIRST: readonly PageName[] = ['overview', 'home', 'alerts', 'report
 /** The menu at the bottom of the phone, around the big +. */
 export const TABS = ['home', 'margin', 'alerts', 'menu'] as const satisfies readonly PageName[];
 /** The pages that the settings page lists. */
-export const SETTINGS: readonly PageName[] = ['mills', 'team', 'backup', 'people', 'two-step'];
+export const SETTINGS: readonly PageName[] = ['mills', 'team', 'devices', 'import', 'backup', 'people', 'two-step'];
 
 const names = Object.keys(PAGES) as PageName[];
 const byPath = new Map(names.map((name) => [PAGES[name].path, name]));

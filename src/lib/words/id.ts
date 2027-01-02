@@ -7,7 +7,10 @@ import { desk } from './id-desk.ts';
 import { figures } from './id-figures.ts';
 import { legal } from './id-legal.ts';
 import { record } from './id-record.ts';
+import { credit } from './id-credit.ts';
+import { toll } from './id-toll.ts';
 import { watch } from './id-watch.ts';
+import { yard } from './id-yard.ts';
 
 export const id = {
   // The name of every page, and the line below it (the pages are in lib/pages.ts).
@@ -27,9 +30,12 @@ export const id = {
     settings: ['Pengaturan', 'Perusahaan, bahasa, tim, dan keamanan.'],
     mills: ['Pengaturan pabrik', 'Kapasitas, biaya giling, harga, dan lokasi.'], stock: ['Hitung stok', 'Ketik yang benar-benar ada di gudang. Selisihnya dihitung sendiri.'],
     team: ['Tim', 'Siapa yang bekerja di pabrik ini, dan perannya.'], backup: ['Cadangan data', 'Semua catatan dalam satu file Excel.'],
+    toll: ['Jasa giling', 'Gabah milik orang lain, terpisah dari stok sendiri.'], quality: ['Mutu beras', 'Ukuran tiap hasil giling, dan lembar untuk pembeli.'], drying: ['Pengering', 'Berat dan kadar air, sebelum dan sesudah kering.'],
+    harvest: ['Kalender panen', 'Petani mana yang panen, dan kapan.'], buyers: ['Pembeli', 'Yang belum dibayar, batas utang, dan pengingat.'], bank: ['Laporan untuk bank', 'Ringkasan usaha 12 bulan, siap dicetak.'],
+    devices: ['Timbangan & sensor', 'Berat dan kadar air masuk sendiri, tanpa diketik.'], import: ['Pindah dari Excel', 'Catatan lama masuk sekaligus dari satu file.'],
     people: ['Data pribadi petani dan pembeli', 'Hapus nomor HP dan desa jika orangnya meminta.'], 'two-step': ['Login 2 langkah', 'Kode dari HP Anda, selain kata sandi.'],
   } satisfies Record<PageName, [string, string]>,
-  booksG: 'Catatan & stok', moneyG: 'Uang',
+  booksG: 'Catatan & stok', workG: 'Giling & mutu', moneyG: 'Uang',
   /** The menu on the left of the computer design. A page that is not in `names` goes by its own name. */
   side: {
     add: 'Catat',
@@ -47,7 +53,7 @@ export const id = {
   be: 'Titik impas', month: 'Sebulan jalan penuh', hpp: 'HPP',
   see: 'Lihat pabrik', done: 'Selesai', allDone: 'Tidak ada yang perlu dicek.',
   addT: 'Catat apa?', aTruck: 'Truk masuk', aTruckS: 'Catat truk yang antre di gerbang', aBuy: 'Beli gabah', aBuyS: 'Timbang dan catat gabah dari petani',
-  aMill: 'Hasil giling', aMillS: 'Berapa beras keluar dari gabah', aSell: 'Jual', aSellS: 'Catat pengiriman ke pembeli',
+  aMill: 'Hasil giling', aMillS: 'Berapa beras keluar dari gabah', aToll: 'Terima gabah titipan', aTollS: 'Jasa giling: gabah milik orang lain', aSell: 'Jual', aSellS: 'Catat pengiriman ke pembeli',
   step: 'Langkah', which: 'Pabrik mana?', who: 'Dari petani siapa?', toWho: 'Untuk pembeli siapa?', whatItem: 'Jual apa?',
   weight: 'Berapa beratnya?', moistQ: 'Kadar airnya?', paddyKg: 'Gabah yang digiling', riceKg: 'Beras yang keluar', priceQ: 'Harga per kg?',
   check: 'Cek dulu', next: 'Lanjut', save: 'Simpan', saved: 'Tersimpan.', close: 'Tutup', cancel: 'Batal',
@@ -109,6 +115,9 @@ export const id = {
     buy: (e: any, f: Fmt): string => `${f.kg(e.kg)} gabah${e.who ? ' dari ' + e.who : ''} masuk`,
     mill: (e: any, f: Fmt): string => `${f.kg(e.kg)} beras keluar, rendemen ${f.pct(e.yield)}`,
     sell: (e: any, f: Fmt, items: Record<Item, string>): string => `${f.kg(e.kg)} ${items[e.item as Item].toLowerCase()} dikirim${e.who ? ' ke ' + e.who : ''}`,
+    tollIn: (e: any, f: Fmt): string => `${f.kg(e.kg)} gabah titipan ${e.who || ''} masuk`,
+    tollMill: (e: any, f: Fmt): string => `${f.kg(e.kg)} beras titipan ${e.who || ''} keluar`,
+    tollOut: (e: any, f: Fmt, items: Record<Item, string>): string => `${f.kg(e.kg)} ${items[e.item as Item].toLowerCase()} titipan diserahkan ke ${e.who}`,
   },
   al: {
     own: (a: any, f: any): [string, string] => [a.body, `${a.author}, ${f.when(a.at)}${a.due ? ` · ${a.days < 0 ? `terlambat ${-a.days} hari` : a.days === 0 ? 'paling lambat hari ini' : `${a.days} hari lagi`}` : ''}`],
@@ -123,6 +132,11 @@ export const id = {
     permit: (a: any): [string, string] => [a.days < 0 ? `${a.name} sudah habis` : a.days === 0 ? `${a.name} habis hari ini` : `${a.name} habis dalam ${a.days} hari`, `${a.millName ? a.millName + ' · ' : ''}Urus perpanjangannya sebelum terlambat.`],
     yearly: (a: any): [string, string] => [`SPT Tahunan ${a.days === 0 ? 'jatuh tempo hari ini' : `jatuh tempo dalam ${a.days} hari`}`, 'Lapor lewat Coretax di pajak.go.id, atau minta tolong konsultan pajak.'],
     tax: (a: any, f: Fmt): [string, string] => [`Pajak ${f.jt(a.total)} jatuh tempo ${a.days <= 0 ? 'hari ini' : `dalam ${a.days} hari`}`, 'Bayar paling lambat tanggal 15.'],
+    tollTerms: (a: any): [string, string] => [`Ongkos giling ${a.who} belum diatur`, `Titipan ${a.code}: atur kesepakatannya supaya ongkos dan berasnya bisa dihitung.`],
+    tollHand: (a: any, f: Fmt): [string, string] => [`${f.kg(a.kg)} beras ${a.who} menunggu diserahkan`, `Titipan ${a.code}, sudah ${a.days} hari.`],
+    harvest: (a: any, f: Fmt): [string, string] => [`${a.farmer} ${a.days < 0 ? 'seharusnya sudah panen' : a.days === 0 ? 'panen hari ini' : `panen ${a.days} hari lagi`}`, `Sekitar ${f.kg(a.kg)} gabah. Telepon sebelum dibeli orang lain.`],
+    buyerLate: (a: any, f: Fmt): [string, string] => [`${a.buyer} terlambat bayar ${f.jt(a.rp)}`, `Sudah lewat ${a.days} hari. Kirim pengingat dari halaman Pembeli.`],
+    dryLong: (a: any, f: Fmt): [string, string] => [`Gabah di pengering sudah ${a.hours} jam`, `${f.kg(a.kg)}. Catat hasilnya kalau sudah keluar.`],
     okWait: (a: any): [string, string] => [`${a.count} catatan menunggu persetujuan Anda`, 'Kasbon, pengeluaran, atau pembayaran di atas batas yang Anda pasang.'],
   },
   savedMsg: {
@@ -156,5 +170,8 @@ export const id = {
   ...record,
   ...desk,
   ...figures,
+  ...toll,
+  ...yard,
+  ...credit,
   mailErr: 'Email tidak bisa dikirim sekarang. Coba lagi nanti.', linkOld: 'Tautan ini sudah tidak berlaku. Minta tautan baru dari Lupa kata sandi.', hideRow: 'Hapus catatan',
 };

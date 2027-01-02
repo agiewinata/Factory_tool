@@ -1,7 +1,7 @@
 'use client';
 
 // The two lists of the accounting page: from sales to profit, and from money in to what is left.
-import { EXPENSE_KINDS, MONEY_IN, MONEY_OUT, type BookMonth } from '@/lib/model';
+import { EXPENSE_KINDS, MONEY_IN, MONEY_OUT, type BookMonth, type MoneyKey } from '@/lib/model';
 import { useApp } from '@/lib/store';
 
 interface Line { name: string; rp: number | null; note?: string; /** A sum, a line below one, or the last one. */ look?: 'sub' | 'tot'; sign?: '−' }
@@ -25,6 +25,7 @@ export function BookLines({ b }: { b: BookMonth }) {
   return (
     <Lines lines={[
       { name: t('bookRice'), rp: b.rice, note: f.tn(b.soldKg), look: 'sub' }, { name: t('bookOther'), rp: b.other, look: 'sub' },
+      ...(b.toll ? [{ name: t('bookToll'), rp: b.toll, look: 'sub' } as Line] : []),
       { name: t('bookIncome'), rp: b.income },
       { name: t('bookPaddy'), rp: b.paddy, note: b.paddy == null ? t('bookNoPrice') : undefined, look: 'sub', sign: '−' }, ...costs,
       { name: t('bookCosts'), rp: b.paddy == null ? null : b.paddy + b.spent, sign: '−' },
@@ -36,10 +37,12 @@ export function BookLines({ b }: { b: BookMonth }) {
 
 export function MoneyLines({ b }: { b: BookMonth }) {
   const { t } = useApp(), names = t('moneyNames');
+  // Milling fees and old bills only show for a mill that has them.
+  const seen = (k: MoneyKey) => !(['toll', 'oldIn', 'oldOut'] as MoneyKey[]).includes(k) || b.money[k] !== 0;
   return (
     <Lines lines={[
-      ...MONEY_IN.map((k): Line => ({ name: names[k], rp: b.money[k], look: 'sub' })), { name: t('bookIn'), rp: b.moneyIn },
-      ...MONEY_OUT.map((k): Line => ({ name: names[k], rp: b.money[k], look: 'sub', sign: '−' })), { name: t('bookOut'), rp: b.moneyOut, sign: '−' },
+      ...MONEY_IN.filter(seen).map((k): Line => ({ name: names[k], rp: b.money[k], look: 'sub' })), { name: t('bookIn'), rp: b.moneyIn },
+      ...MONEY_OUT.filter(seen).map((k): Line => ({ name: names[k], rp: b.money[k], look: 'sub', sign: '−' })), { name: t('bookOut'), rp: b.moneyOut, sign: '−' },
       { name: t('bookLeft'), rp: b.moneyIn - b.moneyOut, look: 'tot' },
     ]}
     />

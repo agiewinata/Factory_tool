@@ -13,9 +13,9 @@ export const figures: typeof words = {
   skies: { sun: 'Clear', cloudy: 'Partly cloudy', cloud: 'Cloudy', fog: 'Fog', rain: 'Rain', storm: 'Thunderstorm' },
   periodL: 'Period', wholeYear: 'Whole year', pYear: 'Whole year', sentLater: (when: string) => `sent ${when}`,
   bookProfit: 'Profit and loss', bookMoney: 'Money in and out', bookMonths: 'By month', bookMonth: 'Month',
-  bookRice: 'Rice sold', bookOther: 'Broken rice, bran and husk sold', bookIncome: 'Income', bookPaddy: 'Paddy for the rice that was sold', bookNoPrice: 'no price or yield yet', bookCosts: 'Costs', bookNet: 'Net profit',
+  bookRice: 'Rice sold', bookOther: 'Broken rice, bran and husk sold', bookToll: 'Milling fees', bookIncome: 'Income', bookPaddy: 'Paddy for the rice that was sold', bookNoPrice: 'no price or yield yet', bookCosts: 'Costs', bookNet: 'Net profit',
   bookWhy: 'Profit here counts the rice that was sold. The profit calendar counts the rice that was milled, so the two differ in a month when the stock of rice grows or shrinks.',
   bookIn: 'Money in', bookOut: 'Money out', bookLeft: 'Difference', bookCash: 'Money in − out',
-  moneyNames: { sales: 'Paid by buyers', repaid: 'Advances paid back', paddy: 'Paid to farmers', expenses: 'Expenses', advances: 'Advances given' },
+  moneyNames: { sales: 'Paid by buyers', repaid: 'Advances paid back', paddy: 'Paid to farmers', expenses: 'Expenses', advances: 'Advances given', toll: 'Milling fees', oldIn: 'Old bills paid', oldOut: 'Old debts to farmers paid' },
   bookMoneyWhy: 'Only what was really paid, in cash and by transfer, in the month it was paid.', bookAdvice: 'Simple bookkeeping from the records in the app. For tax returns, check with an accountant.',
 };

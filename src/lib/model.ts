@@ -28,3 +28,4 @@ export * from './model/quality.ts';
 export * from './model/drying.ts';
 export * from './model/harvest.ts';
 export * from './model/buyers.ts';
+export * from './model/bank.ts';

@@ -10,6 +10,8 @@ export interface Ask {
   query?: Record<string, string | undefined>;
   /** Sent as JSON, or as it is when it is a file. */
   body?: unknown;
+  /** The key of a scale, which has no login. */
+  key?: string;
 }
 export type Answerer = (path: string, ask: Ask) => Promise<any>;
 
@@ -22,14 +24,14 @@ let onNoLogin = () => {};
 /** lib/session.ts says what to do when the server no longer knows this login. */
 export const whenLoginEnds = (run: () => void): void => { onNoLogin = run; };
 
-async function overNetwork(path: string, { method = 'GET', query = {}, body }: Ask): Promise<any> {
+async function overNetwork(path: string, { method = 'GET', query = {}, body, key }: Ask): Promise<any> {
   const given = Object.entries(query).filter((x): x is [string, string] => x[1] !== undefined);
   const file = body instanceof Blob;
   let answer: Response, content: any;
   try {
     answer = await fetch(`/api/${path}${given.length ? `?${new URLSearchParams(given)}` : ''}`, {
       method, cache: 'no-store', signal: AbortSignal.timeout(LONGEST_WAIT),
-      ...(body === undefined ? {} : { headers: { 'content-type': file ? body.type : 'application/json' }, body: file ? body : JSON.stringify(body) }),
+      ...(body === undefined ? {} : { headers: { 'content-type': file ? body.type : 'application/json', ...(key ? { authorization: `Bearer ${key}` } : {}) }, body: file ? body : JSON.stringify(body) }),
     });
     // Anything but JSON, a photo or a PDF is not our server: the login page of a Wi-Fi network, for example.
     content = /^(image\/|application\/pdf)/.test(answer.headers.get('content-type') ?? '') ? await answer.blob() : await answer.json();

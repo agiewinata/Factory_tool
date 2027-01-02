@@ -65,13 +65,15 @@ function Difference({ diff }: { diff: number | null }) {
 }
 
 /** What was added to and taken from the cash box since the count before. */
-const SIGN: Record<CashPart, string> = { opening: '', sales: '+', repaid: '+', paddy: '−', expenses: '−', advances: '−' };
+const SIGN: Record<CashPart, string> = { opening: '', sales: '+', repaid: '+', toll: '+', oldIn: '+', paddy: '−', expenses: '−', advances: '−', oldOut: '−' };
+/** These only show when there is something. */
+const RARE: CashPart[] = ['toll', 'oldIn', 'oldOut'];
 function HowItAddsUp({ c }: { c: CashRow }) {
   const { t, f } = useApp();
   return (
     <details className="parts">
       <summary>{t('partsT')}</summary>
-      {(Object.entries(t('cashParts')) as [CashPart, string][]).map(([k, label]) => <div key={k}><span>{label}</span><b>{SIGN[k]}{f.rp(Number(c.parts?.[k] || 0))}</b></div>)}
+      {(Object.entries(t('cashParts')) as [CashPart, string][]).filter(([k]) => !RARE.includes(k) || Number(c.parts?.[k])).map(([k, label]) => <div key={k}><span>{label}</span><b>{SIGN[k]}{f.rp(Number(c.parts?.[k] || 0))}</b></div>)}
       <div className="sum"><span>{t('cashShouldL')}</span><b>{f.rp(Number(c.expected_rp))}</b></div>
     </details>
   );

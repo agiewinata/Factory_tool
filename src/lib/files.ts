@@ -28,10 +28,11 @@ export function receiptLink(app: App, kind: ReceiptKind, r: ReceiptRecord) {
   return waLink(phone, text);
 }
 /** Prints a receipt on the Bluetooth printer: the same text as on WhatsApp. */
-export async function printReceipt(kind: ReceiptKind, r: ReceiptRecord) {
+export const printReceipt = (kind: ReceiptKind, r: ReceiptRecord) => printText(() => receipt(getApp(), kind, r).text);
+export async function printText(text: () => string) {
   const t = getBase().t;
   try {
-    await printBytes(escposBytes(receipt(getApp(), kind, r).text));
+    await printBytes(escposBytes(text()));
     toast(t('printed'));
   } catch (e: any) {
     if (e?.name !== 'NotFoundError') toast(e?.message === 'no-write' ? t('printNoWrite') : t('printFail'));

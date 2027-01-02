@@ -2,7 +2,7 @@
 // which keeps them until there is signal.
 import { api, problem } from './api';
 import { TABLES, type Table } from './tables';
-import type { Id } from './types';
+import type { Id, Reading } from './types';
 
 export type { Table } from './tables';
 type Row = Record<string, unknown>;
@@ -33,3 +33,10 @@ export function fileUrl(path: string): Promise<string> {
   loading.catch(() => urls.delete(path));
   return loading;
 }
+
+// Scales and dryer sensors.
+export const newDeviceKey = (id: Id): Promise<{ key: string }> => api(`devices/${id}/key`, { method: 'POST', body: {} });
+/** What every scale of a mill shows right now. `empty` is only for the pretend scale of the demo: a truck without its load. */
+export const scalesNow = (mill: Id, empty = false): Promise<Reading[]> => api('readings', { query: { mill, for: empty ? 'empty' : undefined } });
+/** Everything one sensor sent since a moment. */
+export const sensorSince = (mill: Id, device: Id, since: string): Promise<Reading[]> => api('readings', { query: { mill, device, since } });

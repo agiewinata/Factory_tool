@@ -1,12 +1,16 @@
 // The list of things that need a look: losses, services, trucks, orders, permits and tax, and what people wrote themselves.
 import type { PageName } from '../pages';
 import type { Id, OrgData } from '../types';
+import { buyerRows } from './buyers.ts';
+import { dryRows } from './drying.ts';
+import { plantingRows } from './harvest.ts';
 import type { MillSnapshot } from './mill.ts';
 import type { TaxMonth } from './tax.ts';
 import { noticeRows, type NoticeRow } from './notices.ts';
 import { orderRows } from './orders.ts';
 import { permitRows } from './permits.ts';
 import { gateQueue } from './today.ts';
+import { lotRows } from './toll.ts';
 
 export interface Alert {
   id: string; mill: Id | null; millName?: string; level: 'bad' | 'warn'; kind: string; /** The page to look at. */ go?: PageName;
@@ -46,6 +50,7 @@ export function alerts(data: OrgData, snaps: MillSnapshot[], tax: TaxMonth | nul
     if (o.done || o.daysLeft == null || o.daysLeft > 2) continue;
     out.push({ id: `order:${o.id}`, weight: o.daysLeft > 0 ? 0 : 1 + Math.ceil(-o.daysLeft / 7), mill: o.mill_id, millName: nameOf(o.mill_id), level: o.daysLeft < 0 ? 'bad' : 'warn', kind: 'orderDue', buyerId: o.buyer_id, item: o.item, leftKg: o.leftKg, days: o.daysLeft, go: 'orders' });
   }
+  out.push(...workAlerts(data, ids, now).map((a) => ({ ...a, millName: nameOf(a.mill) })));
   for (const p of permitRows(data, ids, now)) {
     if (p.daysLeft == null || p.daysLeft > 30) continue;
     out.push({ id: `permit:${p.id}`, weight: p.daysLeft > 7 ? 0 : p.daysLeft >= 0 ? 1 : 2 + Math.floor(-p.daysLeft / 30), mill: p.mill_id, millName: nameOf(p.mill_id), level: p.daysLeft <= 7 ? 'bad' : 'warn', kind: 'permit', name: p.name, days: p.daysLeft, go: 'permits' });
@@ -53,6 +58,19 @@ export function alerts(data: OrgData, snaps: MillSnapshot[], tax: TaxMonth | nul
   if (tax?.yearly && tax.yearly.daysLeft >= 0 && tax.yearly.daysLeft <= 14) out.push({ id: `yearly:${tax.yearly.due}`, weight: Number(tax.yearly.daysLeft <= 3), mill: null, level: tax.yearly.daysLeft <= 3 ? 'bad' : 'warn', kind: 'yearly', days: tax.yearly.daysLeft, due: tax.yearly.due, go: 'tax' });
   if (tax && tax.total > 0 && tax.daysLeft <= 5) out.push({ id: `tax:${tax.payBy}`, weight: Number(tax.daysLeft <= 1), mill: null, level: tax.daysLeft <= 1 ? 'bad' : 'warn', kind: 'tax', days: tax.daysLeft, total: tax.total, go: 'tax' });
   return worstFirst(out);
+}
+/** Hours after which paddy in a dryer, or in the sun, was most likely forgotten. */
+const DRY_LONG = { machine: 24, sun: 72 };
+/** Jasa giling, the dryer, harvests and late buyers. A person who may not read one of these has no rows of it. */
+function workAlerts(data: OrgData, ids: Id[], now: number): Alert[] {
+  const here = (r: { mill_id: Id; _pending?: boolean }) => ids.includes(r.mill_id) && !r._pending, warn = 'warn' as const;
+  return [
+    ...lotRows(data, now).filter((l) => here(l) && l.state === 'terms').map((l) => ({ id: `terms:${l.id}`, mill: l.mill_id, level: warn, kind: 'tollTerms', who: l.who, code: l.code, go: 'toll' as const })),
+    ...lotRows(data, now).filter((l) => here(l) && l.state === 'hand' && l.left.rice > 0 && l.days >= 2).map((l) => ({ id: `hand:${l.id}`, weight: Math.floor(l.days / 7), mill: l.mill_id, level: warn, kind: 'tollHand', who: l.who, code: l.code, kg: l.left.rice, days: l.days, go: 'toll' as const })),
+    ...plantingRows(data, now).filter((p) => here(p) && p.call).map((p) => ({ id: `harvest:${p.id}`, weight: Number(p.days <= 3), mill: p.mill_id, level: warn, kind: 'harvest', farmer: p.farmer, days: p.days, kg: p.expected_kg, go: 'harvest' as const })),
+    ...buyerRows(data, ids, now).filter((b) => b.lateRp > 0).map((b) => ({ id: `late:${b.id}`, weight: Math.floor(b.lateDays / 7), mill: b.mill_id, level: b.lateDays > 14 ? 'bad' as const : warn, kind: 'buyerLate', buyer: b.name, rp: b.lateRp, days: b.lateDays, go: 'buyers' as const })),
+    ...dryRows(data, now).filter((d) => here(d) && !d.done_at && d.hours > DRY_LONG[d.how]).map((d) => ({ id: `dry:${d.id}`, weight: Math.floor(d.hours / 24), mill: d.mill_id, level: warn, kind: 'dryLong', hours: Math.round(d.hours), kg: d.wet_kg, go: 'drying' as const })),
+  ];
 }
 const RANK = { bad: 0, warn: 1 };
 export const worstFirst = (list: Alert[]): Alert[] => list.sort((a, b) => RANK[a.level] - RANK[b.level]);

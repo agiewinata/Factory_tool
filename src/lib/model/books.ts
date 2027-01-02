@@ -30,10 +30,10 @@ function paddyPerKg(months: Sums[]): (number | null)[] {
   return months.map((_, i) => (price[i] && rice[i] ? price[i]! / rice[i]! : null));
 }
 
-const empty = (month: number): BookMonth => ({
+export const emptyBook = (month: number): BookMonth => ({
   month, rice: 0, other: 0, toll: 0, income: 0, paddy: 0, costs: {}, spent: 0, profit: 0, soldKg: 0, money: { sales: 0, toll: 0, repaid: 0, oldIn: 0, paddy: 0, expenses: 0, advances: 0, oldOut: 0 }, moneyIn: 0, moneyOut: 0,
 });
-function plus(a: BookMonth, b: BookMonth): BookMonth {
+export function plusBook(a: BookMonth, b: BookMonth): BookMonth {
   const both = <K extends string>(x: Partial<Record<K, number>>, y: Partial<Record<K, number>>) =>
     Object.fromEntries([...new Set([...Object.keys(x), ...Object.keys(y)])].map((k) => [k, n(x[k as K]) + n(y[k as K])]));
   return {
@@ -48,7 +48,7 @@ function ofOneMill(books: Books, mill: Id): BookMonth[] {
   const sums = Array.from({ length: 12 }, (_, i) => sumOf(days.filter((d) => Number(d.day.slice(5, 7)) === i + 1))), perKg = paddyPerKg(sums);
   return sums.map((s, i) => {
     const month = i + 1, costs = Object.fromEntries(books.costs.filter((c) => c.mill_id === mill && c.month === month).map((c) => [c.kind, n(c.rp)]));
-    const paid = books.money.find((m) => m.mill_id === mill && m.month === month), money = { ...empty(0).money, ...paid } as BookMonth['money'];
+    const paid = books.money.find((m) => m.mill_id === mill && m.month === month), money = { ...emptyBook(0).money, ...paid } as BookMonth['money'];
     // Rice that was kept as a fee came in without buying paddy. It is income now, at what other rice costs here, and that is taken off when it is sold.
     const toll = s.tollRp + s.tollKeptKg * (perKg[i] ?? 0), income = s.saleRp + s.otherRp + toll, spent = Object.values(costs).reduce((a, x) => a + x, 0);
     const paddy = !s.saleKg ? 0 : perKg[i] == null ? null : s.saleKg * perKg[i]!;
@@ -58,6 +58,6 @@ function ofOneMill(books: Books, mill: Id): BookMonth[] {
 }
 /** The books of these mills together: the 12 months, and the whole year. */
 export function bookYear(books: Books, mills: Id[]): { months: BookMonth[]; year: BookMonth } {
-  const months = mills.map((m) => ofOneMill(books, m)).reduce((a, b) => a.map((x, i) => plus(x, b[i])), Array.from({ length: 12 }, (_, i) => empty(i + 1)));
-  return { months, year: months.reduce(plus, empty(0)) };
+  const months = mills.map((m) => ofOneMill(books, m)).reduce((a, b) => a.map((x, i) => plusBook(x, b[i])), Array.from({ length: 12 }, (_, i) => emptyBook(i + 1)));
+  return { months, year: months.reduce(plusBook, emptyBook(0)) };
 }

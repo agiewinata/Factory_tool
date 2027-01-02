@@ -39,7 +39,7 @@ export function downloadBooks({ months, year: total }: { months: M.BookMonth[]; 
   const header = [`${name} ${year}`, ...months.map((b) => f.monthName(b.month, year)), t('total')];
   saveFile(makeWorkbook([
     { name: t('bookProfit'), header, rows: [
-      line(t('bookRice'), (b) => b.rice), line(t('bookOther'), (b) => b.other), line(t('bookIncome'), (b) => b.income), line(t('bookPaddy'), (b) => b.paddy),
+      line(t('bookRice'), (b) => b.rice), line(t('bookOther'), (b) => b.other), line(t('bookToll'), (b) => b.toll), line(t('bookIncome'), (b) => b.income), line(t('bookPaddy'), (b) => b.paddy),
       ...M.EXPENSE_KINDS.map((k) => line(kinds[k], (b) => b.costs[k] ?? 0)), line(t('bookNet'), (b) => b.profit),
     ] },
     { name: t('bookMoney'), header, rows: [...[...M.MONEY_IN, ...M.MONEY_OUT].map((k) => line(names[k], (b) => b.money[k])), line(t('bookLeft'), (b) => b.moneyIn - b.moneyOut)] },

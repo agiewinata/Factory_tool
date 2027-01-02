@@ -5,7 +5,10 @@ import { desk } from './en-desk.ts';
 import { figures } from './en-figures.ts';
 import { legal } from './en-legal.ts';
 import { record } from './en-record.ts';
+import { credit } from './en-credit.ts';
+import { toll } from './en-toll.ts';
 import { watch } from './en-watch.ts';
+import { yard } from './en-yard.ts';
 
 export const en: Words = {
   pages: {
@@ -24,9 +27,12 @@ export const en: Words = {
     settings: ['Settings', 'Company, language, team and security.'],
     mills: ['Mill settings', 'Capacity, milling cost, prices and location.'], stock: ['Count stock', 'Type what is really in the warehouse. The difference is worked out by itself.'],
     team: ['Team', 'Who works at this mill, and their role.'], backup: ['Data backup', 'Every record in one Excel file.'],
+    toll: ['Milling for others', 'Paddy of others, kept apart from the mill\'s own stock.'], quality: ['Rice quality', 'What was measured of each batch, and a sheet for the buyer.'], drying: ['Dryer', 'Weight and moisture, before and after drying.'],
+    harvest: ['Harvest calendar', 'Which farmers harvest, and when.'], buyers: ['Buyers', 'What they owe, their limit, and reminders.'], bank: ['Report for a bank', 'The business over 12 months, ready to print.'],
+    devices: ['Scales & sensors', 'Weight and moisture come in by themselves, without typing.'], import: ['Move in from Excel', 'Old records, all at once from one file.'],
     people: ['Personal details of farmers and buyers', 'Erase a phone number and village when the person asks.'], 'two-step': ['2-step login', 'A code from your phone, besides the password.'],
   },
-  booksG: 'Records & stock', moneyG: 'Money',
+  booksG: 'Records & stock', workG: 'Milling & quality', moneyG: 'Money',
   side: {
     add: 'Record',
     names: { history: 'Records', changes: 'Who changed what', cash: 'Cash box', advances: 'Farmer advances', margin: 'Buying price' },
@@ -43,7 +49,7 @@ export const en: Words = {
   be: 'Break-even', month: 'A month at full capacity', hpp: 'HPP',
   see: 'Open mill', done: 'Done', allDone: 'Nothing needs a look.',
   addT: 'Record what?', aTruck: 'Truck in', aTruckS: 'Record a truck waiting at the gate', aBuy: 'Buy paddy', aBuyS: 'Weigh and record paddy from a farmer',
-  aMill: 'Milling result', aMillS: 'How much rice came out of the paddy', aSell: 'Sell', aSellS: 'Record a delivery to a buyer',
+  aMill: 'Milling result', aMillS: 'How much rice came out of the paddy', aToll: 'Take in paddy of others', aTollS: 'Milling for others: the paddy is not yours', aSell: 'Sell', aSellS: 'Record a delivery to a buyer',
   step: 'Step', which: 'Which mill?', who: 'Which farmer?', toWho: 'Which buyer?', whatItem: 'Selling what?',
   weight: 'How heavy?', moistQ: 'Moisture?', paddyKg: 'Paddy milled', riceKg: 'Rice out', priceQ: 'Price per kg?',
   check: 'Check first', next: 'Next', save: 'Save', saved: 'Saved.', close: 'Close', cancel: 'Cancel',
@@ -105,6 +111,9 @@ export const en: Words = {
     buy: (e: any, f: Fmt): string => `${f.kg(e.kg)} of paddy${e.who ? ' from ' + e.who : ''} came in`,
     mill: (e: any, f: Fmt): string => `${f.kg(e.kg)} of rice out, ${f.pct(e.yield)} yield`,
     sell: (e: any, f: Fmt, items: Record<Item, string>): string => `${f.kg(e.kg)} of ${items[e.item as Item].toLowerCase()} shipped${e.who ? ' to ' + e.who : ''}`,
+    tollIn: (e: any, f: Fmt): string => `${f.kg(e.kg)} of paddy from ${e.who || 'somebody'} came in to be milled`,
+    tollMill: (e: any, f: Fmt): string => `${f.kg(e.kg)} of rice out for ${e.who || 'somebody'}`,
+    tollOut: (e: any, f: Fmt, items: Record<Item, string>): string => `${f.kg(e.kg)} of ${items[e.item as Item].toLowerCase()} handed to ${e.who}`,
   },
   al: {
     own: (a: any, f: any): [string, string] => [a.body, `${a.author}, ${f.when(a.at)}${a.due ? ` · ${a.days < 0 ? `${-a.days} days late` : a.days === 0 ? 'due today' : `${a.days} days left`}` : ''}`],
@@ -119,6 +128,11 @@ export const en: Words = {
     permit: (a: any): [string, string] => [a.days < 0 ? `${a.name} has ended` : a.days === 0 ? `${a.name} ends today` : `${a.name} ends in ${a.days} ${a.days === 1 ? 'day' : 'days'}`, `${a.millName ? a.millName + ' · ' : ''}Renew it before it is late.`],
     yearly: (a: any): [string, string] => [`Yearly tax return due ${a.days === 0 ? 'today' : `in ${a.days} days`}`, 'File it through Coretax at pajak.go.id, or ask a tax adviser.'],
     tax: (a: any, f: Fmt): [string, string] => [`Tax of ${f.jt(a.total)} is due ${a.days <= 0 ? 'today' : `in ${a.days} days`}`, 'Pay by the 15th.'],
+    tollTerms: (a: any): [string, string] => [`The milling fee for ${a.who} is not set`, `Lot ${a.code}: set what was agreed, so the fee and the rice can be worked out.`],
+    tollHand: (a: any, f: Fmt): [string, string] => [`${f.kg(a.kg)} of rice for ${a.who} waits to be handed over`, `Lot ${a.code}, for ${a.days} days.`],
+    harvest: (a: any, f: Fmt): [string, string] => [`${a.farmer} ${a.days < 0 ? 'should have harvested by now' : a.days === 0 ? 'harvests today' : `harvests in ${a.days} days`}`, `About ${f.kg(a.kg)} of paddy. Call before someone else buys it.`],
+    buyerLate: (a: any, f: Fmt): [string, string] => [`${a.buyer} is late with ${f.jt(a.rp)}`, `${a.days} days past the due date. Send a reminder from the Buyers page.`],
+    dryLong: (a: any, f: Fmt): [string, string] => [`Paddy has been in the dryer for ${a.hours} hours`, `${f.kg(a.kg)}. Record the result if it is out.`],
     okWait: (a: any): [string, string] => [`${a.count} ${a.count === 1 ? 'record waits' : 'records wait'} for your approval`, 'Advances, expenses or payments above the limit you set.'],
   },
   savedMsg: {
@@ -152,5 +166,8 @@ export const en: Words = {
   ...record,
   ...desk,
   ...figures,
+  ...toll,
+  ...yard,
+  ...credit,
   mailErr: 'The email cannot be sent right now. Try again later.', linkOld: 'This link no longer works. Ask for a new one from Forgot your password.', hideRow: 'Delete record',
 };

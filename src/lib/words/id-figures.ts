@@ -17,9 +17,9 @@ export const figures = {
   // accounting
   periodL: 'Waktu', wholeYear: 'Setahun', pYear: 'Setahun', sentLater: (when: string) => `terkirim ${when}`,
   bookProfit: 'Untung rugi', bookMoney: 'Uang masuk dan keluar', bookMonths: 'Per bulan', bookMonth: 'Bulan',
-  bookRice: 'Penjualan beras', bookOther: 'Penjualan menir, dedak, sekam', bookIncome: 'Pendapatan', bookPaddy: 'Gabah untuk beras yang terjual', bookNoPrice: 'harga atau rendemen belum ada', bookCosts: 'Biaya', bookNet: 'Untung bersih',
+  bookRice: 'Penjualan beras', bookOther: 'Penjualan menir, dedak, sekam', bookToll: 'Ongkos jasa giling', bookIncome: 'Pendapatan', bookPaddy: 'Gabah untuk beras yang terjual', bookNoPrice: 'harga atau rendemen belum ada', bookCosts: 'Biaya', bookNet: 'Untung bersih',
   bookWhy: 'Di sini untung dihitung dari beras yang terjual. Kalender untung menghitung beras yang digiling, jadi angkanya berbeda di bulan saat stok beras naik atau turun.',
   bookIn: 'Uang masuk', bookOut: 'Uang keluar', bookLeft: 'Selisih', bookCash: 'Selisih uang',
-  moneyNames: { sales: 'Dibayar pembeli', repaid: 'Kasbon dibayar kembali', paddy: 'Dibayar ke petani', expenses: 'Pengeluaran', advances: 'Kasbon diberikan' } satisfies Record<MoneyKey, string>,
+  moneyNames: { sales: 'Dibayar pembeli', repaid: 'Kasbon dibayar kembali', paddy: 'Dibayar ke petani', expenses: 'Pengeluaran', advances: 'Kasbon diberikan', toll: 'Ongkos jasa giling', oldIn: 'Tagihan lama dibayar', oldOut: 'Utang lama ke petani dibayar' } satisfies Record<MoneyKey, string>,
   bookMoneyWhy: 'Hanya yang benar-benar sudah dibayar, tunai dan transfer, di bulan pembayarannya.', bookAdvice: 'Pembukuan sederhana dari catatan di aplikasi. Untuk laporan pajak, cek dengan akuntan.',
 };
