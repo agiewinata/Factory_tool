@@ -1,0 +1,188 @@
+http://localhost:4174/history
+Riwayat · Giling
+Karawang
+Riwayat
+
+Semua catatan, bisa diunduh sebagai file Excel.
+
+Pembelian
+Giling
+Penjualan
+7 hari
+Bulan ini
+Bulan lalu
+30 hari
+90 hari
+Setahun
+23 Des – 29 Des
+26 catatan
+Berat
+100,4 t
+Total
+Rp856,2 jt
+Unduh Excel
+Pak Ujang
+29 Des 10.20 · 4.200 kg · 23,0%
+Perbaiki
+Rp36.015.000
+Rp8.575/kg · Belum dibayar
+Bu Sri
+29 Des 09.11 · 4.910 kg · 20,4%
+Perbaiki
+Rp42.103.250
+Rp8.575/kg · Belum dibayar
+Pak Kasim
+29 Des 08.20 · 3.036 kg · 20,1%
+Perbaiki
+Rp26.109.600
+Rp8.600/kg · Belum dibayar
+Pak Sanusi
+29 Des 07.16 · 6.054 kg · 24,5%
+Perbaiki
+Rp51.004.950
+Rp8.425/kg · Belum dibayar
+Pak Warsito
+28 Des 11.01 · 888 kg · 20,5%
+Perbaiki
+Rp7.548.000
+Rp8.500/kg · Lunas
+Bu Sri
+28 Des 09.23 · 1.705 kg · 24,3%
+Perbaiki
+Rp14.364.625
+Rp8.425/kg · Lunas
+Bu Tarsih
+28 Des 07.50 · 3.284 kg · 19,0%
+Perbaiki
+Rp28.242.400
+Rp8.600/kg · Belum dibayar
+Bu Wati
+28 Des 07.19 · 6.056 kg · 22,0%
+Perbaiki
+Rp51.476.000
+Rp8.500/kg · Belum dibayar
+Bu Narti
+26 Des 13.47 · 3.710 kg · 24,6%
+Perbaiki
+Rp31.164.000
+Rp8.400/kg · Lunas, transfer
+Pak Sanusi
+26 Des 12.07 · 5.415 kg · 22,3%
+Perbaiki
+Rp46.027.500
+Rp8.500/kg · Lunas, transfer
+Pak Asep
+26 Des 10.59 · 3.429 kg · 24,7%
+Perbaiki
+Rp28.803.600
+Rp8.400/kg · Lunas, transfer
+Bu Tarsih
+26 Des 09.04 · 1.582 kg · 20,7%
+Perbaiki
+Rp13.447.000
+Rp8.500/kg · Lunas
+Pak Ujang
+26 Des 08.37 · 4.296 kg · 24,8%
+Perbaiki
+Rp36.086.400
+Rp8.400/kg · Lunas, transfer
+Pak Rahmat
+26 Des 06.56 · 4.865 kg · 24,8%
+Perbaiki
+Rp40.622.750
+Rp8.350/kg · Lunas, transfer
+Pak Endang
+25 Des 10.39 · 5.749 kg · 19,3%
+Perbaiki
+Rp49.297.675
+Rp8.575/kg · Lunas, transfer
+Pak Warsito
+25 Des 09.46 · 742 kg · 24,3%
+Perbaiki
+Rp6.214.250
+Rp8.375/kg · Lunas
+Bu Sri
+25 Des 08.36 · 3.884 kg · 20,6%
+Perbaiki
+Rp33.305.300
+Rp8.575/kg · Lunas, transfer
+Pak Darto
+25 Des 06.58 · 3.160 kg · 22,0%
+Perbaiki
+Rp26.860.000
+Rp8.500/kg · Lunas, transfer
+Pak Kasim
+24 Des 10.51 · 5.416 kg · 19,1%
+Perbaiki
+Rp46.306.800
+Rp8.550/kg · Lunas, transfer
+Bu Tarsih
+24 Des 09.19 · 4.652 kg · 20,9%
+Perbaiki
+Rp39.542.000
+Rp8.500/kg · Lunas, transfer
+Bu Wati
+24 Des 08.39 · 1.880 kg · 19,8%
+Perbaiki
+Rp16.121.000
+Rp8.575/kg · Lunas
+Pak Rahmat
+24 Des 06.43 · 4.975 kg · 20,6%
+Perbaiki
+Rp42.411.875
+Rp8.525/kg · Lunas, transfer
+Pak Endang
+23 Des 10.59 · 5.734 kg · 21,3%
+Perbaiki
+Rp48.452.300
+Rp8.450/kg · Lunas, transfer
+Bu Narti
+23 Des 09.17 · 4.467 kg · 23,5%
+Perbaiki
+Rp37.522.800
+Rp8.400/kg · Lunas, transfer
+Pak Sanusi
+23 Des 07.48 · 3.125 kg · 20,2%
+Perbaiki
+Rp30.078.125
+Rp9.625/kg · Lunas, transfer
+Pak Ujang
+23 Des 06.28 · 3.169 kg · 19,4%
+Perbaiki
+Rp27.094.950
+Rp8.550/kg · Lunas, transfer
+Beranda
+Untung
+8
+Peringatan
+Lainnya
+Perbaiki catatan
+
+Ubah yang salah, lalu simpan. Catatan ini menggantikan yang lama, dengan tanggal yang sama.
+
+Pabrik
+Karawang
+Petani
+Pak Sanusi
+Ubah
+Berat
+6.165 kg
+Ubah
+Potongan (kg)
+−111 kg
+Kadar air
+24,5%
+Ubah
+Harga
+Rp8.425 / kg
+Ubah
+Total
+Rp51.004.950
+Potongan (kg) (boleh dikosongkan)
+Pembayaran
+Belum dibayar
+Lunas, tunai
+Lunas, transfer
+Ambil foto timbangan
+Simpan perbaikan
+Hapus catatan ini

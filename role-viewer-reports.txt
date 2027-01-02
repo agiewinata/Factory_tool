@@ -1,0 +1,16 @@
+http://localhost:4173/reports
+Laporan · Giling
+Karawang
+Laporan
+
+Lapor ke pemilik, dan baca balasannya.
+
+Belum selesai
+
+Tidak ada laporan yang menunggu.
+
+Beranda
+Untung
+3
+Peringatan
+Lainnya

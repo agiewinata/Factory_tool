@@ -1,0 +1,131 @@
+http://localhost:4174/books
+Pembukuan · Giling
+Giling
+ID
+EN
+Pabrik yang dibuka
+Karawang
+Catat
+Semua pabrik
+Beranda
+Peringatan
+8
+Laporan
+1
+Catatan & stok
+Catatan
+Petani
+Hitung stok
+Detail pabrik
+Uang
+Pembukuan
+Bayar & tagih
+Pengeluaran
+Uang kas
+Kasbon petani
+Hitung harga beli
+Pesanan
+Persetujuan
+4
+Pengawasan
+Tanda bahaya
+3
+Siapa mengubah
+Izin & pajak
+Izin usaha
+1
+Pajak
+
+Contoh: PB Sumber Rejeki
+
+Pengaturan
+Karawang / Pembukuan
+Tekan 1 sampai 9 untuk buka pabrik
+Pembukuan
+
+Untung rugi dan uang yang masuk dan keluar.
+
+Karawang
+Semua pabrik
+2026
+Waktu
+Setahun
+Januari
+Februari
+Maret
+April
+Mei
+Juni
+Juli
+Agustus
+September
+Oktober
+November
+Desember
+Untung rugi
+Penjualan beras
+2.974,7 t
+Rp44.174.810.625
+Penjualan menir, dedak, sekam
+Rp3.039.942.500
+Pendapatan
+Rp47.214.753.125
+Gabah untuk beras yang terjual
+−Rp44.559.124.550
+Solar
+−Rp345.900.000
+Listrik
+−Rp420.000.000
+Upah
+−Rp633.400.000
+Perbaikan
+−Rp81.600.000
+Angkut
+−Rp180.850.000
+Lainnya
+−Rp223.650.000
+Biaya
+−Rp46.444.524.550
+Untung bersih
+Rp770.228.575
+
+Di sini untung dihitung dari beras yang terjual. Kalender untung menghitung beras yang digiling, jadi angkanya berbeda di bulan saat stok beras naik atau turun.
+
+Uang masuk dan keluar
+Dibayar pembeli
+Rp47.178.045.000
+Kasbon dibayar kembali
+Rp1.000.000
+Uang masuk
+Rp47.179.045.000
+Dibayar ke petani
+−Rp44.626.019.150
+Pengeluaran
+−Rp1.885.400.000
+Kasbon diberikan
+−Rp27.000.000
+Uang keluar
+−Rp46.538.419.150
+Selisih
+Rp640.625.850
+
+Hanya yang benar-benar sudah dibayar, tunai dan transfer, di bulan pembayarannya.
+
+Per bulan
+Bulan	Pendapatan	Biaya	Untung bersih	Selisih uang
+Januari	Rp4,04 M	Rp4,07 M	−Rp22,4 jt	−Rp93,1 jt
+Februari	Rp3,46 M	Rp3,36 M	Rp99,5 jt	Rp243,2 jt
+Maret	Rp4,08 M	Rp3,82 M	Rp252,6 jt	Rp160,3 jt
+April	Rp3,88 M	Rp3,68 M	Rp199,8 jt	Rp300,4 jt
+Mei	Rp3,89 M	Rp3,76 M	Rp132,5 jt	Rp87,6 jt
+Juni	Rp4,01 M	Rp3,96 M	Rp44,8 jt	−Rp52,8 jt
+Juli	Rp4,08 M	Rp4,11 M	−Rp28,0 jt	−Rp24,0 jt
+Agustus	Rp3,90 M	Rp3,88 M	Rp12,7 jt	Rp228,8 jt
+September	Rp3,94 M	Rp3,89 M	Rp48,5 jt	Rp27,5 jt
+Oktober	Rp4,21 M	Rp4,18 M	Rp28,2 jt	−Rp326,6 jt
+November	Rp3,95 M	Rp4,01 M	−Rp62,4 jt	Rp180,4 jt
+Desember	Rp3,79 M	Rp3,73 M	Rp64,4 jt	−Rp91,1 jt
+Total	Rp47,21 M	Rp46,44 M	Rp770,2 jt	Rp640,6 jt
+Unduh Excel
+
+Pembukuan sederhana dari catatan di aplikasi. Untuk laporan pajak, cek dengan akuntan.

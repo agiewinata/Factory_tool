@@ -1,0 +1,183 @@
+http://localhost:4174/history
+Riwayat · Giling
+Giling
+ID
+EN
+Pabrik yang dibuka
+Karawang
+Catat
+Semua pabrik
+Beranda
+Peringatan
+8
+Laporan
+1
+Catatan & stok
+Catatan
+Petani
+Hitung stok
+Detail pabrik
+Uang
+Pembukuan
+Bayar & tagih
+Pengeluaran
+Uang kas
+Kasbon petani
+Hitung harga beli
+Pesanan
+Persetujuan
+4
+Pengawasan
+Tanda bahaya
+3
+Siapa mengubah
+Izin & pajak
+Izin usaha
+1
+Pajak
+
+Contoh: PB Sumber Rejeki
+
+Pengaturan
+Karawang / Riwayat
+Tekan 1 sampai 9 untuk buka pabrik
+Riwayat
+
+Semua catatan, bisa diunduh sebagai file Excel.
+
+Pembelian
+Giling
+Penjualan
+7 hari
+Bulan ini
+Bulan lalu
+30 hari
+90 hari
+Setahun
+23 Des – 29 Des
+24 catatan
+Berat
+84,3 t
+Total
+Rp912,6 jt
+Unduh Excel
+Grosir Bu Mulyani
+29 Des 07.42 · 6.200 kg beras
+Perbaiki
+Rp94.705.000
+Rp15.275/kg · Belum dibayar
+Pabrik tahu Pak Juhri
+28 Des 15.24 · 9.025 kg sekam
+Perbaiki
+Rp2.707.500
+Rp300/kg · Belum dibayar
+Ternak bebek Pak Karsa
+28 Des 15.24 · 4.125 kg dedak
+Perbaiki
+Rp17.325.000
+Rp4.200/kg · Belum dibayar
+Toko Pak Dadang
+28 Des 14.50 · 625 kg beras
+Perbaiki
+Rp9.640.625
+Rp15.425/kg · Belum dibayar
+Kios Mbak Wulan
+28 Des 10.29 · 850 kg beras
+Perbaiki
+Rp13.111.250
+Rp15.425/kg · Lunas
+Agen Pak Tatang
+28 Des 07.42 · 6.400 kg beras
+Perbaiki
+Rp97.760.000
+Rp15.275/kg · Belum dibayar
+Tepung beras Bu Ijah
+26 Des 15.24 · 1.950 kg menir
+Perbaiki
+Rp13.650.000
+Rp7.000/kg · Lunas, transfer
+Katering Bu Yanti
+26 Des 14.59 · 375 kg beras
+Perbaiki
+Rp5.784.375
+Rp15.425/kg · Belum dibayar
+Agen Pak Hendra
+26 Des 13.54 · 5.650 kg beras
+Perbaiki
+Rp86.303.750
+Rp15.275/kg · Belum dibayar
+Toko Pak Dadang
+26 Des 10.16 · 1.050 kg beras
+Perbaiki
+Rp16.196.250
+Rp15.425/kg · Lunas
+Agen Pak Hendra
+26 Des 08.06 · 6.000 kg beras
+Perbaiki
+Rp91.800.000
+Rp15.300/kg · Belum dibayar
+Katering Bu Yanti
+25 Des 15.17 · 900 kg beras
+Perbaiki
+Rp13.882.500
+Rp15.425/kg · Lunas, transfer
+Agen Pak Hendra
+25 Des 13.54 · 5.300 kg beras
+Perbaiki
+Rp80.957.500
+Rp15.275/kg · Belum dibayar
+Toko Pak Dadang
+25 Des 10.20 · 850 kg beras
+Perbaiki
+Rp13.111.250
+Rp15.425/kg · Lunas
+Toko Bu Lastri
+25 Des 08.06 · 1.500 kg beras
+Perbaiki
+Rp22.950.000
+Rp15.300/kg · Belum dibayar
+Pabrik tahu Pak Juhri
+24 Des 15.24 · 8.975 kg sekam
+Perbaiki
+Rp2.692.500
+Rp300/kg · Lunas, transfer
+Ternak bebek Pak Karsa
+24 Des 15.24 · 4.000 kg dedak
+Perbaiki
+Rp16.800.000
+Rp4.200/kg · Lunas, transfer
+Katering Bu Yanti
+24 Des 15.14 · 900 kg beras
+Perbaiki
+Rp13.882.500
+Rp15.425/kg · Lunas, transfer
+Toko Bu Lastri
+24 Des 10.19 · 1.175 kg beras
+Perbaiki
+Rp18.124.375
+Rp15.425/kg · Lunas
+Agen Pak Tatang
+24 Des 07.42 · 5.450 kg beras
+Perbaiki
+Rp83.248.750
+Rp15.275/kg · Belum dibayar
+Toko Pak Dadang
+23 Des 15.05 · 350 kg beras
+Perbaiki
+Rp5.390.000
+Rp15.400/kg · Lunas, transfer
+Agen Pak Hendra
+23 Des 13.54 · 5.100 kg beras
+Perbaiki
+Rp77.775.000
+Rp15.250/kg · Lunas, transfer
+Toko Bu Lastri
+23 Des 10.14 · 1.000 kg beras
+Perbaiki
+Rp15.400.000
+Rp15.400/kg · Lunas
+Agen Pak Hendra
+23 Des 08.06 · 6.500 kg beras
+Perbaiki
+Rp99.450.000
+Rp15.300/kg · Lunas, transfer

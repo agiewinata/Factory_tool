@@ -1,0 +1,76 @@
+http://localhost:4174/settings/team
+Tim · Giling
+Giling
+ID
+EN
+Pabrik yang dibuka
+Karawang
+Catat
+Semua pabrik
+Beranda
+Peringatan
+8
+Laporan
+1
+Catatan & stok
+Catatan
+Petani
+Hitung stok
+Detail pabrik
+Uang
+Pembukuan
+Bayar & tagih
+Pengeluaran
+Uang kas
+Kasbon petani
+Hitung harga beli
+Pesanan
+Persetujuan
+4
+Pengawasan
+Tanda bahaya
+3
+Siapa mengubah
+Izin & pajak
+Izin usaha
+1
+Pajak
+
+Contoh: PB Sumber Rejeki
+
+Pengaturan
+Karawang / Pengaturan / Tim
+Tekan 1 sampai 9 untuk buka pabrik
+Tim
+
+Siapa yang bekerja di pabrik ini, dan perannya.
+
+pemilik@contoh.id (Anda)
+Pemilik · Semua pabrik
+wawan@contoh.id
+Manajer · Karawang
+Hapus
+rina@contoh.id
+Petugas gerbang · Karawang
+Hapus
+dedi@contoh.id
+Operator · Karawang
+Hapus
+yuni@contoh.id
+Akuntan · Semua pabrik
+Hapus
+Email
+Peran
+Pemilik
+Manajer
+Petugas gerbang
+Operator
+Akuntan
+Hanya lihat
+Pabrik
+Karawang
+Semua pabrik
+
+Orang ini daftar sendiri dengan email ini, lalu langsung bisa masuk.
+
+Tambah orang

@@ -1,0 +1,56 @@
+http://localhost:4173/mill
+Detail pabrik · Giling
+Karawang
+Karawang
+
+Jalan
+12 t / hari
+Rendemen –
+
+Masuk
+14,3 t
+Gabah
+Giling
+Beras
+Kirim
+Rendemen
+–
+Beras hari ini
+10,3 t
+Mesin
+Pemecah kulit
+servis 28 hari lalu
+Segera servis · tiap 30 hari
+Pemutih
+servis 18 hari lalu
+Kondisi baik · tiap 60 hari
+Pengilap
+servis 33 hari lalu
+Kondisi baik · tiap 60 hari
+Pemilah warna
+servis 47 hari lalu
+Kondisi baik · tiap 90 hari
+Pengering
+servis 12 hari lalu
+Kondisi baik · tiap 45 hari
+Pembelian hari ini
+Pak Darto
+10.55 · 4.767 kg · 19,2%
+Rp8.550
+per kg
+Pak Sanusi
+09.37 · 1.439 kg · 25,3%
+Rp8.350
+per kg
+Pak Asep
+08.03 · 3.169 kg · 21,3%
+Rp8.500
+per kg
+Bu Wati
+06.40 · 4.924 kg · 22,8%
+Rp8.425
+per kg
+Beranda
+1
+Peringatan
+Lainnya

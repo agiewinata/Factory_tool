@@ -1,0 +1,75 @@
+http://localhost:4174/privasi.html
+Kebijakan privasi · Giling
+Giling
+
+Kebijakan privasi
+
+Untuk petani, pembeli dan staf penggilingan yang memakai aplikasi Giling. Berlaku sejak 24 Desember 2026.
+
+English
+Siapa yang menyimpan data Anda
+
+Perusahaan penggilingan yang memakai Giling ("kami"). Kami yang memutuskan data apa yang dicatat dan untuk apa. Pertanyaan atau permintaan tentang data Anda bisa disampaikan langsung ke pemilik penggilingan.
+
+Data apa yang kami catat
+Petani: nama, desa, nomor HP (kalau Anda memberikannya), berat dan kadar air gabah, harga, apakah sudah dibayar, dan kasbon (uang yang Anda pinjam dan yang sudah dikembalikan).
+Pembeli: nama, jenis usaha, nomor HP (kalau Anda memberikannya), barang yang dibeli, harga, dan apakah sudah dibayar.
+Staf: alamat email, peran, siapa mencatat, menghapus, menyetujui atau melunasi apa dan kapan, dan hitungan uang kas.
+Foto timbangan: kalau pabrik memakainya, foto angka di timbangan saat gabah ditimbang. Foto ini bisa saja menampilkan truk atau orang di dekat timbangan.
+Laporan dan dokumen: laporan dan peringatan yang ditulis staf, dengan foto kalau ada, dan dokumen izin usaha yang diunggah pemilik atau manajer.
+
+Kami tidak meminta KTP, rekening bank, lokasi HP, foto wajah atau data kesehatan.
+
+Untuk apa
+Mencatat pembelian, penggilingan dan penjualan, dan menghitung stok dan untung.
+Mengirim nota ke WhatsApp Anda, dan mencatat siapa yang masih harus dibayar.
+Pembukuan dan pajak.
+
+Data Anda tidak dijual, tidak dipakai untuk iklan, dan tidak dibagikan ke pihak lain, kecuali jika diwajibkan hukum.
+
+Dasar kami
+
+Jual beli antara Anda dan kami (nama, berat, harga, pembayaran), kewajiban pembukuan dan pajak, dan izin Anda untuk nomor HP. Staf diminta bertanya dulu sebelum menyimpan nomor HP.
+
+Siapa yang bisa melihat
+
+Hanya staf kami, dan hanya bagian yang dibutuhkan pekerjaannya. Contohnya, petugas timbangan tidak bisa melihat data penjualan. Data disimpan di layanan database Neon, di server di Singapura, dan dikunci dengan aturan akses. Semua perubahan tercatat.
+
+Berapa lama disimpan
+
+Selama dibutuhkan untuk usaha, dan selama yang diwajibkan aturan pembukuan dan pajak. Untuk catatan keuangan, itu biasanya 10 tahun. Nomor HP dan desa bisa dihapus kapan saja kalau Anda minta.
+
+Hak Anda
+
+Sesuai UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi, Anda boleh:
+
+bertanya data apa yang kami simpan tentang Anda, dan meminta salinannya;
+meminta data yang salah diperbaiki;
+meminta nomor HP dan desa Anda dihapus, dan menarik izin Anda. Nama dan catatan jual beli tetap disimpan karena aturan pembukuan;
+mengajukan keberatan.
+
+Sampaikan ke pemilik penggilingan. Kami menjawab secepatnya.
+
+Kalau terjadi kebocoran
+
+Kalau data Anda bocor, kami memberi tahu Anda paling lambat 3 × 24 jam setelah kami mengetahuinya, beserta apa yang terjadi dan apa yang kami lakukan.
+
+Catatan untuk pemilik: ini contoh kebijakan. Sesuaikan dengan cara kerja penggilingan Anda, dan tanyakan ke ahli hukum jika perlu.
+
+English
+
+Who keeps your data: the rice mill company that uses Giling ("we"). Ask the mill's owner about anything to do with your data.
+
+What we record: for farmers, your name, village, phone number (if you give it), paddy weight and moisture, price, whether you were paid, and advances (money you borrowed and paid back). For buyers, your name, kind of business, phone number (if you give it), what you bought, price and whether you paid. For staff, your email, role, who recorded, deleted, approved or paid what and when, and cash counts. If the mill uses them, a photo of the scale's reading when paddy is weighed; it may also show a truck or people near the scale. Reports and warnings that staff write, with a photo if there is one, and the business permits that the owner or a manager uploads. We do not ask for ID cards, bank accounts, phone location, photos of faces or health data.
+
+Why: to record purchases, milling and sales, to work out stock and profit, to send receipts to your WhatsApp, to track who is still owed money, and for bookkeeping and tax. Your data is not sold, not used for ads, and not shared with anyone else unless the law requires it.
+
+Our grounds: the sale between you and us, bookkeeping and tax duties, and your permission for your phone number.
+
+Who can see it: only our staff, and only the parts their job needs. It is stored with the Neon database service, on servers in Singapore, locked by access rules. Every change is logged.
+
+How long: as long as the business and bookkeeping and tax rules need it. For financial records that is usually 10 years. Your phone number and village can be erased whenever you ask.
+
+Your rights under Indonesia's Personal Data Protection Law (No. 27/2022): to know what we keep about you and get a copy, to have mistakes corrected, to have your phone number and village erased and withdraw your permission (your name and sales records stay, because of bookkeeping rules), and to object. Tell the mill's owner.
+
+If there is a leak: we tell you within 3 × 24 hours of finding out, with what happened and what we are doing about it.

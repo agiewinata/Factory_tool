@@ -1,0 +1,94 @@
+http://localhost:4174/orders
+Pesanan · Giling
+Giling
+ID
+EN
+Pabrik yang dibuka
+Karawang
+Catat
+Semua pabrik
+Beranda
+Peringatan
+8
+Laporan
+1
+Catatan & stok
+Catatan
+Petani
+Hitung stok
+Detail pabrik
+Uang
+Pembukuan
+Bayar & tagih
+Pengeluaran
+Uang kas
+Kasbon petani
+Hitung harga beli
+Pesanan
+Persetujuan
+4
+Pengawasan
+Tanda bahaya
+3
+Siapa mengubah
+Izin & pajak
+Izin usaha
+1
+Pajak
+
+Contoh: PB Sumber Rejeki
+
+Pengaturan
+Karawang / Pesanan
+Tekan 1 sampai 9 untuk buka pabrik
+Pesanan
+
+Pesanan pembeli.
+
+Pesanan berjalan
+3
+10,5 t belum dikirim
+Terlambat
+0
+Belum selesai
+Toko Bu Lastri
+Beras ·
+31 Des, 2 hari lagi
+· Rp15.300/kg
+1.500 kg
+1.500 dari 3.000 kg terkirim
+Tutup
+Katering Bu Yanti
+Beras ·
+3 Jan, 5 hari lagi
+· Rp15.325/kg
+1.500 kg
+0 dari 1.500 kg terkirim
+Tutup
+Agen Pak Hendra
+Beras ·
+6 Jan, 8 hari lagi
+· Rp15.300/kg
+7.500 kg
+12.500 dari 20.000 kg terkirim
+Tutup
+Catat pesanan
+Pembeli
+Barang
+Beras
+Menir
+Dedak
+Sekam
+kg
+Harga per kg (boleh kosong)
+Kirim paling lambat (boleh kosong)
+Catatan
+
+Saat mencatat penjualan ke pembeli ini, pilih pesanannya supaya sisa kiriman terhitung.
+
+Simpan
+Sudah selesai
+Grosir Bu Mulyani
+Beras · 8 Des · Rp15.225/kg
+0 kg
+12.000 dari 12.000 kg terkirim

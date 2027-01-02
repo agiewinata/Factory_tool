@@ -1,0 +1,119 @@
+http://localhost:4174/farmers
+Petani · Giling
+Giling
+ID
+EN
+Pabrik yang dibuka
+Karawang
+Catat
+Semua pabrik
+Beranda
+Peringatan
+8
+Laporan
+1
+Catatan & stok
+Catatan
+Petani
+Hitung stok
+Detail pabrik
+Uang
+Pembukuan
+Bayar & tagih
+Pengeluaran
+Uang kas
+Kasbon petani
+Hitung harga beli
+Pesanan
+Persetujuan
+4
+Pengawasan
+Tanda bahaya
+3
+Siapa mengubah
+Izin & pajak
+Izin usaha
+1
+Pajak
+
+Contoh: PB Sumber Rejeki
+
+Pengaturan
+Karawang / Petani
+Tekan 1 sampai 9 untuk buka pabrik
+Petani
+
+Yang dijual tiap petani, dan yang belum beres.
+
+Petani
+12
+12 pernah menjual ke sini
+Sisa kasbon semua petani
+Rp9,0 jt
+3 petani
+Cari nama, desa, atau nomor HP
+Semua petani
+Pak Endang
+Batujaya · 269 kali jual
+939,5 t
+Rp7,77 M
+Bu Sri
+Telagasari · 272 kali jual ·
+Belum dibayar Rp42,1 jt
+925,6 t
+Rp7,67 M
+Pak Rahmat
+Rawamerta · 252 kali jual
+868,2 t
+Rp7,18 M
+Pak Sanusi
+Tirtajaya · 190 kali jual ·
+Belum dibayar Rp51,0 jt
+661,4 t
+Rp5,47 M
+Bu Tarsih
+Kutawaluya · 187 kali jual ·
+Belum dibayar Rp28,2 jt
+653,1 t
+Rp5,40 M
+Bu Narti
+Tempuran · 189 kali jual
+611,0 t
+Rp5,06 M
+Pak Ujang
+Lemahabang · 120 kali jual ·
+Kasbon Rp2,5 jt
+450,3 t
+Rp3,72 M
+Pak Darto
+Rengasdengklok · 126 kali jual
+445,7 t
+Rp3,69 M
+Pak Warsito
+Jatisari · 127 kali jual
+424,3 t
+Rp3,51 M
+Pak Kasim
+Pedes · 122 kali jual ·
+Belum dibayar Rp25,6 jt ·
+Kasbon Rp5,0 jt
+422,0 t
+Rp3,49 M
+Bu Wati
+Cikampek · 130 kali jual ·
+Belum dibayar Rp51,5 jt
+409,4 t
+Rp3,38 M
+Pak Asep
+Cilamaya · 122 kali jual ·
+Kasbon Rp1,5 jt
+407,7 t
+Rp3,37 M
+Tambah petani
+Nama petani
+Desa (boleh kosong)
+No. HP
+
+Minta izin dulu sebelum menyimpan nomornya.
+
+Simpan

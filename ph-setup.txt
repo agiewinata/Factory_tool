@@ -1,0 +1,16 @@
+http://localhost:4173/
+Giling
+Giling
+Mulai
+
+Buat perusahaan dan pabrik pertama Anda. Atau coba dulu dengan contoh data.
+
+Nama perusahaan
+Nama pabrik
+Kapasitas (ton beras per hari)
+Buat
+Coba dengan contoh data
+
+Kalau Anda diundang, minta pemilik menambahkan email ini: pemilik@contoh.test
+
+Keluar

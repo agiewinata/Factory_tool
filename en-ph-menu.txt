@@ -1,0 +1,55 @@
+http://localhost:4174/menu
+More · Giling
+Tuesday, December 29
+Karawang
+More
+
+pemilik@contoh.id
+
+All mills
+All mills as one, today and over time.
+Reports 1
+Report to the owner, and read the answer.
+Records & stock
+History
+Every record, and a download as an Excel file.
+Farmers
+What each farmer sold, and what is still to settle.
+Count stock
+Type what is really in the warehouse. The difference is worked out by itself.
+Mill details
+Machines, quality, stock and money per kg.
+Money
+Accounting
+Profit and loss, and the money that came in and went out.
+Payments
+Receipts not paid yet, oldest first.
+Expenses
+Mill costs.
+Cash
+Cash counts, checked against the records.
+Advances
+Money lent to farmers.
+Orders
+Orders from buyers.
+Approvals 4
+Money going out above the limit waits for the owner.
+Oversight
+Warning signs 3
+Records that look odd, to check.
+Changes
+Who changed what.
+Permits & tax
+Business permits 1
+Business permits, and when they end.
+Tax
+This month’s tax, and how it is worked out.
+Giling
+Settings
+Company, language, team and security.
+Send today's report
+Home
+Profit
+8
+Alerts
+More

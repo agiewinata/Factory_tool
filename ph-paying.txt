@@ -1,0 +1,103 @@
+http://localhost:4174/payments
+Bayar & tagih · Giling
+Karawang
+Bayar & tagih
+
+Nota yang belum dibayar, yang paling lama di atas.
+
+Belum dibayar ke petani
+Rp198,4 jt
+5 nota
+Belum dibayar pembeli
+Rp593,2 jt
+11 nota
+Belum dibayar ke petani
+Bu Wati
+28 Des, 1 hari lalu
+Rp51.476.000
+6,1 t
+Dibayar dengan apa?
+Tunai
+Transfer
+Batal
+Bu Tarsih
+28 Des, 1 hari lalu
+Rp28.242.400
+3,3 t
+Lunas
+Pak Sanusi
+29 Des, hari ini
+Rp51.004.950
+6,1 t
+Lunas
+Pak Kasim
+29 Des, hari ini
+Rp25.609.600
+3,0 t
+Lunas
+Bu Sri
+29 Des, hari ini
+Rp42.103.250
+4,9 t
+Lunas
+Belum dibayar pembeli
+Agen Pak Tatang
+24 Des, 5 hari lalu
+Rp83.248.750
+5,5 t
+Lunas
+Toko Bu Lastri
+25 Des, 4 hari lalu
+Rp22.950.000
+1,5 t
+Lunas
+Agen Pak Hendra
+25 Des, 4 hari lalu
+Rp80.957.500
+5,3 t
+Lunas
+Agen Pak Hendra
+26 Des, 3 hari lalu
+Rp91.800.000
+6,0 t
+Lunas
+Agen Pak Hendra
+26 Des, 3 hari lalu
+Rp86.303.750
+5,7 t
+Lunas
+Katering Bu Yanti
+26 Des, 3 hari lalu
+Rp5.784.375
+375 kg
+Lunas
+Agen Pak Tatang
+28 Des, 1 hari lalu
+Rp97.760.000
+6,4 t
+Lunas
+Toko Pak Dadang
+28 Des, 1 hari lalu
+Rp9.640.625
+625 kg
+Lunas
+Ternak bebek Pak Karsa
+28 Des, 1 hari lalu
+Rp17.325.000
+4,1 t
+Lunas
+Pabrik tahu Pak Juhri
+28 Des, 1 hari lalu
+Rp2.707.500
+9,0 t
+Lunas
+Grosir Bu Mulyani
+29 Des, hari ini
+Rp94.705.000
+6,2 t
+Lunas
+Beranda
+Untung
+8
+Peringatan
+Lainnya

@@ -1,0 +1,191 @@
+http://localhost:4174/cash
+Kas · Giling
+Giling
+ID
+EN
+Pabrik yang dibuka
+Karawang
+Catat
+Semua pabrik
+Beranda
+Peringatan
+8
+Laporan
+1
+Catatan & stok
+Catatan
+Petani
+Hitung stok
+Detail pabrik
+Uang
+Pembukuan
+Bayar & tagih
+Pengeluaran
+Uang kas
+Kasbon petani
+Hitung harga beli
+Pesanan
+Persetujuan
+4
+Pengawasan
+Tanda bahaya
+3
+Siapa mengubah
+Izin & pajak
+Izin usaha
+1
+Pajak
+
+Contoh: PB Sumber Rejeki
+
+Pengaturan
+Karawang / Kas
+Tekan 1 sampai 9 untuk buka pabrik
+Kas
+
+Hitungan kas, dicocokkan dengan catatan.
+
+Hitungan terakhir
+Rp30,6 jt
+28 Des 17.48
+Kurang di kas
+Rp149.875
+di hitungan terakhir tiap pabrik
+Hitung kas
+Uang tunai di kas sekarang (Rp)
+Catatan
+
+Hitung uang di kas, lalu isi jumlahnya. Aplikasi menghitung berapa yang seharusnya ada: hitungan sebelumnya, ditambah penjualan lunas dan kasbon yang dibayar, dikurangi pembayaran ke petani, pengeluaran, dan kasbon yang diberikan. Yang dibayar lewat transfer tidak ikut dihitung.
+
+Simpan hitungan
+Semua hitungan
+Rp30.560.500
+28 Des 17.48 · yuni
+kurang Rp149.875
+seharusnya Rp30.710.375
+Rinciannya
+Rp40.412.500
+25 Des 17.48 · yuni
+selisih Rp125
+seharusnya Rp40.412.375
+Rinciannya
+Rp25.162.000
+22 Des 17.48 · yuni
+selisih −Rp50
+seharusnya Rp25.162.050
+Rinciannya
+Rp31.564.500
+19 Des 17.48 · yuni
+selisih −Rp150
+seharusnya Rp31.564.650
+Rinciannya
+Rp29.502.500
+16 Des 17.48 · yuni
+selisih −Rp225
+seharusnya Rp29.502.725
+Rinciannya
+Rp40.423.000
+10 Des 17.48 · yuni
+selisih Rp1.350
+seharusnya Rp40.421.650
+Rinciannya
+Rp27.203.500
+7 Des 17.48 · yuni
+selisih −Rp75
+seharusnya Rp27.203.575
+Rinciannya
+Rp25.890.000
+4 Des 17.48 · yuni
+selisih −Rp150
+seharusnya Rp25.890.150
+Rinciannya
+Rp31.832.000
+1 Des 17.48 · yuni
+selisih −Rp225
+seharusnya Rp31.832.225
+Rinciannya
+Rp45.230.000
+28 Nov 17.48 · yuni
+selisih Rp1.725
+seharusnya Rp45.228.275
+Rinciannya
+Rp30.162.500
+25 Nov 17.48 · yuni
+selisih Rp1.450
+seharusnya Rp30.161.050
+Rinciannya
+Rp30.557.000
+19 Nov 17.48 · yuni
+selisih −Rp200
+seharusnya Rp30.557.200
+Rinciannya
+Rp30.742.000
+16 Nov 17.48 · yuni
+selisih −Rp25
+seharusnya Rp30.742.025
+Rinciannya
+Rp34.815.000
+13 Nov 17.48 · yuni
+selisih −Rp2.000
+seharusnya Rp34.817.000
+Rinciannya
+Rp30.597.500
+10 Nov 17.48 · yuni
+selisih −Rp225
+seharusnya Rp30.597.725
+Rinciannya
+Rp26.244.000
+7 Nov 17.48 · yuni
+selisih Rp1.625
+seharusnya Rp26.242.375
+Rinciannya
+Rp41.925.000
+4 Nov 17.48 · yuni
+selisih −Rp175
+seharusnya Rp41.925.175
+Rinciannya
+Rp40.952.500
+29 Okt 17.48 · yuni
+selisih −Rp200
+seharusnya Rp40.952.700
+Rinciannya
+Rp35.249.500
+26 Okt 17.48 · yuni
+selisih −Rp225
+seharusnya Rp35.249.725
+Rinciannya
+Rp18.632.500
+23 Okt 17.48 · yuni
+selisih Rp1.625
+seharusnya Rp18.630.875
+Rinciannya
+Rp30.065.000
+20 Okt 17.48 · yuni
+selisih −Rp225
+seharusnya Rp30.065.225
+Rinciannya
+Rp37.323.500
+17 Okt 17.48 · yuni
+selisih −Rp25
+seharusnya Rp37.323.525
+Rinciannya
+Rp35.376.000
+14 Okt 17.48 · yuni
+selisih Rp1.600
+seharusnya Rp35.374.400
+Rinciannya
+Rp36.627.000
+8 Okt 17.48 · yuni
+selisih Rp200
+seharusnya Rp36.626.800
+Rinciannya
+Rp14.849.000
+5 Okt 17.48 · yuni
+selisih Rp1.475
+seharusnya Rp14.847.525
+Rinciannya
+Rp35.618.000
+2 Okt 17.48 · yuni
+selisih −Rp1.925
+seharusnya Rp35.619.925
+Rinciannya

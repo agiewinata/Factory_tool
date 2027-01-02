@@ -1,0 +1,29 @@
+http://localhost:4174/settings
+Pengaturan · Giling
+Pengaturan
+
+pemilik@contoh.id
+
+Contoh: PB Sumber Rejeki
+
+Bahasa Indonesia
+English
+Pengaturan pabrik
+Kapasitas, biaya giling, harga, dan lokasi.
+Tim
+Siapa yang bekerja di pabrik ini, dan perannya.
+Cadangan data
+Semua catatan dalam satu file Excel.
+Data pribadi petani dan pembeli
+Hapus nomor HP dan desa jika orangnya meminta.
+Login 2 langkah
+Kode dari HP Anda, selain kata sandi.
+Bantuan
+Panduan untuk staf
+Kebijakan privasi
+Mulai: nama perusahaanKeluar
+Beranda
+Untung
+8
+Peringatan
+Lainnya

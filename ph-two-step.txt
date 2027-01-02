@@ -1,0 +1,15 @@
+http://localhost:4174/settings/two-step
+Login 2 langkah · Giling
+Login 2 langkah
+
+Kode dari HP Anda, selain kata sandi.
+
+Selain kata sandi, minta kode 6 angka dari aplikasi di HP Anda (Google Authenticator atau sejenisnya). Kata sandi yang dicuri saja tidak cukup untuk masuk. Disarankan untuk pemilik.
+
+Kata sandi Anda, untuk memastikan ini Anda
+Nyalakan login 2 langkah
+Beranda
+Untung
+8
+Peringatan
+Lainnya

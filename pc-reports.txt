@@ -1,0 +1,75 @@
+http://localhost:4174/reports
+Laporan · Giling
+Giling
+ID
+EN
+Pabrik yang dibuka
+Karawang
+Catat
+Semua pabrik
+Beranda
+Peringatan
+8
+Laporan
+1
+Catatan & stok
+Catatan
+Petani
+Hitung stok
+Detail pabrik
+Uang
+Pembukuan
+Bayar & tagih
+Pengeluaran
+Uang kas
+Kasbon petani
+Hitung harga beli
+Pesanan
+Persetujuan
+4
+Pengawasan
+Tanda bahaya
+3
+Siapa mengubah
+Izin & pajak
+Izin usaha
+1
+Pajak
+
+Contoh: PB Sumber Rejeki
+
+Pengaturan
+Karawang / Laporan
+Tekan 1 sampai 9 untuk buka pabrik
+Laporan
+
+Yang dilaporkan karyawan. Mereka melihat balasan Anda.
+
+Belum selesai
+Pemutih bunyi kasar sejak siang. Sudah saya pelankan, sepertinya bantalan porosnya mulai aus.
+Mesin ·
+dedi, 28 Des 15.24
+· mendesak
+Balas
+Selesai
+Sudah selesai
+Bu Narti minta gabahnya diambil hari Senin, truknya sedang di bengkel.
+Petani ·
+rina, 25 Des 09.48
+· selesai oleh pemilik, 25 Des 11.06
+Balasan pemilik, 25 Des 11.06
+Boleh. Pakai truk kita, berangkat jam 7.
+Lapor ke pemilik
+Tentang apa
+Mesin
+Stok
+Petani
+Karyawan
+Lainnya
+Apa yang terjadi?
+Foto (boleh kosong)
+Mendesak
+
+Hanya pemilik dan Anda yang bisa membacanya.
+
+Kirim laporan

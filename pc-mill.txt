@@ -1,0 +1,133 @@
+http://localhost:4174/mill
+Detail pabrik · Giling
+Giling
+ID
+EN
+Pabrik yang dibuka
+Karawang
+Catat
+Semua pabrik
+Beranda
+Peringatan
+8
+Laporan
+1
+Catatan & stok
+Catatan
+Petani
+Hitung stok
+Detail pabrik
+Uang
+Pembukuan
+Bayar & tagih
+Pengeluaran
+Uang kas
+Kasbon petani
+Hitung harga beli
+Pesanan
+Persetujuan
+4
+Pengawasan
+Tanda bahaya
+3
+Siapa mengubah
+Izin & pajak
+Izin usaha
+1
+Pajak
+
+Contoh: PB Sumber Rejeki
+
+Pengaturan
+Karawang / Detail pabrik
+Tekan 1 sampai 9 untuk buka pabrik
+Karawang
+
+Perlu dicek
+12 t / hari
+Rendemen 55,2%
+
+Masuk
+14,0 t
+Gabah
+27,6 t
+Giling
+3,7 t
+Beras
+14,8 t
+Kirim
+6,2 t
+Untung per kg
++Rp277
+Rendemen
+55,8%
+Beras hari ini
+3,7 t
+Stok beras
+14,8 t
+Uang per kg
+
+Per kg beras
+
+Gabah
+−Rp15.376
+Giling
+−Rp612
+Hasil samping
++Rp1.000
+Jual beras
++Rp15.264
+Untung
++Rp277
+Mutu beras
+Beras kepala
+86,4%
+target 80% · 09.12, 29 Des
+Butir patah
+12,1%
+batas 20% · 09.12, 29 Des
+Mesin
+Pemecah kulit
+servis 27 hari lalu
+Segera servis · tiap 30 hari
+Servis selesai
+Pemutih
+servis 18 hari lalu
+Kondisi baik · tiap 60 hari
+Servis selesai
+Pengilap
+servis 33 hari lalu
+Kondisi baik · tiap 60 hari
+Servis selesai
+Pemilah warna
+servis 47 hari lalu
+Kondisi baik · tiap 90 hari
+Servis selesai
+Pengering
+servis 12 hari lalu
+Kondisi baik · tiap 45 hari
+Servis selesai
+Stok di gudang
+Gabah
+27,6 t
+Beras
+14,8 t
+Menir
+1,1 t
+Dedak
+1,2 t
+Sekam
+2,3 t
+Pembelian hari ini
+Bu Sri
+09.11 · 4.910 kg · 20,4%
+Rp8.575
+per kg
+Pak Kasim
+08.20 · 3.036 kg · 20,1%
+Rp8.600
+per kg
+Pak Sanusi
+07.16 · 6.054 kg · 24,5%
+Rp8.425
+per kg

@@ -1,0 +1,69 @@
+http://localhost:4174/panduan.html
+Panduan untuk staf · Giling
+Giling
+
+Panduan untuk staf
+
+Satu halaman. Bisa dicetak dan ditempel di pos timbangan.
+
+1. Pertama kali
+Minta pemilik menambahkan email Anda di Lainnya > Pengaturan > Tim.
+Buka aplikasi, tekan Daftar, isi email yang sama dan kata sandi (minimal 8 huruf atau angka).
+Buka email Anda dan klik tautan konfirmasi. Lalu kembali ke aplikasi dan tekan Masuk.
+Pasang di layar utama HP: di Chrome, tekan menu ⋮ lalu Tambahkan ke layar utama. Setelah itu aplikasi bisa dibuka seperti aplikasi biasa.
+2. Mencatat sehari-hari
+
+Tekan tombol + (Catat) di bawah, lalu pilih:
+
+Truk masuk: nomor polisi dan nama petani. Truk lalu muncul di daftar antrean.
+Beli gabah: tekan truknya di antrean (atau pilih Beli gabah), lalu isi berat, kadar air, potongan dan harga. Periksa totalnya, lalu tekan Simpan.
+Hasil giling: berat gabah yang digiling dan berat beras yang keluar. Menir, dedak dan sekam boleh diisi.
+Jual: pilih pembeli, barang, berat dan harga.
+
+Setelah menyimpan pembelian atau penjualan, tekan Kirim nota lewat WhatsApp untuk mengirim nota ke petani atau pembeli. Nomor HP hanya disimpan kalau orangnya setuju.
+
+3. Kasbon, pengeluaran dan pesanan
+Kasbon: pemilik atau manajer mencatat uang yang dipinjam petani di Lainnya > Kasbon. Saat menimbang gabah petani itu, kasbon otomatis dipotong. Jumlah potongan bisa diubah di langkah Cek dulu. Nota menunjukkan potongan dan sisa kasbon.
+Pengeluaran: catat solar, listrik, upah dan perbaikan di Lainnya > Pengeluaran, minimal seminggu sekali. Kalau empat minggu berturut-turut ada catatannya, untung dihitung dari biaya yang sebenarnya. Sebelum itu dipakai biaya giling di Pengaturan.
+Pesanan: catat pesanan pembeli di Lainnya > Pesanan. Saat mencatat penjualan ke pembeli itu, pilih pesanannya supaya sisa kiriman terhitung.
+Nota cetak: kalau ada printer thermal Bluetooth, tekan ikon printer di samping nota. Pertama kali, pilih printernya dari daftar.
+Laporan harian: tekan Kirim laporan hari ini di Beranda untuk mengirim ringkasan hari ini lewat WhatsApp.
+4. Memberi tahu pemilik dan teman kerja
+Laporan ke pemilik: ada mesin bunyi aneh, stok karung habis, atau masalah lain? Buka Lainnya > Laporan, pilih tentang apa, tulis yang terjadi, dan tambahkan foto kalau perlu. Hanya Anda dan pemilik yang bisa membacanya. Balasan pemilik muncul di halaman yang sama dan di Peringatan.
+Tulis peringatan: di bagian bawah Peringatan, tulis hal yang perlu diketahui semua orang di pabrik, dengan batas waktu kalau ada. Tekan Selesai kalau sudah beres. Peringatan itu lalu hilang untuk semua orang.
+Lebih dari satu pabrik: nama pabrik ada di atas setiap halaman. Tekan namanya untuk membuka pabrik lain. Petani, pembeli, stok dan kas tiap pabrik terpisah.
+5. Pengawasan (pemilik, manajer, akuntan)
+Foto timbangan: kalau pemilik mewajibkannya, petugas timbangan menekan Ambil foto timbangan di langkah Cek dulu. Foto angka di timbangan, bukan wajah orang. Foto tidak bisa diganti atau dihapus setelah terkirim.
+Persetujuan: pemilik bisa memasang batas di Lainnya > Persetujuan. Kasbon, pengeluaran dan pembayaran ke petani di atas batas itu menunggu pemilik menekan Setujui atau Boleh dibayar.
+Hitung kas: setiap sore, hitung uang tunai di kas dan isi jumlahnya di Lainnya > Kas. Aplikasi menghitung berapa yang seharusnya ada. Yang dibayar lewat transfer tidak ikut dihitung, jadi pilih Tunai atau Transfer dengan benar saat mencatat pembayaran. Kalau kurang, pemilik langsung diberi tahu.
+Hitung stok: pemilik atau manajer mengetik isi gudang yang sebenarnya di Lainnya > Hitung stok. Selisihnya dihitung sendiri.
+Tanda bahaya: di Lainnya > Tanda bahaya, aplikasi memberi tahu kalau rendemen turun, stok kurang saat dihitung ulang, harga gabah jauh di atas biasanya, petani yang sama tercatat dua kali, ada catatan uang tengah malam, atau satu orang banyak menghapus catatan. Ini bukan bukti kecurangan: cek dulu, lalu tanyakan baik-baik.
+Kalender untung: di Beranda, hari emas untung dan hari merah rugi. Geser untuk melihat seminggu sampai setahun, dan tekan satu hari untuk rinciannya.
+Pembukuan: di Lainnya > Pembukuan ada untung rugi dan uang masuk dan keluar per bulan dan per tahun.
+Petani: di Lainnya > Petani terlihat berapa yang dijual tiap petani, yang belum dibayar, dan sisa kasbonnya.
+Riwayat ubah: di Lainnya > Riwayat ubah, pemilik bisa melihat siapa menghapus, melunasi atau menyetujui apa, dan kapan.
+6. Izin dan pajak (pemilik, manajer, akuntan)
+Izin: catat setiap izin di Lainnya > Izin usaha, dengan nomor dan tanggal habisnya. Aplikasi memberi tahu 30 hari sebelum izin habis. Setelah diurus, tekan Perpanjang dan isi tanggal habis yang baru. Tekan Lampirkan dokumen untuk menyimpan PDF atau foto suratnya.
+Pajak: isi bentuk usaha dan cara bayar PPh di Lainnya > Pajak, sekali saja. Kalau memakai PPh final 0,5%, pajaknya dihitung dari penjualan yang dicatat. Bayar paling lambat tanggal 15 bulan berikutnya. Ini hitungan bantu: cek dengan konsultan pajak sebelum membayar.
+7. Tidak ada sinyal
+
+Tetap catat seperti biasa. Catatan disimpan di HP dan bertanda belum terkirim. Begitu ada sinyal, catatan terkirim sendiri, dengan jam saat Anda mencatatnya. Jangan keluar (sign out) dan jangan hapus data browser selama masih ada yang belum terkirim.
+
+8. Salah catat
+
+Kalau harga jauh dari biasanya, aplikasi bertanya dulu sebelum menyimpan. Kalau catatan sudah tersimpan dan ternyata salah, minta pemilik atau manajer membuka Lainnya > Riwayat dan menekan Perbaiki di catatan itu, juga untuk hari-hari sebelumnya. Di situ angkanya bisa dibetulkan, atau catatannya dihapus. Pemilik selalu bisa melihat di Riwayat ubah siapa yang memperbaiki dan berapa angka sebelumnya. Truk yang batal boleh dihapus dari antrean oleh petugas timbangan sendiri.
+
+9. Bayar dan tagih
+
+Di Lainnya > Bayar & tagih terlihat siapa yang belum dibayar dan siapa yang belum membayar. Tekan Lunas setelah uangnya benar-benar diterima atau diberikan, lalu pilih Tunai atau Transfer. Hanya pemilik dan manajer yang bisa menandai pembayaran ke petani.
+
+10. Menjaga keamanan
+Jangan berikan kata sandi Anda ke siapa pun, termasuk ke teman kerja.
+Di HP yang dipakai bersama, tekan Keluar di Pengaturan setelah selesai.
+Pemilik: nyalakan Login 2 langkah di Pengaturan, dan unduh Cadangan data setiap minggu.
+Kalau HP hilang, segera beri tahu pemilik supaya akses Anda dicabut.
+11. Ada masalah?
+
+Tanyakan ke pemilik atau manajer. Lupa kata sandi: tekan Lupa kata sandi? di halaman masuk.
+
+Kebijakan privasi

@@ -1,0 +1,16 @@
+*Nota pembelian gabah*
+Contoh: PB Sumber Rejeki · Karawang
+29 Des 2026, 10.20
+
+Petani: Pak Ujang
+Berat kotor: 4.250 kg
+Potongan: 50 kg
+Berat bersih: 4.200 kg
+Kadar air: 23,0%
+Harga: Rp8.575/kg
+Total: Rp36.015.000
+Potong kasbon: Rp2.500.000
+*Dibayar: Rp33.515.000*
+Sisa kasbon: Rp0
+Status: Belum dibayar
+No: 14FAC7F7

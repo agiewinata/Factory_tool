@@ -1,0 +1,71 @@
+http://localhost:4174/margin
+Untung · Giling
+Giling
+ID
+EN
+Pabrik yang dibuka
+Karawang
+Catat
+Semua pabrik
+Beranda
+Peringatan
+8
+Laporan
+1
+Catatan & stok
+Catatan
+Petani
+Hitung stok
+Detail pabrik
+Uang
+Pembukuan
+Bayar & tagih
+Pengeluaran
+Uang kas
+Kasbon petani
+Hitung harga beli
+Pesanan
+Persetujuan
+4
+Pengawasan
+Tanda bahaya
+3
+Siapa mengubah
+Izin & pajak
+Izin usaha
+1
+Pajak
+
+Contoh: PB Sumber Rejeki
+
+Pengaturan
+Karawang / Untung
+Tekan 1 sampai 9 untuk buka pabrik
+Beli atau tunggu?
+
+Geser angkanya. Untung atau rugi per kilo beras langsung dihitung.
+
+Beli.
++Rp275 / kg
+
+Beli selama gabah di bawah Rp8.640.
+
+Harga gabah
+Rp8.488
+HPP pemerintah Rp6.500
+Rendemen
+55,2%
+Kg beras dari 100 kg gabah
+Harga jual beras
+Rp15.264
+HET beras Rp14.900
+Biaya giling
+Rp612
+Listrik, solar, upah, karung per kg beras
+Hasil samping
+Rp1.000
+Dedak, sekam dan menir, per kg beras
+Titik impas
+Rp8.640
+Sebulan jalan penuh
+Rp85,9 jt

@@ -1,0 +1,167 @@
+http://localhost:4173/
+Beranda · Giling
+Giling
+ID
+EN
+Pabrik yang dibuka
+Karawang
+Catat
+Beranda
+Peringatan
+1
+Laporan
+Catatan & stok
+Catatan
+Petani
+Detail pabrik
+Uang
+Kasbon petani
+
+Contoh: PB Sumber Rejeki
+
+Pengaturan
+Karawang / Beranda
+Gabah
+Rp8.479
+HPP
+Rp6.500
+HET
+Rp14.900
+Gabah
+Rp8.479
+HPP
+Rp6.500
+HET
+Rp14.900
+Karawang
+
+Jalan
+Sabtu, 2 Januari
+
+Beras hari ini
+10,3 t
+dari 12 t kapasitas
+Gabah masuk
+14,3 t
+dari 4 petani
+Peringatan
+Semua
+Pemecah kulit di Karawang segera servis
+Servis terakhir 28 hari lalu. Biasanya tiap 30 hari.
+Lihat pabrik
+Selesai
+Di gerbang
+2 truk antre
+paling lama 38 menit
+T 8602 RA
+22.05 · 38 menit
+Beli gabah
+T 9134 PB
+22.31 · 12 menit
+Beli gabah
+Cuaca jemur
+31°
+Cerah berawan
+23° – 33°
+
+Jemur dari 7.00 sampai 10.00
+
+24°
+8%
+22
+23°
+6%
+23
+22°
+5%
+00
+22°
+5%
+01
+21°
+5%
+02
+22°
+4%
+03
+22°
+3%
+04
+23°
+2%
+05
+24°
+2%
+06
+26°
+3%
+07
+27°
+5%
+08
+28°
+8%
+09
+Waktu jemur
+Peluang hujan
+Terasa
+36°
+Kelembapan
+71%
+Angin
+9 km/jam
+Min
+Hujan 35%
+23°
+33°
+Sen
+Hujan 88%
+24°
+31°
+Sel
+Hujan 62%
+24°
+32°
+
+Prakiraan Open-Meteo
+
+Hari ini
+07.45
+
+Truk T 8124 KQ tiba, Pak Asep
+
+08.03
+
+3,2 t gabah dari Pak Asep masuk
+
+09.19
+
+Truk T 8715 HE tiba, Pak Sanusi
+
+09.37
+
+1,4 t gabah dari Pak Sanusi masuk
+
+10.37
+
+Truk T 8124 KQ tiba, Pak Darto
+
+10.55
+
+4,8 t gabah dari Pak Darto masuk
+
+22.05
+
+Truk T 8602 RA tiba, Pak Darto
+
+22.31
+
+Truk T 9134 PB tiba, Pak Kasim
+
+Harga gabah, 30 hari
+Rp8.476
+HPP
+4 Des
+hari ini
+
+Rata-rata harga gabah yang Anda bayar tiap hari.

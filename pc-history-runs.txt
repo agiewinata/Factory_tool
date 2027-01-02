@@ -1,0 +1,143 @@
+http://localhost:4174/history
+Riwayat · Giling
+Giling
+ID
+EN
+Pabrik yang dibuka
+Karawang
+Catat
+Semua pabrik
+Beranda
+Peringatan
+8
+Laporan
+1
+Catatan & stok
+Catatan
+Petani
+Hitung stok
+Detail pabrik
+Uang
+Pembukuan
+Bayar & tagih
+Pengeluaran
+Uang kas
+Kasbon petani
+Hitung harga beli
+Pesanan
+Persetujuan
+4
+Pengawasan
+Tanda bahaya
+3
+Siapa mengubah
+Izin & pajak
+Izin usaha
+1
+Pajak
+
+Contoh: PB Sumber Rejeki
+
+Pengaturan
+Karawang / Riwayat
+Tekan 1 sampai 9 untuk buka pabrik
+Riwayat
+
+Semua catatan, bisa diunduh sebagai file Excel.
+
+Pembelian
+Giling
+Penjualan
+7 hari
+Bulan ini
+Bulan lalu
+30 hari
+90 hari
+Setahun
+23 Des – 29 Des
+16 catatan
+Beras
+53,2 t
+Rendemen
+55,1%
+Unduh Excel
+3.737 kg beras
+29 Des 09.12 · 6.700 kg gabah
+Perbaiki
+55,8%
+Rendemen
+3.504 kg beras
+28 Des 16.13 · 6.300 kg gabah
+Perbaiki
+55,6%
+Rendemen
+3.861 kg beras
+28 Des 13.01 · Pak Ujang · 6.950 kg gabah
+Perbaiki
+55,6%
+Rendemen
+2.971 kg beras
+28 Des 09.09 · 5.400 kg gabah
+Perbaiki
+55,0%
+Rendemen
+3.518 kg beras
+26 Des 16.08 · Pak Darto · 6.200 kg gabah
+Perbaiki
+56,7%
+Rendemen
+3.392 kg beras
+26 Des 12.50 · Bu Wati · 6.200 kg gabah
+Perbaiki
+54,7%
+Rendemen
+3.001 kg beras
+26 Des 09.10 · Bu Wati · 5.400 kg gabah
+Perbaiki
+55,6%
+Rendemen
+3.608 kg beras
+25 Des 16.13 · Bu Narti · 6.550 kg gabah
+Perbaiki
+55,1%
+Rendemen
+2.839 kg beras
+25 Des 13.10 · Bu Narti · 5.800 kg gabah
+Perbaiki
+48,9%
+Rendemen
+3.079 kg beras
+25 Des 09.13 · Bu Wati · 5.650 kg gabah
+Perbaiki
+54,5%
+Rendemen
+2.873 kg beras
+24 Des 16.18 · 5.200 kg gabah
+Perbaiki
+55,3%
+Rendemen
+3.194 kg beras
+24 Des 12.50 · 5.750 kg gabah
+Perbaiki
+55,5%
+Rendemen
+3.292 kg beras
+24 Des 09.17 · Pak Sanusi · 5.850 kg gabah
+Perbaiki
+56,3%
+Rendemen
+2.943 kg beras
+23 Des 16.05 · Bu Tarsih · 5.400 kg gabah
+Perbaiki
+54,5%
+Rendemen
+3.825 kg beras
+23 Des 13.05 · Bu Tarsih · 6.900 kg gabah
+Perbaiki
+55,4%
+Rendemen
+3.557 kg beras
+23 Des 09.09 · Pak Kasim · 6.350 kg gabah
+Perbaiki
+56,0%
+Rendemen

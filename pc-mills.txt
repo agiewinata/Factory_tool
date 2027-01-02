@@ -1,0 +1,59 @@
+http://localhost:4174/settings/mills
+Pengaturan pabrik · Giling
+Giling
+ID
+EN
+Pabrik yang dibuka
+Karawang
+Catat
+Semua pabrik
+Beranda
+Peringatan
+8
+Laporan
+1
+Catatan & stok
+Catatan
+Petani
+Hitung stok
+Detail pabrik
+Uang
+Pembukuan
+Bayar & tagih
+Pengeluaran
+Uang kas
+Kasbon petani
+Hitung harga beli
+Pesanan
+Persetujuan
+4
+Pengawasan
+Tanda bahaya
+3
+Siapa mengubah
+Izin & pajak
+Izin usaha
+1
+Pajak
+
+Contoh: PB Sumber Rejeki
+
+Pengaturan
+Karawang / Pengaturan / Pengaturan pabrik
+Tekan 1 sampai 9 untuk buka pabrik
+Pengaturan pabrik
+
+Kapasitas, biaya giling, harga, dan lokasi.
+
+Nama pabrik
+Kapasitas (ton beras per hari)
+Biaya giling per kg beras (Rp)
+Hasil samping per kg beras (Rp)
+HPP gabah (Rp/kg)
+HET beras (Rp/kg)
+Lintang (latitude)
+Bujur (longitude)
+
+Untuk cuaca jemur. Salin dari Google Maps.
+
+Simpan

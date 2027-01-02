@@ -1,0 +1,682 @@
+http://localhost:4174/changes
+Riwayat ubah · Giling
+Giling
+ID
+EN
+Pabrik yang dibuka
+Karawang
+Catat
+Semua pabrik
+Beranda
+Peringatan
+8
+Laporan
+1
+Catatan & stok
+Catatan
+Petani
+Hitung stok
+Detail pabrik
+Uang
+Pembukuan
+Bayar & tagih
+Pengeluaran
+Uang kas
+Kasbon petani
+Hitung harga beli
+Pesanan
+Persetujuan
+4
+Pengawasan
+Tanda bahaya
+3
+Siapa mengubah
+Izin & pajak
+Izin usaha
+1
+Pajak
+
+Contoh: PB Sumber Rejeki
+
+Pengaturan
+Karawang / Riwayat ubah
+Tekan 1 sampai 9 untuk buka pabrik
+Riwayat ubah
+
+Siapa mengubah apa.
+
+Perubahan
+216
+30 hari terakhir
+Catatan dihapus
+1
+30 hari terakhir
+
+Penghapusan, pelunasan, persetujuan, dan perubahan lain. Catatan baru tidak ada di sini, karena setiap catatan sudah menyimpan siapa pembuatnya.
+
+Orang
+Semua orang
+wawan@contoh.id
+rina@contoh.id
+yuni@contoh.id
+pemilik@contoh.id
+dedi@contoh.id
+Siapa mengubah apa
+SELASA, 29 DESEMBER
+wawan menandai lunas pembelian gabah 3.780 kg
+09.25
+Rp31.164.000
+rina mengeluarkan truk T 8124 KQ
+09.11
+rina mengeluarkan truk T 8460 LB
+08.20
+rina mengeluarkan truk T 9208 KM
+07.16
+SENIN, 28 DESEMBER
+wawan menandai lunas pembelian gabah 5.795 kg
+14.07
+Rp47.797.675
+yuni menandai lunas penjualan 900 kg
+12.03
+Rp13.882.500
+yuni menandai lunas penjualan 900 kg
+11.36
+Rp13.882.500
+rina mengeluarkan truk T 8460 LB
+11.01
+yuni menandai lunas penjualan 4.850 kg
+10.36
+Rp73.962.500
+rina mengeluarkan truk T 8715 HE
+09.23
+wawan menandai lunas pembelian gabah 3.915 kg
+09.17
+Rp33.305.300
+rina mengeluarkan truk T 8715 HE
+07.50
+rina mengeluarkan truk T 9208 KM
+07.19
+MINGGU, 27 DESEMBER
+wawan menandai lunas pembelian gabah 4.960 kg
+15.34
+Rp40.622.750
+yuni menandai lunas penjualan 1.950 kg
+13.23
+Rp13.650.000
+yuni menandai lunas penjualan 350 kg
+12.08
+Rp5.390.000
+wawan menandai lunas pembelian gabah 3.495 kg
+12.05
+Rp28.803.600
+wawan menandai lunas pembelian gabah 5.465 kg
+11.59
+Rp46.027.500
+yuni menandai lunas penjualan 5.100 kg
+11.27
+Rp77.775.000
+wawan menandai lunas pembelian gabah 4.380 kg
+11.11
+Rp36.086.400
+SABTU, 26 DESEMBER
+pemilik mengizinkan bayar pembelian gabah 5.465 kg
+16.54
+Rp46.027.500
+pemilik mengizinkan bayar pembelian gabah 4.960 kg
+16.22
+Rp40.622.750
+wawan menandai lunas pembelian gabah 5.015 kg
+12.27
+Rp42.411.875
+yuni menandai lunas penjualan 6.500 kg
+11.55
+Rp99.450.000
+wawan menandai lunas pembelian gabah 3.185 kg
+09.09
+Rp26.860.000
+wawan memperbaiki pembelian gabah 4.380 kg
+Sebelumnya 3.480 kg, Rp8.400/kg
+09.01
+Rp36.086.400
+JUMAT, 25 DESEMBER
+pemilik mengizinkan bayar pembelian gabah 5.795 kg
+17.02
+Rp47.797.675
+wawan menandai lunas pembelian gabah 3.195 kg
+14.24
+Rp27.094.950
+wawan menandai lunas pembelian gabah 4.290 kg
+14.19
+Rp35.963.200
+yuni menandai lunas penjualan 5.100 kg
+13.36
+Rp77.775.000
+yuni menandai lunas penjualan 4.000 kg
+13.11
+Rp16.800.000
+yuni menandai lunas penjualan 8.975 kg
+12.37
+Rp2.692.500
+pemilik mengeluarkan notices
+11.06
+pemilik mengubah notices (reply, replied_at)
+11.06
+wawan menandai lunas pembelian gabah 5.460 kg
+10.52
+Rp44.806.800
+wawan menandai lunas pembelian gabah 4.690 kg
+09.01
+Rp39.542.000
+KAMIS, 24 DESEMBER
+pemilik mengizinkan bayar pembelian gabah 5.015 kg
+16.46
+Rp42.411.875
+pemilik mengizinkan bayar pembelian gabah 5.460 kg
+16.45
+Rp44.806.800
+yuni menandai lunas penjualan 525 kg
+14.37
+Rp8.085.000
+wawan menandai lunas pembelian gabah 4.530 kg
+14.02
+Rp37.522.800
+wawan menandai lunas pembelian gabah 5.710 kg
+13.33
+Rp46.301.650
+wawan menandai lunas pembelian gabah 4.765 kg
+12.05
+Rp39.639.600
+wawan menandai lunas pembelian gabah 5.780 kg
+11.33
+Rp48.452.300
+wawan menandai lunas pembelian gabah 3.150 kg
+11.18
+Rp30.078.125
+yuni menandai lunas penjualan 5.250 kg
+10.04
+Rp80.062.500
+wawan menghapus pembelian gabah 1.895 kg
+09.15
+Rp16.121.000
+RABU, 23 DESEMBER
+pemilik mengizinkan bayar pembelian gabah 5.780 kg
+16.59
+Rp48.452.300
+yuni menandai lunas penjualan 1.950 kg
+12.50
+Rp13.650.000
+wawan menandai lunas pembelian gabah 4.455 kg
+11.31
+Rp38.003.400
+yuni menandai lunas penjualan 5.600 kg
+10.12
+Rp85.400.000
+wawan menandai lunas pembelian gabah 4.775 kg
+10.10
+Rp39.681.750
+SELASA, 22 DESEMBER
+pemilik mengizinkan bayar pembelian gabah 5.710 kg
+16.56
+Rp46.301.650
+wawan menandai lunas pembelian gabah 3.025 kg
+15.15
+Rp24.433.475
+wawan menandai lunas pembelian gabah 5.780 kg
+14.56
+Rp48.452.300
+yuni menandai lunas penjualan 9.250 kg
+14.21
+Rp2.775.000
+wawan menandai lunas pembelian gabah 3.465 kg
+13.18
+Rp28.458.250
+yuni menandai lunas penjualan 5.450 kg
+12.17
+Rp83.112.500
+yuni menandai lunas penjualan 4.325 kg
+11.19
+Rp18.165.000
+wawan menandai lunas pembelian gabah 4.055 kg
+10.17
+Rp33.650.400
+SENIN, 21 DESEMBER
+pemilik mengizinkan bayar pembelian gabah 5.780 kg
+16.18
+Rp48.452.300
+wawan menandai lunas pembelian gabah 1.670 kg
+11.46
+Rp14.084.500
+yuni menandai lunas penjualan 4.950 kg
+11.25
+Rp75.487.500
+wawan menandai lunas pembelian gabah 5.040 kg
+11.21
+Rp41.916.000
+MINGGU, 20 DESEMBER
+yuni menandai lunas penjualan 5.250 kg
+14.42
+Rp80.062.500
+wawan menandai lunas pembelian gabah 4.410 kg
+14.20
+Rp36.968.750
+yuni menandai lunas penjualan 5.600 kg
+14.13
+Rp85.400.000
+wawan menandai lunas pembelian gabah 2.915 kg
+13.54
+Rp24.339.825
+wawan menandai lunas pembelian gabah 4.675 kg
+13.25
+Rp39.191.100
+yuni menandai lunas penjualan 1.025 kg
+13.15
+Rp15.785.000
+wawan menandai lunas pembelian gabah 5.715 kg
+13.09
+Rp47.793.200
+wawan menandai lunas pembelian gabah 3.175 kg
+10.13
+Rp26.617.500
+wawan menandai lunas pembelian gabah 4.975 kg
+09.16
+Rp40.584.375
+SABTU, 19 DESEMBER
+pemilik mengizinkan bayar pembelian gabah 5.715 kg
+17.05
+Rp47.793.200
+pemilik mengizinkan bayar pembelian gabah 5.040 kg
+16.59
+Rp41.916.000
+wawan menandai lunas pembelian gabah 4.985 kg
+15.46
+Rp41.785.250
+wawan menandai lunas pembelian gabah 4.655 kg
+14.51
+Rp39.253.000
+wawan menandai lunas pembelian gabah 2.960 kg
+14.22
+Rp23.809.200
+yuni menandai lunas penjualan 5.250 kg
+12.01
+Rp80.062.500
+JUMAT, 18 DESEMBER
+pemilik mengizinkan bayar pembelian gabah 4.985 kg
+17.10
+Rp41.785.250
+pemilik mengizinkan bayar pembelian gabah 4.975 kg
+16.40
+Rp40.584.375
+yuni menandai lunas penjualan 9.075 kg
+14.15
+Rp2.722.500
+wawan menandai lunas pembelian gabah 4.980 kg
+13.59
+Rp41.344.800
+yuni menandai lunas penjualan 1.950 kg
+12.32
+Rp13.650.000
+yuni menandai lunas penjualan 4.175 kg
+12.10
+Rp17.535.000
+wawan menandai lunas pembelian gabah 4.715 kg
+11.58
+Rp39.403.725
+yuni menandai lunas penjualan 5.000 kg
+11.09
+Rp76.250.000
+yuni menandai lunas penjualan 5.300 kg
+10.57
+Rp80.825.000
+wawan menandai lunas pembelian gabah 5.305 kg
+09.44
+Rp44.867.075
+KAMIS, 17 DESEMBER
+wawan menandai lunas pembelian gabah 4.910 kg
+15.28
+Rp40.267.000
+wawan menandai lunas pembelian gabah 1.445 kg
+15.24
+Rp11.900.875
+wawan menandai lunas pembelian gabah 5.425 kg
+13.51
+Rp46.150.650
+yuni menandai lunas penjualan 4.750 kg
+10.43
+Rp72.437.500
+RABU, 16 DESEMBER
+pemilik mengizinkan bayar pembelian gabah 4.910 kg
+16.57
+Rp40.267.000
+pemilik mengizinkan bayar pembelian gabah 5.305 kg
+16.31
+Rp44.867.075
+wawan menandai lunas pembelian gabah 3.720 kg
+15.09
+Rp31.457.250
+wawan menandai lunas pembelian gabah 4.570 kg
+15.01
+Rp37.867.200
+wawan menandai lunas pembelian gabah 4.190 kg
+14.25
+Rp34.784.400
+yuni menandai lunas penjualan 6.150 kg
+13.30
+Rp93.633.750
+wawan menandai lunas pembelian gabah 4.425 kg
+12.59
+Rp36.815.000
+wawan menandai lunas pembelian gabah 1.750 kg
+12.11
+Rp14.549.975
+yuni menandai lunas penjualan 550 kg
+10.08
+Rp8.456.250
+SELASA, 15 DESEMBER
+pemilik mengizinkan bayar pembelian gabah 4.980 kg
+17.17
+Rp41.344.800
+yuni menandai lunas penjualan 6.150 kg
+14.36
+Rp93.633.750
+wawan menandai lunas pembelian gabah 5.225 kg
+14.02
+Rp43.565.675
+yuni menandai lunas penjualan 8.350 kg
+13.54
+Rp2.505.000
+yuni menandai lunas penjualan 3.925 kg
+11.20
+Rp16.485.000
+wawan menandai lunas pembelian gabah 5.100 kg
+09.05
+Rp40.992.250
+SENIN, 14 DESEMBER
+pemilik mengizinkan bayar pembelian gabah 5.100 kg
+16.52
+Rp40.992.250
+pemilik mengizinkan bayar pembelian gabah 5.425 kg
+16.40
+Rp46.150.650
+wawan menandai lunas pembelian gabah 990 kg
+14.11
+Rp8.371.550
+yuni menandai lunas penjualan 825 kg
+14.07
+Rp12.684.375
+yuni menandai lunas penjualan 4.500 kg
+12.52
+Rp68.512.500
+yuni menandai lunas penjualan 6.300 kg
+12.39
+Rp95.917.500
+yuni menandai lunas penjualan 6.400 kg
+12.37
+Rp97.440.000
+yuni menandai lunas penjualan 1.150 kg
+11.51
+Rp17.681.250
+MINGGU, 13 DESEMBER
+wawan menandai lunas pembelian gabah 4.995 kg
+15.53
+Rp42.365.250
+yuni menandai lunas penjualan 1.075 kg
+14.27
+Rp16.528.125
+yuni menandai lunas penjualan 1.900 kg
+12.27
+Rp13.300.000
+yuni menandai lunas penjualan 4.950 kg
+11.41
+Rp75.363.750
+yuni menandai lunas penjualan 725 kg
+11.11
+Rp11.146.875
+wawan menandai lunas pembelian gabah 2.915 kg
+10.41
+Rp24.200.400
+SABTU, 12 DESEMBER
+pemilik mengizinkan bayar pembelian gabah 5.225 kg
+16.23
+Rp43.565.675
+wawan menandai lunas pembelian gabah 6.040 kg
+14.16
+Rp50.680.500
+wawan menandai lunas pembelian gabah 4.730 kg
+14.05
+Rp39.999.300
+yuni menandai lunas penjualan 4.950 kg
+11.07
+Rp75.363.750
+wawan menandai lunas pembelian gabah 5.605 kg
+10.14
+Rp45.426.800
+wawan menandai lunas pembelian gabah 5.785 kg
+09.09
+Rp47.361.200
+wawan menandai lunas pembelian gabah 3.085 kg
+09.07
+Rp25.384.800
+JUMAT, 11 DESEMBER
+pemilik mengizinkan bayar pembelian gabah 5.785 kg
+17.16
+Rp47.361.200
+dedi mencatat servis mesin Pemutih
+16.54
+pemilik mengizinkan bayar pembelian gabah 6.040 kg
+16.48
+Rp50.680.500
+yuni menandai lunas penjualan 5.450 kg
+13.59
+Rp82.976.250
+yuni menandai lunas penjualan 550 kg
+11.57
+Rp8.456.250
+yuni menandai lunas penjualan 6.350 kg
+11.41
+Rp96.678.750
+yuni menandai lunas penjualan 3.750 kg
+11.29
+Rp15.750.000
+yuni menandai lunas penjualan 8.125 kg
+11.21
+Rp2.437.500
+wawan menandai lunas pembelian gabah 2.910 kg
+10.53
+Rp24.015.600
+wawan menandai lunas pembelian gabah 6.105 kg
+09.29
+Rp51.433.500
+KAMIS, 10 DESEMBER
+pemilik mengizinkan bayar pembelian gabah 5.605 kg
+17.14
+Rp45.426.800
+pemilik mengizinkan bayar pembelian gabah 4.995 kg
+16.46
+Rp42.365.250
+pemilik mengizinkan bayar pembelian gabah 6.105 kg
+16.41
+Rp51.433.500
+wawan menandai lunas pembelian gabah 4.600 kg
+15.02
+Rp38.899.575
+wawan menandai lunas pembelian gabah 4.375 kg
+14.11
+Rp36.390.000
+wawan menandai lunas pembelian gabah 5.280 kg
+12.49
+Rp44.378.500
+wawan menandai lunas pembelian gabah 2.840 kg
+11.15
+Rp24.085.350
+yuni menandai lunas penjualan 5.800 kg
+10.28
+Rp88.160.000
+RABU, 9 DESEMBER
+wawan menandai lunas pembelian gabah 4.610 kg
+15.58
+Rp39.099.150
+wawan menandai lunas pembelian gabah 5.560 kg
+14.21
+Rp47.161.800
+wawan menandai lunas pembelian gabah 3.705 kg
+13.00
+Rp30.675.425
+yuni menandai lunas penjualan 6.000 kg
+12.29
+Rp91.350.000
+wawan menandai lunas pembelian gabah 4.535 kg
+11.48
+Rp37.940.500
+yuni menandai lunas penjualan 1.675 kg
+11.22
+Rp11.725.000
+SELASA, 8 DESEMBER
+pemilik mengizinkan bayar pembelian gabah 5.560 kg
+16.56
+Rp47.161.800
+pemilik mengizinkan bayar pembelian gabah 5.280 kg
+16.31
+Rp44.378.500
+wawan menandai lunas pembelian gabah 5.020 kg
+15.33
+Rp42.437.450
+wawan menandai lunas pembelian gabah 4.725 kg
+15.17
+Rp40.191.025
+yuni menandai lunas penjualan 8.375 kg
+14.40
+Rp2.512.500
+yuni menandai lunas penjualan 3.975 kg
+14.27
+Rp16.695.000
+wawan menandai lunas pembelian gabah 3.090 kg
+14.18
+Rp26.129.125
+wawan menandai lunas pembelian gabah 4.875 kg
+14.08
+Rp40.101.600
+wawan menandai lunas pembelian gabah 4.945 kg
+11.57
+Rp42.060.375
+wawan menandai lunas pembelian gabah 1.265 kg
+10.22
+Rp9.681.825
+wawan menandai lunas pembelian gabah 2.895 kg
+09.25
+Rp24.136.800
+SENIN, 7 DESEMBER
+pemilik mengizinkan bayar pembelian gabah 5.020 kg
+17.04
+Rp42.437.450
+pemilik mengizinkan bayar pembelian gabah 4.875 kg
+16.39
+Rp40.101.600
+wawan menandai lunas pembelian gabah 3.760 kg
+15.28
+Rp32.171.250
+yuni menandai lunas penjualan 5.150 kg
+13.38
+Rp78.280.000
+wawan menandai lunas pembelian gabah 5.250 kg
+11.02
+Rp44.268.000
+MINGGU, 6 DESEMBER
+wawan menandai lunas pembelian gabah 1.480 kg
+14.52
+Rp12.328.550
+yuni menandai lunas penjualan 1.125 kg
+14.28
+Rp17.268.750
+wawan menandai lunas pembelian gabah 3.110 kg
+14.01
+Rp26.376.750
+yuni menandai lunas penjualan 6.700 kg
+13.09
+Rp101.840.000
+yuni menandai lunas penjualan 525 kg
+12.58
+Rp8.058.750
+wawan menandai lunas pembelian gabah 1.550 kg
+12.08
+Rp12.713.250
+wawan menandai lunas pembelian gabah 5.945 kg
+11.44
+Rp49.536.375
+wawan menandai lunas pembelian gabah 4.675 kg
+11.10
+Rp38.951.100
+SABTU, 5 DESEMBER
+pemilik mengizinkan bayar pembelian gabah 4.945 kg
+17.10
+Rp42.060.375
+pemilik mengizinkan bayar pembelian gabah 4.725 kg
+16.32
+Rp40.191.025
+wawan menandai lunas pembelian gabah 3.540 kg
+14.26
+Rp29.939.800
+yuni menandai lunas penjualan 6.000 kg
+13.20
+Rp91.350.000
+wawan menandai lunas pembelian gabah 3.650 kg
+13.05
+Rp30.386.200
+JUMAT, 4 DESEMBER
+pemilik mengizinkan bayar pembelian gabah 5.250 kg
+16.47
+Rp44.268.000
+yuni menandai lunas penjualan 6.600 kg
+13.47
+Rp100.320.000
+yuni menandai lunas penjualan 6.700 kg
+13.19
+Rp101.840.000
+yuni menandai lunas penjualan 1.825 kg
+12.45
+Rp12.775.000
+yuni menandai lunas penjualan 5.200 kg
+12.43
+Rp78.910.000
+yuni menandai lunas penjualan 8.100 kg
+10.59
+Rp2.430.000
+yuni menandai lunas penjualan 3.675 kg
+10.50
+Rp15.435.000
+wawan menandai lunas pembelian gabah 4.185 kg
+09.54
+Rp35.811.000
+KAMIS, 3 DESEMBER
+pemilik mengizinkan bayar pembelian gabah 5.945 kg
+17.01
+Rp49.536.375
+wawan menandai lunas pembelian gabah 2.805 kg
+14.12
+Rp23.091.600
+wawan menandai lunas pembelian gabah 4.760 kg
+13.09
+Rp39.890.500
+wawan menandai lunas pembelian gabah 2.945 kg
+12.41
+Rp25.193.625
+wawan menandai lunas pembelian gabah 5.980 kg
+12.28
+Rp50.718.600
+wawan menandai lunas pembelian gabah 2.820 kg
+11.53
+Rp24.194.050
+wawan menandai lunas pembelian gabah 3.980 kg
+10.38
+Rp34.051.500
+RABU, 2 DESEMBER
+dedi mencatat servis mesin Pemecah kulit
+16.54
+wawan menandai lunas pembelian gabah 5.140 kg
+15.30
+Rp42.436.725
+yuni menandai lunas penjualan 4.600 kg
+14.18
+Rp69.805.000
+yuni menandai lunas penjualan 5.500 kg
+10.15
+Rp83.462.500

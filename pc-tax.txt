@@ -1,0 +1,96 @@
+http://localhost:4174/tax
+Pajak · Giling
+Giling
+ID
+EN
+Pabrik yang dibuka
+Karawang
+Catat
+Semua pabrik
+Beranda
+Peringatan
+8
+Laporan
+1
+Catatan & stok
+Catatan
+Petani
+Hitung stok
+Detail pabrik
+Uang
+Pembukuan
+Bayar & tagih
+Pengeluaran
+Uang kas
+Kasbon petani
+Hitung harga beli
+Pesanan
+Persetujuan
+4
+Pengawasan
+Tanda bahaya
+3
+Siapa mengubah
+Izin & pajak
+Izin usaha
+1
+Pajak
+
+Contoh: PB Sumber Rejeki
+
+Pengaturan
+Giling / Pajak
+Tekan 1 sampai 9 untuk buka pabrik
+Pajak
+
+Pajak bulan ini dan cara hitungnya.
+
+Rp19,8 jt
+perkiraan, Desember
+PPh 25, cicilan pajak penghasilan
+Cicilan bulanan pajak untung pabrik
+Rp18,6 jt
+PPh 21, pajak gaji
+Dipotong dari gaji karyawan
+Rp740.000
+PPh 23, sewa truk dan jasa
+Dipotong saat bayar jasa
+Rp430.000
+PPN beras dan gabah
+Beras dan gabah dibebaskan PPN
+Rp0
+Bayar paling lambat 15 Jan
+Lapor paling lambat 20 Jan
+17 hari
+
+Hitungan bantu dari catatan dan Izin & pajak. Cek dengan konsultan pajak sebelum bayar.
+
+Tarif umum: isi cicilan PPh 25 dari konsultan pajak Anda di bawah.
+
+Penjualan dedak dan sekam bulan itu Rp328.702.500. Ini bukan bahan pokok seperti beras, jadi tanyakan ke konsultan pajak apakah kena PPN.
+
+SPT Tahunan 2026 paling lambat 30 Apr.
+
+Ini hitungan bantu dari catatan di aplikasi, bukan nasihat pajak resmi. Cek dengan konsultan pajak atau kantor pajak sebelum membayar.
+
+Data pajak usaha
+Bentuk usaha
+Orang pribadi
+PT perorangan
+Koperasi
+CV
+Firma
+PT
+Cara bayar PPh
+PPh final 0,5% dari penjualan
+Tarif umum (dengan pembukuan)
+Tanggal terdaftar sebagai wajib pajak
+Penjualan 2026 sebelum memakai aplikasi (Rp)
+
+Supaya batas Rp500 juta dan Rp4,8 miliar dihitung benar.
+
+Pajak per bulan (Rp)
+PPh 21
+PPh 23
+PPh 25
+Simpan

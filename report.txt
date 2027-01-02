@@ -1,0 +1,30 @@
+CONSOLE http://localhost:4173/: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+CONSOLE http://localhost:4173/: Failed to load resource: the server responded with a status of 503 (Service Unavailable)
+CONSOLE http://localhost:4173/: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+CONSOLE http://localhost:4173/: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+CONSOLE http://localhost:4173/: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+CONSOLE http://localhost:4173/: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+CUT pc-changes: 13420 px more
+CUT ph-history: 940 px more
+CUT pc-history: 23 px more
+CONSOLE http://localhost:4173/: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+CONSOLE http://localhost:4173/: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+CUT pc-history-runs: 417 px more
+CUT ph-history-runs: 583 px more
+CUT pc-history-sales: 1045 px more
+CUT ph-history-sales: 2339 px more
+CUT ph-changes: 17550 px more
+CUT pc-history-year: 15162 px more
+CUT ph-history-year: 23183 px more
+CONSOLE http://localhost:4173/: Failed to load resource: net::ERR_INTERNET_DISCONNECTED
+CUT pc-books-all: 883 px more
+CUT ph-books-all: 955 px more
+CONSOLE http://localhost:4173/: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+CONSOLE http://localhost:4173/: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+CONSOLE http://localhost:4174/tidak-ada: Failed to load resource: the server responded with a status of 404 (Not Found)
+accountant has no + button
+CONSOLE http://localhost:4173/: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+CONSOLE http://localhost:4174/tidak-ada: Failed to load resource: the server responded with a status of 404 (Not Found)
+viewer has no + button
+done
+done

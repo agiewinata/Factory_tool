@@ -1,0 +1,24 @@
+http://localhost:4174/settings/stock
+Hitung stok · Giling
+Karawang
+Hitung stok
+
+Ketik yang benar-benar ada di gudang. Selisihnya dihitung sendiri.
+
+Barang
+Gabah
+Beras
+Menir
+Dedak
+Sekam
+Yang ada sekarang (kg)
+
+Menurut catatan: 27.628 kg
+
+Catatan
+Simpan
+Beranda
+Untung
+8
+Peringatan
+Lainnya

@@ -1,0 +1,229 @@
+http://localhost:4174/overview
+Semua pabrik · Giling
+Giling
+ID
+EN
+Pabrik yang dibuka
+Karawang
+Catat
+Semua pabrik
+Beranda
+Peringatan
+8
+Laporan
+1
+Catatan & stok
+Catatan
+Petani
+Hitung stok
+Detail pabrik
+Uang
+Pembukuan
+Bayar & tagih
+Pengeluaran
+Uang kas
+Kasbon petani
+Hitung harga beli
+Pesanan
+Persetujuan
+4
+Pengawasan
+Tanda bahaya
+3
+Siapa mengubah
+Izin & pajak
+Izin usaha
+1
+Pajak
+
+Contoh: PB Sumber Rejeki
+
+Pengaturan
+Giling / Semua pabrik
+Tekan 1 sampai 9 untuk buka pabrik
+Semua pabrik
+
+3 pabrik, 3 jalan hari ini.
+
+Beras hari ini
+7,9 t
+Untung hari ini
+Rp2,1 jt
+Gabah masuk
+28,0 t
+Pabrik
+Klik baris untuk buka
+Pabrik	Beras	Rendemen	Biaya per kg	Untung per kg
+
+Karawang
+Perlu dicek
+	3,7 t
+	55,2%	Rp15.988	+Rp277
+
+Cianjur
+Jalan
+	2,5 t
+	55,2%	Rp16.203	+Rp316
+
+Purwakarta
+Perlu dicek
+	1,7 t
+	55,1%	Rp15.901	+Rp167
+Tambah pabrik
+Kalender untung
+Minggu
+Bulan
+3 bulan
+6 bulan
+Tahun
+2026
+Rp1,44 M
+
+216 dari 311 hari giling untung · naik Rp1,04 M dibanding tahun sebelumnya di hari yang sama
+
+Jan
+−Rp105,6 jt
+Feb
+Rp94,1 jt
+Mar
+Rp370,1 jt
+Apr
+Rp487,0 jt
+Mei
+Rp345,4 jt
+Jun
+Rp173,8 jt
+Jul
+−Rp29,8 jt
+Agu
+−Rp266.753
+Sep
+Rp70,7 jt
+Okt
+Rp85,9 jt
+Nov
+−Rp74,4 jt
+Des
+Rp20,1 jt
+Rugi
+Untung
+Karawang
+Rp675,3 jt
+Cianjur
+Rp576,3 jt
+Purwakarta
+Rp185,4 jt
+Peringatan
+Kas Karawang kurang Rp149.875
+Karawang · Dihitung yuni: Rp30.560.500, seharusnya Rp30.710.375.
+Lihat
+Selesai
+Rendemen 48,9% di Karawang, biasanya 55,2%
+Karawang · Sekitar 363 kg beras kurang dari biasanya. Dicatat dedi.
+Lihat
+Selesai
+Pemutih bunyi kasar sejak siang. Sudah saya pelankan, sepertinya bantalan porosnya mulai aus.
+Karawang · Laporan dari dedi, 28 Des 15.24
+Lihat
+Selesai
+Rendemen 50,3% di Cianjur, biasanya 55,2%
+Cianjur · Sekitar 223 kg beras kurang dari biasanya. Dicatat tono.
+Lihat
+Selesai
+Rendemen 50,1% di Purwakarta, biasanya 55,1%
+Purwakarta · Sekitar 139 kg beras kurang dari biasanya. Dicatat rudi.
+Lihat
+Selesai
+
+dan 12 lainnya.
+
+Bandingkan
+Rendemen
+Biaya per kg
+Beras hari ini
+Karawang
+55,2%
+Cianjur
+55,2%
+Purwakarta
+55,1%
+Stok semua pabrik
+Gabah
+56,5 t
+Beras
+28,3 t
+Menir
+2,1 t
+Dedak
+4,2 t
+Sekam
+11,3 t
+Uang belum lunas
+Belum dibayar ke petani
+Rp419,7 jt
+17 nota
+Belum dibayar pembeli
+Rp1,06 M
+26 nota
+Hari ini
+09.38
+
+2,5 t gabah dari Pak Mamat masuk
+
+Purwakarta
+09.42
+
+Truk T 8602 RA tiba, Pak Darto
+
+Karawang
+09.42
+
+Truk F 8602 RA tiba, Pak Dudung
+
+Cianjur
+09.42
+
+Truk T 8602 RA tiba, Pak Kardi
+
+Purwakarta
+10.08
+
+Truk T 9134 PB tiba, Pak Kasim
+
+Karawang
+10.08
+
+Truk F 9134 PB tiba, Bu Neneng
+
+Cianjur
+10.08
+
+Truk T 9134 PB tiba, Pak Agus
+
+Purwakarta
+10.12
+
+700 kg beras dikirim ke Rumah makan Sari Sunda
+
+Cianjur
+Pajak bulan ini
+Lihat
+Rp19,8 jt
+perkiraan, Desember
+PPh 25, cicilan pajak penghasilan
+Cicilan bulanan pajak untung pabrik
+Rp18,6 jt
+PPh 21, pajak gaji
+Dipotong dari gaji karyawan
+Rp740.000
+PPh 23, sewa truk dan jasa
+Dipotong saat bayar jasa
+Rp430.000
+PPN beras dan gabah
+Beras dan gabah dibebaskan PPN
+Rp0
+Bayar paling lambat 15 Jan
+Lapor paling lambat 20 Jan
+17 hari
+
+Hitungan bantu dari catatan dan Izin & pajak. Cek dengan konsultan pajak sebelum bayar.

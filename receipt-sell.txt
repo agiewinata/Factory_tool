@@ -1,0 +1,11 @@
+*Nota penjualan*
+Contoh: PB Sumber Rejeki · Karawang
+29 Des 2026, 10.20
+
+Pembeli: Agen Pak Hendra
+Barang: Beras
+Berat: 2.500 kg
+Harga: Rp15.275/kg
+*Total: Rp38.187.500*
+Status: Belum dibayar
+No: 53A0C043

@@ -1,0 +1,166 @@
+http://localhost:4173/
+Beranda · Giling
+Giling
+ID
+EN
+Pabrik yang dibuka
+Karawang
+Catat
+Beranda
+Peringatan
+2
+Laporan
+Catatan & stok
+Catatan
+Detail pabrik
+Uang
+Pesanan
+
+Contoh: PB Sumber Rejeki
+
+Pengaturan
+Karawang / Beranda
+HPP
+Rp6.500
+HET
+Rp14.900
+HPP
+Rp6.500
+HET
+Rp14.900
+Karawang
+
+Jalan
+Sabtu, 2 Januari
+
+Beras hari ini
+10,3 t
+dari 12 t kapasitas
+Peringatan
+Semua
+Pemecah kulit di Karawang segera servis
+Servis terakhir 28 hari lalu. Biasanya tiap 30 hari.
+Lihat pabrik
+Selesai
+Pesanan Toko Bu Lastri jatuh tempo 2 hari lagi
+Masih 1,5 t beras yang belum dikirim.
+Lihat
+Selesai
+Cuaca jemur
+31°
+Cerah berawan
+23° – 33°
+
+Jemur dari 7.00 sampai 10.00
+
+24°
+8%
+22
+23°
+6%
+23
+22°
+5%
+00
+22°
+5%
+01
+21°
+5%
+02
+22°
+4%
+03
+22°
+3%
+04
+23°
+2%
+05
+24°
+2%
+06
+26°
+3%
+07
+27°
+5%
+08
+28°
+8%
+09
+Waktu jemur
+Peluang hujan
+Terasa
+36°
+Kelembapan
+71%
+Angin
+9 km/jam
+Min
+Hujan 35%
+23°
+33°
+Sen
+Hujan 88%
+24°
+31°
+Sel
+Hujan 62%
+24°
+32°
+
+Prakiraan Open-Meteo
+
+Hari ini
+09.12
+
+3,6 t beras keluar, rendemen 56,1%
+
+12.55
+
+3,0 t beras keluar, rendemen 53,7%
+
+16.17
+
+3,7 t beras keluar, rendemen 56,8%
+
+Harga gabah, 30 hari
+
+Belum cukup data.
+
+Stok di gudang
+Gabah
+19,6 t
+Beras
+15,5 t
+Menir
+0,4 t
+Dedak
+3,5 t
+Sekam
+7,6 t
+Petani terbaik
+
+Rendemen dari gabah tiap petani, 30 hari
+
+1
+Pak Darto
+Rengasdengklok
+56,6%
+2
+Pak Sanusi
+Tirtajaya
+56,4%
+3
+Pak Kasim
+Pedes
+56,2%
+4
+Bu Sri
+Telagasari
+55,9%
+5
+Pak Warsito
+Jatisari
+55,6%

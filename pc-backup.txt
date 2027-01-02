@@ -1,0 +1,50 @@
+http://localhost:4174/settings/backup
+Cadangan data · Giling
+Giling
+ID
+EN
+Pabrik yang dibuka
+Karawang
+Catat
+Semua pabrik
+Beranda
+Peringatan
+8
+Laporan
+1
+Catatan & stok
+Catatan
+Petani
+Hitung stok
+Detail pabrik
+Uang
+Pembukuan
+Bayar & tagih
+Pengeluaran
+Uang kas
+Kasbon petani
+Hitung harga beli
+Pesanan
+Persetujuan
+4
+Pengawasan
+Tanda bahaya
+3
+Siapa mengubah
+Izin & pajak
+Izin usaha
+1
+Pajak
+
+Contoh: PB Sumber Rejeki
+
+Pengaturan
+Giling / Pengaturan / Cadangan data
+Tekan 1 sampai 9 untuk buka pabrik
+Cadangan data
+
+Semua catatan dalam satu file Excel.
+
+Unduh semua catatan perusahaan, termasuk yang sudah dihapus, dalam satu file Excel. Simpan di tempat aman, misalnya Google Drive pribadi. Sebaiknya setiap minggu.
+
+Unduh cadangan

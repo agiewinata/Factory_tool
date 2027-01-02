@@ -1,0 +1,59 @@
+http://localhost:4174/settings/stock
+Hitung stok · Giling
+Giling
+ID
+EN
+Pabrik yang dibuka
+Karawang
+Catat
+Semua pabrik
+Beranda
+Peringatan
+8
+Laporan
+1
+Catatan & stok
+Catatan
+Petani
+Hitung stok
+Detail pabrik
+Uang
+Pembukuan
+Bayar & tagih
+Pengeluaran
+Uang kas
+Kasbon petani
+Hitung harga beli
+Pesanan
+Persetujuan
+4
+Pengawasan
+Tanda bahaya
+3
+Siapa mengubah
+Izin & pajak
+Izin usaha
+1
+Pajak
+
+Contoh: PB Sumber Rejeki
+
+Pengaturan
+Karawang / Hitung stok
+Tekan 1 sampai 9 untuk buka pabrik
+Hitung stok
+
+Ketik yang benar-benar ada di gudang. Selisihnya dihitung sendiri.
+
+Barang
+Gabah
+Beras
+Menir
+Dedak
+Sekam
+Yang ada sekarang (kg)
+
+Menurut catatan: 27.628 kg
+
+Catatan
+Simpan

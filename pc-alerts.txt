@@ -1,0 +1,86 @@
+http://localhost:4174/alerts
+Peringatan · Giling
+Giling
+ID
+EN
+Pabrik yang dibuka
+Karawang
+Catat
+Semua pabrik
+Beranda
+Peringatan
+8
+Laporan
+1
+Catatan & stok
+Catatan
+Petani
+Hitung stok
+Detail pabrik
+Uang
+Pembukuan
+Bayar & tagih
+Pengeluaran
+Uang kas
+Kasbon petani
+Hitung harga beli
+Pesanan
+Persetujuan
+4
+Pengawasan
+Tanda bahaya
+3
+Siapa mengubah
+Izin & pajak
+Izin usaha
+1
+Pajak
+
+Contoh: PB Sumber Rejeki
+
+Pengaturan
+Karawang / Peringatan
+Tekan 1 sampai 9 untuk buka pabrik
+Peringatan
+
+Yang paling mendesak di atas.
+
+Kas Karawang kurang Rp149.875
+Dihitung yuni: Rp30.560.500, seharusnya Rp30.710.375.
+Lihat
+Selesai
+Rendemen 48,9% di Karawang, biasanya 55,2%
+Sekitar 363 kg beras kurang dari biasanya. Dicatat dedi.
+Lihat
+Selesai
+Pemutih bunyi kasar sejak siang. Sudah saya pelankan, sepertinya bantalan porosnya mulai aus.
+Laporan dari dedi, 28 Des 15.24
+Lihat
+Selesai
+4 catatan menunggu persetujuan Anda
+Kasbon, pengeluaran, atau pembayaran di atas batas yang Anda pasang.
+Lihat
+Selesai
+Ganti terpal jemur di sisi timur, sudah robek dua.
+wawan, 28 Des 16.54 · 3 hari lagi
+Selesai
+Pemecah kulit di Karawang segera servis
+Servis terakhir 27 hari lalu. Biasanya tiap 30 hari.
+Lihat pabrik
+Selesai
+Pesanan Toko Bu Lastri jatuh tempo 2 hari lagi
+Masih 1,5 t beras yang belum dikirim.
+Lihat
+Selesai
+Tera ulang timbangan habis dalam 24 hari
+Karawang · Urus perpanjangannya sebelum terlambat.
+Lihat
+Selesai
+Tulis peringatan
+Apa yang perlu diperhatikan?
+Paling lambat (boleh kosong)
+Mendesak
+
+Semua orang di pabrik ini melihatnya, sampai ada yang menandai selesai.
+
+Pasang peringatan

@@ -1,0 +1,50 @@
+http://localhost:4174/settings/people
+Data pribadi petani dan pembeli · Giling
+Karawang
+Data pribadi petani dan pembeli
+
+Hapus nomor HP dan desa jika orangnya meminta.
+
+Nomor HP dan desa adalah data pribadi (UU PDP). Hapus jika orangnya meminta. Nama tetap ada di catatan lama.
+
+Pak Darto
+Rengasdengklok
+Hapus data
+Bu Sri
+Telagasari
+Hapus data
+Pak Ujang
+Lemahabang
+Hapus data
+Bu Narti
+Tempuran
+Hapus data
+Pak Asep
+Cilamaya
+Hapus data
+Pak Rahmat
+Rawamerta
+Hapus data
+Pak Kasim
+Pedes
+Hapus data
+Bu Tarsih
+Kutawaluya
+Hapus data
+Pak Warsito
+Jatisari
+Hapus data
+Pak Endang
+Batujaya
+Hapus data
+Bu Wati
+Cikampek
+Hapus data
+Pak Sanusi
+Tirtajaya
+Hapus data
+Beranda
+Untung
+8
+Peringatan
+Lainnya

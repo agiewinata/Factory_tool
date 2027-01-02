@@ -1,0 +1,25 @@
+http://localhost:4173/menu
+Lainnya · Giling
+Sabtu, 2 Januari
+Karawang
+Lainnya
+
+dedi@contoh.test
+
+Laporan
+Lapor ke pemilik, dan baca balasannya.
+Catatan & stok
+Riwayat
+Semua catatan, bisa diunduh sebagai file Excel.
+Detail pabrik
+Mesin, mutu, stok, dan uang per kg.
+Uang
+Pesanan
+Pesanan pembeli.
+Giling
+Pengaturan
+Perusahaan, bahasa, tim, dan keamanan.
+Beranda
+2
+Peringatan
+Lainnya

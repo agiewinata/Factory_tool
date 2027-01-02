@@ -1,0 +1,61 @@
+http://localhost:4174/permits
+Izin usaha · Giling
+Karawang
+Izin usaha
+
+Izin usaha dan tanggal habisnya.
+
+Tera ulang timbangan
+Karawang
+Habis dalam 24 hari
+Surat tera.pdf
+Lampirkan dokumen
+Perpanjang
+Hapus catatan
+PBB tanah dan bangunan
+Karawang
+Berlaku sampai 15 Mar 2027
+Lampirkan dokumen
+Perpanjang
+Hapus catatan
+BPJS Ketenagakerjaan
+Seluruh usaha
+Berlaku sampai 17 Jul 2027
+Lampirkan dokumen
+Perpanjang
+Hapus catatan
+Izin edar beras kemasan (PSAT)
+Seluruh usaha
+Berlaku sampai 3 Nov 2030
+Lampirkan dokumen
+Perpanjang
+Hapus catatan
+NIB (OSS)
+Seluruh usaha · 9120001234567
+Tidak ada tanggal habis
+NIB PB Sumber Rejeki.pdf
+Lampirkan dokumen
+Hapus catatan
+SPPL
+Karawang
+Tidak ada tanggal habis
+Lampirkan dokumen
+Hapus catatan
+Sertifikat halal
+Seluruh usaha
+Tidak ada tanggal habis
+Sertifikat halal.pdf
+Lampirkan dokumen
+Hapus catatan
+Tambah izin
+Biasanya perlu, belum dicatat
+PBG (dulu IMB) dan SLF
+Persetujuan bangunan dan sertifikat laik fungsi dari pemda.
+
+Daftar ini panduan umum untuk penggilingan padi. Izin yang benar-benar perlu bisa beda per daerah dan ukuran usaha: cek di oss.go.id atau DPMPTSP setempat.
+
+Beranda
+Untung
+8
+Peringatan
+Lainnya

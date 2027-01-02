@@ -1,0 +1,66 @@
+http://localhost:4174/warnings
+Tanda bahaya · Giling
+Giling
+ID
+EN
+Pabrik yang dibuka
+Karawang
+Catat
+Semua pabrik
+Beranda
+Peringatan
+8
+Laporan
+1
+Catatan & stok
+Catatan
+Petani
+Hitung stok
+Detail pabrik
+Uang
+Pembukuan
+Bayar & tagih
+Pengeluaran
+Uang kas
+Kasbon petani
+Hitung harga beli
+Pesanan
+Persetujuan
+4
+Pengawasan
+Tanda bahaya
+3
+Siapa mengubah
+Izin & pajak
+Izin usaha
+1
+Pajak
+
+Contoh: PB Sumber Rejeki
+
+Pengaturan
+Karawang / Tanda bahaya
+Tekan 1 sampai 9 untuk buka pabrik
+Tanda bahaya
+
+Catatan yang terlihat janggal, untuk dicek.
+
+Perlu dicek
+3
+7 hari terakhir
+Sudah dicek
+0
+ditandai sudah dicek
+
+Tanda bahaya bukan bukti kecurangan. Cek catatannya dulu, lalu tanyakan baik-baik ke orangnya.
+
+Perlu dicek
+Kas Karawang kurang Rp149.875
+Dihitung yuni: Rp30.560.500, seharusnya Rp30.710.375. 28 Des 17.48
+Sudah dicek
+Rendemen 48,9% di Karawang, biasanya 55,2%
+Sekitar 363 kg beras kurang dari biasanya. Dicatat dedi. 25 Des 13.10
+Sudah dicek
+Gabah Pak Sanusi dibeli Rp9.625/kg, biasanya Rp8.488
+Rp3.553.080 lebih mahal dari biasanya di Karawang. Dicatat rina. 23 Des 07.48
+Sudah dicek

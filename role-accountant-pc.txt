@@ -1,0 +1,320 @@
+http://localhost:4173/
+Beranda · Giling
+Giling
+ID
+EN
+Pabrik yang dibuka
+Karawang
+Beranda
+Peringatan
+3
+Laporan
+Catatan & stok
+Catatan
+Petani
+Detail pabrik
+Uang
+Pembukuan
+Bayar & tagih
+Pengeluaran
+Uang kas
+Kasbon petani
+Hitung harga beli
+Pesanan
+Persetujuan
+4
+Izin & pajak
+Izin usaha
+1
+Pajak
+
+Contoh: PB Sumber Rejeki
+
+Pengaturan
+Karawang / Beranda
+Gabah
+Rp8.479
+Beras
+Rp15.265
+HPP
+Rp6.500
+HET
+Rp14.900
+Gabah
+Rp8.479
+Beras
+Rp15.265
+HPP
+Rp6.500
+HET
+Rp14.900
+Karawang
+
+Jalan
+Sabtu, 2 Januari
+
+Kirim laporan hari ini
+Beli gabah?
+Beli.
+Beras hari ini
+10,3 t
+dari 12 t kapasitas
+Untung hari ini
+Rp2,5 jt
+setelah biaya giling
+Gabah masuk
+14,3 t
+dari 4 petani
+Titik impas
+Rp8.614
+gabah sekarang Rp8.479
+Peringatan
+Semua
+Pemecah kulit di Karawang segera servis
+Servis terakhir 28 hari lalu. Biasanya tiap 30 hari.
+Lihat pabrik
+Selesai
+Pesanan Toko Bu Lastri jatuh tempo 2 hari lagi
+Masih 1,5 t beras yang belum dikirim.
+Lihat
+Selesai
+Tera ulang timbangan habis dalam 24 hari
+Karawang · Urus perpanjangannya sebelum terlambat.
+Lihat
+Selesai
+Di gerbang
+3 truk antre
+paling lama 38 menit
+T 8602 RA
+22.05 · 38 menit
+T 9134 PB
+22.31 · 12 menit
+T 8123 KL
+22.43 · 0 menit
+Cuaca jemur
+31°
+Cerah berawan
+23° – 33°
+
+Jemur dari 7.00 sampai 10.00
+
+24°
+8%
+22
+23°
+6%
+23
+22°
+5%
+00
+22°
+5%
+01
+21°
+5%
+02
+22°
+4%
+03
+22°
+3%
+04
+23°
+2%
+05
+24°
+2%
+06
+26°
+3%
+07
+27°
+5%
+08
+28°
+8%
+09
+Waktu jemur
+Peluang hujan
+Terasa
+36°
+Kelembapan
+71%
+Angin
+9 km/jam
+Min
+Hujan 35%
+23°
+33°
+Sen
+Hujan 88%
+24°
+31°
+Sel
+Hujan 62%
+24°
+32°
+
+Prakiraan Open-Meteo
+
+Kalender untung
+Minggu
+Bulan
+3 bulan
+6 bulan
+Tahun
+Januari 2027
+Rp5,5 jt
+
+2 dari 2 hari giling untung · naik Rp10,8 jt dibanding bulan sebelumnya di hari yang sama
+
+Sen
+Sel
+Rab
+Kam
+Jum
+Sab
+Min
+1
+2,9
+2
+2,5
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+Rugi
+Untung
+dalam juta rupiah
+Hari ini
+12.55
+
+3,0 t beras keluar, rendemen 53,7%
+
+13.54
+
+5,8 t beras dikirim ke Agen Pak Hendra
+
+15.08
+
+425 kg beras dikirim ke Kios Mbak Wulan
+
+15.24
+
+2,0 t menir dikirim ke Tepung beras Bu Ijah
+
+16.17
+
+3,7 t beras keluar, rendemen 56,8%
+
+22.05
+
+Truk T 8602 RA tiba, Pak Darto
+
+22.31
+
+Truk T 9134 PB tiba, Pak Kasim
+
+22.43
+
+Truk T 8123 KL tiba
+
+Uang belum lunas
+Lihat
+Belum dibayar ke petani
+Rp232,0 jt
+6 nota
+Belum dibayar pembeli
+Rp577,1 jt
+13 nota
+Harga gabah, 30 hari
+Rp8.476
+di bawah titik impas
+HPP
+impas
+4 Des
+hari ini
+
+Rata-rata harga gabah yang Anda bayar tiap hari.
+
+Stok di gudang
+Gabah
+19,6 t
+Beras
+15,5 t
+Menir
+0,4 t
+Dedak
+3,5 t
+Sekam
+7,6 t
+Pajak bulan ini
+Rp19,8 jt
+perkiraan, Desember
+PPh 25, cicilan pajak penghasilan
+Cicilan bulanan pajak untung pabrik
+Rp18,6 jt
+PPh 21, pajak gaji
+Dipotong dari gaji karyawan
+Rp740.000
+PPh 23, sewa truk dan jasa
+Dipotong saat bayar jasa
+Rp430.000
+PPN beras dan gabah
+Beras dan gabah dibebaskan PPN
+Rp0
+Bayar paling lambat 15 Jan
+Lapor paling lambat 20 Jan
+13 hari
+
+Hitungan bantu dari catatan dan Izin & pajak. Cek dengan konsultan pajak sebelum bayar.
+
+Petani terbaik
+
+Rendemen dari gabah tiap petani, 30 hari
+
+1
+Pak Darto
+Rengasdengklok
+56,6%
+2
+Pak Sanusi
+Tirtajaya
+56,4%
+3
+Pak Kasim
+Pedes
+56,2%
+4
+Bu Sri
+Telagasari
+55,9%
+5
+Pak Warsito
+Jatisari
+55,6%

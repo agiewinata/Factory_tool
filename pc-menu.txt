@@ -1,0 +1,89 @@
+http://localhost:4174/menu
+Lainnya · Giling
+Giling
+ID
+EN
+Pabrik yang dibuka
+Karawang
+Catat
+Semua pabrik
+Beranda
+Peringatan
+8
+Laporan
+1
+Catatan & stok
+Catatan
+Petani
+Hitung stok
+Detail pabrik
+Uang
+Pembukuan
+Bayar & tagih
+Pengeluaran
+Uang kas
+Kasbon petani
+Hitung harga beli
+Pesanan
+Persetujuan
+4
+Pengawasan
+Tanda bahaya
+3
+Siapa mengubah
+Izin & pajak
+Izin usaha
+1
+Pajak
+
+Contoh: PB Sumber Rejeki
+
+Pengaturan
+Karawang / Lainnya
+Tekan 1 sampai 9 untuk buka pabrik
+Lainnya
+
+pemilik@contoh.id
+
+Semua pabrik
+Semua pabrik jadi satu, hari ini dan selama ini.
+Laporan 1
+Lapor ke pemilik, dan baca balasannya.
+Catatan & stok
+Riwayat
+Semua catatan, bisa diunduh sebagai file Excel.
+Petani
+Yang dijual tiap petani, dan yang belum beres.
+Hitung stok
+Ketik yang benar-benar ada di gudang. Selisihnya dihitung sendiri.
+Detail pabrik
+Mesin, mutu, stok, dan uang per kg.
+Uang
+Pembukuan
+Untung rugi dan uang yang masuk dan keluar.
+Bayar & tagih
+Nota yang belum dibayar, yang paling lama di atas.
+Pengeluaran
+Biaya pabrik.
+Kas
+Hitungan kas, dicocokkan dengan catatan.
+Kasbon
+Uang yang dipinjam petani.
+Pesanan
+Pesanan pembeli.
+Persetujuan 4
+Uang keluar di atas batas menunggu pemilik.
+Pengawasan
+Tanda bahaya 3
+Catatan yang terlihat janggal, untuk dicek.
+Riwayat ubah
+Siapa mengubah apa.
+Izin & pajak
+Izin usaha 1
+Izin usaha dan tanggal habisnya.
+Pajak
+Pajak bulan ini dan cara hitungnya.
+Giling
+Pengaturan
+Perusahaan, bahasa, tim, dan keamanan.
+Kirim laporan hari ini

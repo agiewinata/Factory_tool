@@ -1,0 +1,51 @@
+http://localhost:4173/menu
+Lainnya · Giling
+Sabtu, 2 Januari
+Karawang
+Lainnya
+
+wawan@contoh.test
+
+Laporan
+Lapor ke pemilik, dan baca balasannya.
+Catatan & stok
+Riwayat
+Semua catatan, bisa diunduh sebagai file Excel.
+Petani
+Yang dijual tiap petani, dan yang belum beres.
+Hitung stok
+Ketik yang benar-benar ada di gudang. Selisihnya dihitung sendiri.
+Detail pabrik
+Mesin, mutu, stok, dan uang per kg.
+Uang
+Pembukuan
+Untung rugi dan uang yang masuk dan keluar.
+Bayar & tagih
+Nota yang belum dibayar, yang paling lama di atas.
+Pengeluaran
+Biaya pabrik.
+Kas
+Hitungan kas, dicocokkan dengan catatan.
+Kasbon
+Uang yang dipinjam petani.
+Pesanan
+Pesanan pembeli.
+Persetujuan 4
+Uang keluar di atas batas menunggu pemilik.
+Pengawasan
+Tanda bahaya 3
+Catatan yang terlihat janggal, untuk dicek.
+Izin & pajak
+Izin usaha 1
+Izin usaha dan tanggal habisnya.
+Pajak
+Pajak bulan ini dan cara hitungnya.
+Giling
+Pengaturan
+Perusahaan, bahasa, tim, dan keamanan.
+Kirim laporan hari ini
+Beranda
+Untung
+4
+Peringatan
+Lainnya

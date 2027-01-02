@@ -1,0 +1,338 @@
+http://localhost:4174/
+Home · Giling
+Giling
+ID
+EN
+Open mill
+Karawang
+Record
+All mills
+Home
+Alerts
+8
+Reports
+1
+Records & stock
+Records
+Farmers
+Count stock
+Mill details
+Money
+Accounting
+Payments
+Expenses
+Cash box
+Farmer advances
+Buying price
+Orders
+Approvals
+4
+Oversight
+Warning signs
+3
+Who changed what
+Permits & tax
+Business permits
+1
+Tax
+
+Contoh: PB Sumber Rejeki
+
+Settings
+Karawang / Home
+Press 1 to 9 to open a mill
+Paddy
+Rp8,488
+Rice
+Rp15,264
+HPP
+Rp6,500
+HET
+Rp14,900
+Paddy
+Rp8,488
+Rice
+Rp15,264
+HPP
+Rp6,500
+HET
+Rp14,900
+Karawang
+
+Needs a look
+Tuesday, December 29
+
+Send today's report
+Buy paddy?
+Buy.
+Rice today
+3.7 t
+of 12 t capacity
+Profit today
+Rp1.0M
+after milling cost
+Paddy in
+14.0 t
+from 3 farmers
+Break-even
+Rp8,640
+paddy now Rp8,488
+Alerts
+All
+Karawang cash box is Rp149,875 short
+Counted by yuni: Rp30,560,500, should be Rp30,710,375.
+Open
+Done
+48.9% yield at Karawang, usually 55.2%
+About 363 kg less rice than usual. Recorded by dedi.
+Open
+Done
+Pemutih bunyi kasar sejak siang. Sudah saya pelankan, sepertinya bantalan porosnya mulai aus.
+Report from dedi, Dec 28 15.24
+Open
+Done
+4 records wait for your approval
+Advances, expenses or payments above the limit you set.
+Open
+Done
+Ganti terpal jemur di sisi timur, sudah robek dua.
+wawan, Dec 28 16.54 · 3 days left
+Done
+At the gate
+2 trucks waiting
+longest 38 min
+T 8602 RA
+09.42 · 38 min
+Buy paddy
+T 9134 PB
+10.08 · 12 min
+Buy paddy
+Drying weather
+31°
+Partly cloudy
+23° – 33°
+
+Sun-dry until 14.00
+
+30°
+12%
+10
+31°
+18%
+11
+32°
+24%
+12
+32°
+36%
+13
+33°
+58%
+14
+32°
+74%
+15
+32°
+68%
+16
+31°
+45%
+17
+30°
+30%
+18
+28°
+20%
+19
+27°
+15%
+20
+26°
+10%
+21
+Time to sun-dry
+Chance of rain
+Feels like
+36°
+Humidity
+71%
+Wind
+9 km/h
+Wed
+Rain 35%
+23°
+33°
+Thu
+Rain 88%
+24°
+31°
+Fri
+Rain 62%
+24°
+32°
+
+Forecast by Open-Meteo
+
+Profit calendar
+Week
+Month
+3 months
+6 months
+Year
+December 2026
+Rp6.9M
+
+14 of 25 milling days made a profit · Rp46.8M more than on the same day in the month before
+
+Mon
+Tue
+Wed
+Thu
+Fri
+Sat
+Sun
+1
+−2.5
+2
+−2.7
+3
+−1.9
+4
+−2.5
+5
+−2.7
+6
+7
+−1.4
+8
+−1.5
+9
+−1.2
+10
+−0.9
+11
+−0.5
+12
+−0.5
+13
+14
+0.3
+15
+0.7
+16
+1.2
+17
+1.6
+18
+1.8
+19
+1.1
+20
+21
+2.5
+22
+2.4
+23
+2.8
+24
+2.6
+25
+2.3
+26
+2.2
+27
+28
+2.7
+29
+1.0
+30
+31
+Loss
+Profit
+in millions of rupiah
+Today
+07.42
+
+6.2 t of rice shipped to Grosir Bu Mulyani
+
+08.02
+
+Truck T 8460 LB arrived, Pak Kasim
+
+08.20
+
+3.0 t of paddy from Pak Kasim came in
+
+08.53
+
+Truck T 8124 KQ arrived, Bu Sri
+
+09.11
+
+4.9 t of paddy from Bu Sri came in
+
+09.12
+
+3.7 t of rice out, 55.8% yield
+
+09.42
+
+Truck T 8602 RA arrived, Pak Darto
+
+10.08
+
+Truck T 9134 PB arrived, Pak Kasim
+
+Money not settled
+Open
+Not yet paid to farmers
+Rp198.4M
+5 receipts
+Not yet paid by buyers
+Rp593.2M
+11 receipts
+Paddy price, 30 days
+Rp8,516
+below break-even
+HPP
+break-even
+Nov 30
+today
+
+The average paddy price you paid each day.
+
+In the warehouse
+Paddy
+27.6 t
+Rice
+14.8 t
+Broken
+1.1 t
+Bran
+1.2 t
+Husk
+2.3 t
+Best farmers
+
+Milling yield of each farmer’s paddy, 30 days
+
+1
+Pak Darto
+Rengasdengklok
+56.9%
+2
+Pak Sanusi
+Tirtajaya
+56.5%
+3
+Pak Kasim
+Pedes
+56.1%
+4
+Bu Sri
+Telagasari
+55.7%
+5
+Pak Warsito
+Jatisari
+55.4%

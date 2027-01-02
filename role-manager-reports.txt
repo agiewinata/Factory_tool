@@ -1,0 +1,30 @@
+http://localhost:4173/reports
+Laporan · Giling
+Karawang
+Laporan
+
+Lapor ke pemilik, dan baca balasannya.
+
+Lapor ke pemilik
+Tentang apa
+Mesin
+Stok
+Petani
+Karyawan
+Lainnya
+Apa yang terjadi?
+Foto (boleh kosong)
+Mendesak
+
+Hanya pemilik dan Anda yang bisa membacanya.
+
+Kirim laporan
+Belum selesai
+
+Tidak ada laporan yang menunggu.
+
+Beranda
+Untung
+4
+Peringatan
+Lainnya

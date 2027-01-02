@@ -1,0 +1,11 @@
+http://localhost:4173/
+Giling
+Giling
+Kata sandi baru
+
+Buat kata sandi baru untuk akun Anda.
+
+Kata sandi baru
+Simpan
+ID
+EN

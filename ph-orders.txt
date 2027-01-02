@@ -1,0 +1,59 @@
+http://localhost:4174/orders
+Pesanan · Giling
+Karawang
+Pesanan
+
+Pesanan pembeli.
+
+Pesanan berjalan
+3
+10,5 t belum dikirim
+Terlambat
+0
+Belum selesai
+Toko Bu Lastri
+Beras ·
+31 Des, 2 hari lagi
+· Rp15.300/kg
+1.500 kg
+1.500 dari 3.000 kg terkirim
+Tutup
+Katering Bu Yanti
+Beras ·
+3 Jan, 5 hari lagi
+· Rp15.325/kg
+1.500 kg
+0 dari 1.500 kg terkirim
+Tutup
+Agen Pak Hendra
+Beras ·
+6 Jan, 8 hari lagi
+· Rp15.300/kg
+7.500 kg
+12.500 dari 20.000 kg terkirim
+Tutup
+Catat pesanan
+Pembeli
+Barang
+Beras
+Menir
+Dedak
+Sekam
+kg
+Harga per kg (boleh kosong)
+Kirim paling lambat (boleh kosong)
+Catatan
+
+Saat mencatat penjualan ke pembeli ini, pilih pesanannya supaya sisa kiriman terhitung.
+
+Simpan
+Sudah selesai
+Grosir Bu Mulyani
+Beras · 8 Des · Rp15.225/kg
+0 kg
+12.000 dari 12.000 kg terkirim
+Beranda
+Untung
+8
+Peringatan
+Lainnya

@@ -1,0 +1,80 @@
+http://localhost:4174/approvals
+Persetujuan · Giling
+Giling
+ID
+EN
+Pabrik yang dibuka
+Karawang
+Catat
+Semua pabrik
+Beranda
+Peringatan
+8
+Laporan
+1
+Catatan & stok
+Catatan
+Petani
+Hitung stok
+Detail pabrik
+Uang
+Pembukuan
+Bayar & tagih
+Pengeluaran
+Uang kas
+Kasbon petani
+Hitung harga beli
+Pesanan
+Persetujuan
+4
+Pengawasan
+Tanda bahaya
+3
+Siapa mengubah
+Izin & pajak
+Izin usaha
+1
+Pajak
+
+Contoh: PB Sumber Rejeki
+
+Pengaturan
+Karawang / Persetujuan
+Tekan 1 sampai 9 untuk buka pabrik
+Persetujuan
+
+Uang keluar di atas batas menunggu pemilik.
+
+Menunggu persetujuan
+4
+perlu jawaban Anda
+Perlu persetujuan di atas
+Rp40,0 jt
+Rp40.000.000
+Pengeluaran
+Perbaikan
+diminta wawan, 28 Des 14.12 · Motor dan inverter pemutih
+Setujui
+Tolak
+Rp41.500.000
+Pembayaran ke petani
+Bu Wati
+6.056 kg · Rp8.500/kg · ditimbang rina, 28 Des 07.19
+Boleh dibayar
+Rp51.476.000
+Pak Sanusi
+6.054 kg · Rp8.425/kg · ditimbang rina, 29 Des 07.16
+Boleh dibayar
+Rp51.004.950
+Bu Sri
+4.910 kg · Rp8.575/kg · ditimbang rina, 29 Des 09.11
+Boleh dibayar
+Rp42.103.250
+Aturan
+Batas persetujuan (Rp). Kosongkan untuk mematikan.
+
+Kasbon, pengeluaran, dan pembayaran ke petani di atas batas ini menunggu persetujuan Anda dulu. Catatan Anda sendiri tidak perlu disetujui.
+
+Simpan
+Wajib foto timbangan
+tidak wajib

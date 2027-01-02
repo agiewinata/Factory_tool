@@ -1,0 +1,65 @@
+http://localhost:4174/settings
+Pengaturan · Giling
+Giling
+ID
+EN
+Pabrik yang dibuka
+Karawang
+Catat
+Semua pabrik
+Beranda
+Peringatan
+8
+Laporan
+1
+Catatan & stok
+Catatan
+Petani
+Hitung stok
+Detail pabrik
+Uang
+Pembukuan
+Bayar & tagih
+Pengeluaran
+Uang kas
+Kasbon petani
+Hitung harga beli
+Pesanan
+Persetujuan
+4
+Pengawasan
+Tanda bahaya
+3
+Siapa mengubah
+Izin & pajak
+Izin usaha
+1
+Pajak
+
+Contoh: PB Sumber Rejeki
+
+Pengaturan
+Giling / Pengaturan
+Tekan 1 sampai 9 untuk buka pabrik
+Pengaturan
+
+pemilik@contoh.id
+
+Contoh: PB Sumber Rejeki
+
+Bahasa Indonesia
+English
+Pengaturan pabrik
+Kapasitas, biaya giling, harga, dan lokasi.
+Tim
+Siapa yang bekerja di pabrik ini, dan perannya.
+Cadangan data
+Semua catatan dalam satu file Excel.
+Data pribadi petani dan pembeli
+Hapus nomor HP dan desa jika orangnya meminta.
+Login 2 langkah
+Kode dari HP Anda, selain kata sandi.
+Bantuan
+Panduan untuk staf
+Kebijakan privasi
+Mulai: nama perusahaanKeluar

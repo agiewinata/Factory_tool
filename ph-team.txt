@@ -1,0 +1,41 @@
+http://localhost:4174/settings/team
+Tim · Giling
+Karawang
+Tim
+
+Siapa yang bekerja di pabrik ini, dan perannya.
+
+pemilik@contoh.id (Anda)
+Pemilik · Semua pabrik
+wawan@contoh.id
+Manajer · Karawang
+Hapus
+rina@contoh.id
+Petugas gerbang · Karawang
+Hapus
+dedi@contoh.id
+Operator · Karawang
+Hapus
+yuni@contoh.id
+Akuntan · Semua pabrik
+Hapus
+Email
+Peran
+Pemilik
+Manajer
+Petugas gerbang
+Operator
+Akuntan
+Hanya lihat
+Pabrik
+Karawang
+Semua pabrik
+
+Orang ini daftar sendiri dengan email ini, lalu langsung bisa masuk.
+
+Tambah orang
+Beranda
+Untung
+8
+Peringatan
+Lainnya

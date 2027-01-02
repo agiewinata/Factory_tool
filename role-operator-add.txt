@@ -1,0 +1,49 @@
+http://localhost:4173/menu
+Lainnya · Giling
+Sabtu, 2 Januari
+Karawang
+Lainnya
+
+dedi@contoh.test
+
+Laporan
+Lapor ke pemilik, dan baca balasannya.
+Catatan & stok
+Riwayat
+Semua catatan, bisa diunduh sebagai file Excel.
+Detail pabrik
+Mesin, mutu, stok, dan uang per kg.
+Uang
+Pesanan
+Pesanan pembeli.
+Giling
+Pengaturan
+Perusahaan, bahasa, tim, dan keamanan.
+Beranda
+2
+Peringatan
+Lainnya
+1
+Petani
+2
+Gabah
+3
+Beras
+4
+Cek
+Dari petani siapa?
+Ketik nama
+Campuran, tidak tahu
+Bu Narti
+Tempuran
+Bu Sri
+Telagasari
+Bu Tarsih
+Kutawaluya
+Bu Wati
+Cikampek
+Pak Asep
+Cilamaya
+Pak Darto
+Rengasdengklok
+Lanjut

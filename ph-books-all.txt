@@ -1,0 +1,97 @@
+http://localhost:4174/books
+Pembukuan · Giling
+Karawang
+Pembukuan
+
+Untung rugi dan uang yang masuk dan keluar.
+
+Karawang
+Semua pabrik
+2026
+Waktu
+Setahun
+Januari
+Februari
+Maret
+April
+Mei
+Juni
+Juli
+Agustus
+September
+Oktober
+November
+Desember
+Untung rugi
+Penjualan beras
+512,2 t
+Rp7.777.301.250
+Penjualan menir, dedak, sekam
+Rp534.167.500
+Pendapatan
+Rp8.311.468.750
+Gabah untuk beras yang terjual
+−Rp8.107.500.560
+Solar
+−Rp65.000.000
+Listrik
+−Rp74.450.000
+Upah
+−Rp102.900.000
+Perbaikan
+−Rp16.300.000
+Angkut
+−Rp28.150.000
+Lainnya
+−Rp40.100.000
+Biaya
+−Rp8.434.400.560
+Untung bersih
+−Rp122.931.810
+
+Di sini untung dihitung dari beras yang terjual. Kalender untung menghitung beras yang digiling, jadi angkanya berbeda di bulan saat stok beras naik atau turun.
+
+Uang masuk dan keluar
+Dibayar pembeli
+Rp8.707.331.875
+Kasbon dibayar kembali
+Rp0
+Uang masuk
+Rp8.707.331.875
+Dibayar ke petani
+−Rp8.205.091.450
+Pengeluaran
+−Rp326.900.000
+Kasbon diberikan
+−Rp22.000.000
+Uang keluar
+−Rp8.553.991.450
+Selisih
+Rp153.340.425
+
+Hanya yang benar-benar sudah dibayar, tunai dan transfer, di bulan pembayarannya.
+
+Per bulan
+Bulan	Pendapatan	Untung bersih
+Januari	Rp8,65 M	−Rp46,1 jt
+Februari	Rp7,49 M	Rp219,7 jt
+Maret	Rp8,19 M	Rp482,7 jt
+April	Rp8,28 M	Rp465,7 jt
+Mei	Rp8,20 M	Rp256,4 jt
+Juni	Rp8,37 M	Rp92,1 jt
+Juli	Rp8,60 M	−Rp64,2 jt
+Agustus	Rp8,49 M	Rp55,6 jt
+September	Rp8,33 M	Rp92,7 jt
+Oktober	Rp8,92 M	Rp61,5 jt
+November	Rp8,31 M	−Rp122,9 jt
+Desember	Rp8,04 M	Rp133,8 jt
+Total	Rp99,85 M	Rp1,63 M
+Unduh Excel
+
+Pembukuan sederhana dari catatan di aplikasi. Untuk laporan pajak, cek dengan akuntan.
+
+Beranda
+Untung
+8
+Peringatan
+Lainnya

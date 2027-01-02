@@ -1,0 +1,15 @@
+http://localhost:4173/settings/two-step
+Login 2 langkah · Giling
+Login 2 langkah
+
+Kode dari HP Anda, selain kata sandi.
+
+Menyala. Setiap masuk, Anda diminta kode dari aplikasi authenticator.
+
+Kata sandi Anda, untuk memastikan ini Anda
+Matikan
+Beranda
+Untung
+5
+Peringatan
+Lainnya

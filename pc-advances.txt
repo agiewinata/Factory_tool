@@ -1,0 +1,94 @@
+http://localhost:4174/advances
+Kasbon · Giling
+Giling
+ID
+EN
+Pabrik yang dibuka
+Karawang
+Catat
+Semua pabrik
+Beranda
+Peringatan
+8
+Laporan
+1
+Catatan & stok
+Catatan
+Petani
+Hitung stok
+Detail pabrik
+Uang
+Pembukuan
+Bayar & tagih
+Pengeluaran
+Uang kas
+Kasbon petani
+Hitung harga beli
+Pesanan
+Persetujuan
+4
+Pengawasan
+Tanda bahaya
+3
+Siapa mengubah
+Izin & pajak
+Izin usaha
+1
+Pajak
+
+Contoh: PB Sumber Rejeki
+
+Pengaturan
+Karawang / Kasbon
+Tekan 1 sampai 9 untuk buka pabrik
+Kasbon
+
+Uang yang dipinjam petani.
+
+Sisa kasbon semua petani
+Rp9,0 jt
+3 petani
+Yang masih punya kasbon
+Pak Kasim
+terakhir pinjam 5 Des
+Rp5.000.000
+Bayar kembali
+Pak Ujang
+terakhir pinjam 24 Des
+Rp2.500.000
+Bayar kembali
+Pak Asep
+terakhir pinjam 23 Nov
+Rp1.500.000
+Bayar kembali
+Beri kasbon
+Petani
+Jumlah (Rp)
+Tanggal
+Tunai atau transfer
+Tunai
+Transfer
+Catatan
+
+Kasbon otomatis dipotong dari pembelian gabah petani ini berikutnya. Jumlahnya bisa diubah saat menimbang.
+
+Simpan kasbon
+Catatan kasbon terakhir
+Pak Ujang
+24 Des · kasbon
+Rp2.500.000
+Pak Endang
+16 Des · kasbon
+Rp4.000.000
+Pak Asep
+10 Des · dibayar kembali
+−Rp1.000.000
+Pak Kasim
+5 Des · kasbon
+Rp7.500.000
+Pak Asep
+23 Nov · kasbon
+Rp5.000.000
+Bu Sri
+7 Nov · kasbon
+Rp8.000.000

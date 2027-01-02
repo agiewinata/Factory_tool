@@ -1,0 +1,24 @@
+http://localhost:4174/settings/mills
+Pengaturan pabrik · Giling
+Karawang
+Pengaturan pabrik
+
+Kapasitas, biaya giling, harga, dan lokasi.
+
+Nama pabrik
+Kapasitas (ton beras per hari)
+Biaya giling per kg beras (Rp)
+Hasil samping per kg beras (Rp)
+HPP gabah (Rp/kg)
+HET beras (Rp/kg)
+Lintang (latitude)
+Bujur (longitude)
+
+Untuk cuaca jemur. Salin dari Google Maps.
+
+Simpan
+Beranda
+Untung
+8
+Peringatan
+Lainnya

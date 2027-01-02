@@ -1,0 +1,171 @@
+http://localhost:4174/expenses
+Pengeluaran · Giling
+Giling
+ID
+EN
+Pabrik yang dibuka
+Karawang
+Catat
+Semua pabrik
+Beranda
+Peringatan
+8
+Laporan
+1
+Catatan & stok
+Catatan
+Petani
+Hitung stok
+Detail pabrik
+Uang
+Pembukuan
+Bayar & tagih
+Pengeluaran
+Uang kas
+Kasbon petani
+Hitung harga beli
+Pesanan
+Persetujuan
+4
+Pengawasan
+Tanda bahaya
+3
+Siapa mengubah
+Izin & pajak
+Izin usaha
+1
+Pajak
+
+Contoh: PB Sumber Rejeki
+
+Pengaturan
+Karawang / Pengeluaran
+Tekan 1 sampai 9 untuk buka pabrik
+Pengeluaran
+
+Biaya pabrik.
+
+Pengeluaran 30 hari
+Rp149,0 jt
+29 nota
+Biaya per kg beras
+Rp612
+pengeluaran ÷ beras 30 hari
+
+Untung dihitung dengan biaya giling nyata dari pengeluaran ini.
+
+Solar
+Rp29,1 jt
+Listrik
+Rp33,9 jt
+Upah
+Rp49,0 jt
+Perbaikan
+Rp6,6 jt
+Angkut
+Rp12,7 jt
+Lainnya
+Rp18,0 jt
+Catat pengeluaran
+Untuk apa
+Solar
+Listrik
+Upah
+Perbaikan
+Angkut
+Lainnya
+Jumlah (Rp)
+Tanggal
+Tunai atau transfer
+Tunai
+Transfer
+Catatan
+Simpan
+30 hari terakhir
+Perbaikan
+28 Des · Transfer · Motor dan inverter pemutih
+Rp41.500.000
+Solar
+28 Des · Solar pengering dan truk
+Rp3.650.000
+Upah
+26 Des · Transfer · Upah mingguan 16 orang
+Rp12.150.000
+Angkut
+25 Des · Sewa truk antar beras
+Rp1.550.000
+Solar
+24 Des · Solar pengering dan truk
+Rp3.000.000
+Perbaikan
+23 Des · Rol karet dan sabuk mesin
+Rp2.000.000
+Angkut
+22 Des · Sewa truk antar beras
+Rp1.400.000
+Solar
+21 Des · Solar pengering dan truk
+Rp3.300.000
+Upah
+19 Des · Transfer · Upah mingguan 16 orang
+Rp12.300.000
+Listrik
+19 Des · Transfer · Listrik setengah bulan
+Rp17.000.000
+Angkut
+18 Des · Sewa truk antar beras
+Rp1.400.000
+Lainnya
+17 Des · Transfer · Karung 25 kg
+Rp9.050.000
+Solar
+17 Des · Solar pengering dan truk
+Rp3.100.000
+Angkut
+15 Des · Sewa truk antar beras
+Rp1.550.000
+Solar
+14 Des · Solar pengering dan truk
+Rp3.100.000
+Upah
+12 Des · Transfer · Upah mingguan 16 orang
+Rp12.250.000
+Perbaikan
+11 Des · Rol karet dan sabuk mesin
+Rp2.750.000
+Angkut
+11 Des · Sewa truk antar beras
+Rp1.750.000
+Solar
+10 Des · Solar pengering dan truk
+Rp3.000.000
+Angkut
+8 Des · Sewa truk antar beras
+Rp1.700.000
+Solar
+7 Des · Solar pengering dan truk
+Rp3.600.000
+Upah
+5 Des · Transfer · Upah mingguan 16 orang
+Rp12.250.000
+Listrik
+5 Des · Transfer · Listrik setengah bulan
+Rp16.850.000
+Angkut
+4 Des · Sewa truk antar beras
+Rp1.750.000
+Lainnya
+4 Des · Transfer · Karung 25 kg
+Rp8.900.000
+Solar
+3 Des · Solar pengering dan truk
+Rp3.250.000
+Perbaikan
+2 Des · Rol karet dan sabuk mesin
+Rp1.800.000
+Angkut
+1 Des · Sewa truk antar beras
+Rp1.550.000
+Solar
+30 Nov · Solar pengering dan truk
+Rp3.050.000

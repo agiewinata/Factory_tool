@@ -1,0 +1,8 @@
+http://localhost:4173/
+Giling
+Giling
+
+Aplikasi belum disambungkan ke database. Isi DATABASE_URL di file .env, jalankan npm run db:setup, lalu mulai ulang.
+
+ID
+EN

@@ -1,0 +1,363 @@
+http://localhost:4174/
+Beranda · Giling
+Giling
+ID
+EN
+Pabrik yang dibuka
+Karawang
+Catat
+Semua pabrik
+Beranda
+Peringatan
+8
+Laporan
+1
+Catatan & stok
+Catatan
+Petani
+Hitung stok
+Detail pabrik
+Uang
+Pembukuan
+Bayar & tagih
+Pengeluaran
+Uang kas
+Kasbon petani
+Hitung harga beli
+Pesanan
+Persetujuan
+4
+Pengawasan
+Tanda bahaya
+3
+Siapa mengubah
+Izin & pajak
+Izin usaha
+1
+Pajak
+
+Contoh: PB Sumber Rejeki
+
+Pengaturan
+Karawang / Beranda
+Tekan 1 sampai 9 untuk buka pabrik
+Gabah
+Rp8.488
+Beras
+Rp15.264
+HPP
+Rp6.500
+HET
+Rp14.900
+Gabah
+Rp8.488
+Beras
+Rp15.264
+HPP
+Rp6.500
+HET
+Rp14.900
+Karawang
+
+Perlu dicek
+Selasa, 29 Desember
+
+Kirim laporan hari ini
+Beli gabah?
+Beli.
+Beras hari ini
+3,7 t
+dari 12 t kapasitas
+Untung hari ini
+Rp1,0 jt
+setelah biaya giling
+Gabah masuk
+14,0 t
+dari 3 petani
+Titik impas
+Rp8.640
+gabah sekarang Rp8.488
+Peringatan
+Semua
+Kas Karawang kurang Rp149.875
+Dihitung yuni: Rp30.560.500, seharusnya Rp30.710.375.
+Lihat
+Selesai
+Rendemen 48,9% di Karawang, biasanya 55,2%
+Sekitar 363 kg beras kurang dari biasanya. Dicatat dedi.
+Lihat
+Selesai
+Pemutih bunyi kasar sejak siang. Sudah saya pelankan, sepertinya bantalan porosnya mulai aus.
+Laporan dari dedi, 28 Des 15.24
+Lihat
+Selesai
+4 catatan menunggu persetujuan Anda
+Kasbon, pengeluaran, atau pembayaran di atas batas yang Anda pasang.
+Lihat
+Selesai
+Ganti terpal jemur di sisi timur, sudah robek dua.
+wawan, 28 Des 16.54 · 3 hari lagi
+Selesai
+Di gerbang
+2 truk antre
+paling lama 38 menit
+T 8602 RA
+09.42 · 38 menit
+Beli gabah
+T 9134 PB
+10.08 · 12 menit
+Beli gabah
+Cuaca jemur
+31°
+Cerah berawan
+23° – 33°
+
+Jemur sampai 14.00
+
+30°
+12%
+10
+31°
+18%
+11
+32°
+24%
+12
+32°
+36%
+13
+33°
+58%
+14
+32°
+74%
+15
+32°
+68%
+16
+31°
+45%
+17
+30°
+30%
+18
+28°
+20%
+19
+27°
+15%
+20
+26°
+10%
+21
+Waktu jemur
+Peluang hujan
+Terasa
+36°
+Kelembapan
+71%
+Angin
+9 km/jam
+Rab
+Hujan 35%
+23°
+33°
+Kam
+Hujan 88%
+24°
+31°
+Jum
+Hujan 62%
+24°
+32°
+
+Prakiraan Open-Meteo
+
+Kalender untung
+Minggu
+Bulan
+3 bulan
+6 bulan
+Tahun
+Desember 2026
+Rp6,9 jt
+
+14 dari 25 hari giling untung · naik Rp46,8 jt dibanding bulan sebelumnya di hari yang sama
+
+Sen
+Sel
+Rab
+Kam
+Jum
+Sab
+Min
+1
+−2,5
+2
+−2,7
+3
+−1,9
+4
+−2,5
+5
+−2,7
+6
+7
+−1,4
+8
+−1,5
+9
+−1,2
+10
+−0,9
+11
+−0,5
+12
+−0,5
+13
+14
+0,3
+15
+0,7
+16
+1,2
+17
+1,6
+18
+1,8
+19
+1,1
+20
+21
+2,5
+22
+2,4
+23
+2,8
+24
+2,6
+25
+2,3
+26
+2,2
+27
+28
+2,7
+29
+1,0
+30
+31
+Rugi
+Untung
+dalam juta rupiah
+Hari ini
+07.42
+
+6,2 t beras dikirim ke Grosir Bu Mulyani
+
+08.02
+
+Truk T 8460 LB tiba, Pak Kasim
+
+08.20
+
+3,0 t gabah dari Pak Kasim masuk
+
+08.53
+
+Truk T 8124 KQ tiba, Bu Sri
+
+09.11
+
+4,9 t gabah dari Bu Sri masuk
+
+09.12
+
+3,7 t beras keluar, rendemen 55,8%
+
+09.42
+
+Truk T 8602 RA tiba, Pak Darto
+
+10.08
+
+Truk T 9134 PB tiba, Pak Kasim
+
+Uang belum lunas
+Lihat
+Belum dibayar ke petani
+Rp198,4 jt
+5 nota
+Belum dibayar pembeli
+Rp593,2 jt
+11 nota
+Harga gabah, 30 hari
+Rp8.516
+di bawah titik impas
+HPP
+impas
+30 Nov
+hari ini
+
+Rata-rata harga gabah yang Anda bayar tiap hari.
+
+Stok di gudang
+Gabah
+27,6 t
+Beras
+14,8 t
+Menir
+1,1 t
+Dedak
+1,2 t
+Sekam
+2,3 t
+Petani terbaik
+
+Rendemen dari gabah tiap petani, 30 hari
+
+1
+Pak Darto
+Rengasdengklok
+56,9%
+2
+Pak Sanusi
+Tirtajaya
+56,5%
+3
+Pak Kasim
+Pedes
+56,1%
+4
+Bu Sri
+Telagasari
+55,7%
+5
+Pak Warsito
+Jatisari
+55,4%
+Petani
+2
+Berat
+3
+Kadar air
+4
+Harga
+5
+Cek
+Berapa beratnya?
+4.250
+kg
+1
+2
+3
+4
+5
+6
+7
+8
+9
+00
+0
+⌫
+Lanjut
