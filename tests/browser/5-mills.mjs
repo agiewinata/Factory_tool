@@ -162,7 +162,8 @@ export default async function eachMill() {
     await p.locator('#p-history .yearpick button').first().click();
     await see(p, '#p-history .row', /4\.321 kg/);
     await shot(p, '58-phone-history-year');
-    assert.match(await text(p, '#p-history .htot'), /1 catatan/);
+    // Counted, because early in January the older purchases of the other tests are in last year too.
+    assert.match(await text(p, '#p-history .htot'), new RegExp(`\\b${await p.locator('#p-history .row').count()} catatan`));
     await p.click('#p-history [data-hper=week]');
   });
   await step('all mills on one page: each with its own numbers, and everything added up', async () => {
