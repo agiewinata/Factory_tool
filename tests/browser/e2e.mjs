@@ -7,8 +7,9 @@ import money from './2-money.mjs';
 import oversight from './3-oversight.mjs';
 import computer from './4-computer.mjs';
 import mills from './5-mills.mjs';
-import pages from './6-pages.mjs';
-import login from './7-login.mjs';
+import work from './6-work.mjs';
+import pages from './7-pages.mjs';
+import login from './8-login.mjs';
 
 await anyoneMayStart(true);
-await runAll([recording, money, oversight, computer, mills, pages, login, () => anyoneMayStart(false)]);
+await runAll([recording, money, oversight, computer, mills, work, pages, login, () => anyoneMayStart(false)]);

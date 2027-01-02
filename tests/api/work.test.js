@@ -1,7 +1,8 @@
 // Jasa giling, quality sheets, the dryer, scales, buyers on credit and old records, the normal way and attacked. Against the running app (see api-help.js).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { Person, company, peopleAt, sampleOf, samples, sql, staff, today, uuid, finish } from './api-help.js';
+import { spawn } from 'node:child_process';
+import { APP, Person, company, peopleAt, sampleOf, samples, sql, staff, today, uuid, finish } from './api-help.js';
 
 let c, other, team;
 const ok = async (answer, what = '') => { const { status, data } = await answer; assert.equal(status, 200, `${what} ${JSON.stringify(data)}`); return data; };
@@ -80,6 +81,18 @@ test('a scale sends its weight without a login, and only its own key opens that 
   for (const key of [null, '', `${scale.key}x`, scale.key.slice(0, -1), `giling_${'0'.repeat(64)}`, scale.key.toUpperCase(), "' or 1=1 --"]) await hint(send(key, { kg: 1, stable: true }), [401, 403]);
   assert.equal((await c.owner.post('/api/readings', { kg: 1 })).status, 401, 'the owner is no scale');
   assert.equal((await sql('select count(*)::int as n from public.readings where device_id = $1', [scale.id]))[0].n, 1, 'nothing of that was kept');
+});
+
+test('a whole truck from a made-up scale: full, empty, and the purchase is the difference', async () => {
+  const scale = await device(), run = (key) => { const p = spawn(process.execPath, [new URL('../../scripts/scale.mjs', import.meta.url).pathname, '--pretend'], { env: { ...process.env, GILING_URL: APP, GILING_KEY: key } }); let text = ''; for (const s of [p.stdout, p.stderr]) s.on('data', (d) => { text += d; }); return new Promise((done) => p.on('close', (code) => done({ code, text }))); };
+  const driving = run(scale.key), still = async (kg) => { for (let i = 0; i < 100; i++) { const now = (await ok(team.clerk.get(`/api/readings?mill=${c.mill}`))).find((r) => r.device_id === scale.id); if (now?.stable && now.kg === kg) return now.id; await new Promise((r) => setTimeout(r, 120)); } throw new Error(`never ${kg} kg`); };
+  const [reading_id, tare_id] = [await still(8420), await still(3120)];
+  const bought = await ok(add(team.clerk, 'purchases', { ...samples(c).purchases, gross_kg: 5300, reading_id, tare_id }));
+  assert.deepEqual([bought.weighed, bought.gross_kg], ['scale', 5300]);
+  const { code, text } = await driving;
+  assert.ok(code === 0 && /8420 kg\n/.test(text) && /moving/.test(text) && !/not sent/.test(text), text);
+  const wrong = await run(`giling_${'0'.repeat(64)}`);
+  assert.ok(wrong.code === 1 && /does not know this key/.test(wrong.text));
 });
 
 test('a forged or broken reading is refused, and too many at once are not kept', async () => {
