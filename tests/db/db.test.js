@@ -47,7 +47,7 @@ test('the gate clerk records trucks and paddy, but sees no money screens', async
   assert.equal(ok(await clerk.from('buyers').select()).length, 0);
   assert.equal(ok(await clerk.from('tax_settings').select()).length, 0);
   // only their own mill
-  assert.deepEqual(ok(await clerk.from('mills').select('id')).map((r) => r.id), [mill.id]);
+  assert.deepEqual(ok(await clerk.from('my_mills').select('id')).map((r) => r.id), [mill.id]);
   denied(await clerk.from('paddy_purchases').insert({ mill_id: mill2.id, farmer_id: farmer.id, gross_kg: 10, moisture_pct: 20, price_per_kg: 7000 }));
   // cannot hand out access
   denied(await clerk.from('memberships').insert({ org_id: org, email: 'friend@test.local', role: 'owner' }));

@@ -17,7 +17,7 @@ const MISTAKES = new Set(['42601', '42703', '42P01', '42883', '42P02', '42P18', 
 const become = (db, id) => db.query(`select set_config('role', 'app_user', true), set_config('app.user_id', $1, true)`, [id]);
 
 /** One transaction as this person. It is undone when something is refused, or always with keep = false. */
-async function once(who, work, keep = true) {
+export async function once(who, work, keep = true) {
   const db = await pool.connect();
   try {
     await db.query('begin');

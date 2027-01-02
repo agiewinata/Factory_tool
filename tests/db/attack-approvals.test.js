@@ -90,7 +90,7 @@ test('cash counts: the server works out what should be there, and nobody can ben
   ok(await owner.from('advances').insert({ farmer_id: f.id, mill_id: m.id, kind: 'repay', amount_rp: 20000 })); // +20,000
   const second = ok(await manager.from('cash_counts').insert({ mill_id: m.id, counted_rp: 850000, expected_rp: 850000, created_at: '2001-01-01T00:00:00Z' }).select().single());
   assert.equal(Number(second.expected_rp), 870000, 'expected cash');
-  assert.deepEqual(second.parts, { opening: 1000000, sales: 300000, repaid: 20000, paddy: 300000, expenses: 50000, advances: 100000 });
+  assert.deepEqual(second.parts, { opening: 1000000, sales: 300000, repaid: 20000, paddy: 300000, expenses: 50000, advances: 100000, toll: 0, oldIn: 0, oldOut: 0 });
   assert.ok(Date.parse(second.created_at) > Date.now() - 60000, 'count time faked');
   refused(await clerk.from('cash_counts').insert({ mill_id: mill.id, counted_rp: 1 }), 'clerk counted cash');
   refused(await operator.from('cash_counts').insert({ mill_id: m.id, counted_rp: 1 }), 'operator counted cash');

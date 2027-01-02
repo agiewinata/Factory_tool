@@ -41,6 +41,14 @@ export async function twoCompanies(prefix) {
   /** A small paddy purchase, or sale, at the first mill; `extra` changes parts of it. Add .select().single() to get it back. */
   const paddy = (person, extra = {}) => person.from('paddy_purchases').insert({ mill_id: mill.id, farmer_id: farmer.id, gross_kg: 10, moisture_pct: 20, price_per_kg: 7000, ...extra });
   const sale = (person, extra = {}) => person.from('sales').insert({ mill_id: mill.id, buyer_id: buyer.id, kg: 10, price_per_kg: 12000, ...extra });
+  /** Somebody else's paddy at this mill, with a fee agreed and half of it milled: 60,000 kg of rice to hand back, Rp 30,000,000 to pay. */
+  const tollLot = async (at = mill, terms = {}, paddy_kg = 200000) => {
+    const { id: owner_id } = ok(await owner.from('toll_owners').insert({ mill_id: at.id, name: 'Bu Titip' }).select().single());
+    ok(await owner.from('toll_terms').insert({ mill_id: at.id, owner_id, fee_how: 'paddy', fee_rp: 300, ...terms }));
+    const { id: lot_id } = ok(await owner.from('toll_lots').insert({ mill_id: at.id, owner_id, paddy_kg }).select().single());
+    ok(await owner.from('toll_runs').insert({ mill_id: at.id, lot_id, paddy_kg: paddy_kg / 2, rice_kg: paddy_kg * 0.3, broken_kg: paddy_kg * 0.02, bran_kg: paddy_kg * 0.05, husk_kg: paddy_kg * 0.1 }));
+    return { owner_id, lot_id };
+  };
 
-  return { run, mail, owner, manager, clerk, operator, accountant, viewer, rival, org, mill, mill2, farmer, buyer, org2, mill3, farmer2, buyer2, newFarmer, newBuyer, paddy, sale, finish: () => cleanUp(end) };
+  return { tollLot, run, mail, owner, manager, clerk, operator, accountant, viewer, rival, org, mill, mill2, farmer, buyer, org2, mill3, farmer2, buyer2, newFarmer, newBuyer, paddy, sale, finish: () => cleanUp(end) };
 }

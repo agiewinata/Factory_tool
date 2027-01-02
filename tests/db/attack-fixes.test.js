@@ -31,7 +31,7 @@ test('a bank transfer never goes through the cash box', async () => {
     await one(owner.from('advances').insert({ farmer_id: f.id, mill_id, kind: 'repay', amount_rp: 10 * x, how }));
   }
   const { parts, expected_rp } = await count(at, 1);
-  assert.deepEqual(parts, { opening: 1000000, sales: 50, repaid: 10, paddy: 40, expenses: 30, advances: 20 });
+  assert.deepEqual(parts, { opening: 1000000, sales: 50, repaid: 10, paddy: 40, expenses: 30, advances: 20, toll: 0, oldIn: 0, oldOut: 0 });
   assert.equal(Number(expected_rp), 999970);
 });
 
