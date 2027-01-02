@@ -68,6 +68,9 @@ declare
 begin
   new.paid_at := case when paying then now() when new.paid then (before ->> 'paid_at')::timestamptz end;
   new.paid_how := case when paying then coalesce(new.paid_how, 'cash') when new.paid then before ->> 'paid_how' end;
+  if tg_op = 'INSERT' and new.since_on > (now() at time zone 'Asia/Jakarta')::date then
+    raise exception 'Tanggal tagihan lama tidak boleh di depan hari ini.' using errcode = 'P0001';
+  end if;
   if not app or public.has_mill_role(new.mill_id, '{owner}') then return new; end if;
   if new.deleted_at is not null or not new.paid and coalesce((before ->> 'paid')::boolean, false) then
     raise exception 'Hanya pemilik yang bisa menghapus tagihan lama atau membatalkan pembayarannya.' using errcode = '42501';

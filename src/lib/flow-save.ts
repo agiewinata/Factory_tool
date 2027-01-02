@@ -79,7 +79,7 @@ const DRAFTS: Record<FlowKind, (app: App, flow: Flow, s: MillSnapshot) => Draft>
     const open = openOrdersFor(app, flow), order = orderPicked(flow, open);
     const row = {
       id: uuid(), mill_id: s.id, buyer_id: personId(app, flow)!, item: flow.item, kg: num(flow.kg), price_per_kg: Math.round(num(flow.price)),
-      order_id: open.some((o) => o.id === order) ? order || null : null, sheet_id: flow.sheet || null, ...payment(flow),
+      order_id: open.some((o) => o.id === order) ? order || null : null, sheet_id: (flow.item === 'rice' && flow.sheet) || null, ...payment(flow),
     };
     return {
       table: 'sales', row, message: app.t('savedMsg').sell({ kg: row.kg, who: whoIs(app, flow), mill: s.name }, app.f),

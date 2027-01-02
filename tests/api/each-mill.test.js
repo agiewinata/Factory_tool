@@ -2,7 +2,7 @@
 // warnings and reports, documents, and records that waited for a signal. Against the running app (see api-help.js).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { changes, company, jpeg, samples, someone, sql, staff, today, uuid, finish } from './api-help.js';
+import { changes, company, jpeg, peopleAt, sampleOf, samples, someone, sql, staff, today, uuid, finish } from './api-help.js';
 
 let c, two, manager, clerk, other; // `two` is the second mill, with a manager (`other`) and records of its own
 const YEAR = Number(today().slice(0, 4)), PDF = Buffer.from('%PDF-1.4\n%%EOF');
@@ -12,20 +12,19 @@ const document = (who, id, about, file = PDF, type = 'application/pdf') => who.a
 before(async () => {
   c = await company('Dua');
   const mill = (await ok(c.owner.post('/api/mills', { id: uuid(), org_id: c.org, name: 'Dua', capacity_t_day: 20 }))).id;
-  const [farmer, buyer] = [(await ok(c.owner.post('/api/farmers', { id: uuid(), mill_id: mill, name: 'Pak Oding' }))).id, (await ok(c.owner.post('/api/buyers', { id: uuid(), mill_id: mill, name: 'Toko Tini' }))).id];
-  two = { ...c, mill, farmer, buyer };
+  two = { ...c, mill, ...(await peopleAt(c.owner, mill)) };
   [manager, clerk, other] = [await staff(c, 'manager'), await staff(c, 'clerk'), await staff(two, 'manager')];
 });
 after(finish);
 
 test('someone of one mill gets nothing of the other, and cannot write or change anything there', async () => {
   const rows = samples(two), saved = {};
-  for (const f of ['gate', 'purchases', 'milling', 'sales', 'stock', 'expenses', 'advances', 'orders', 'cash', 'machines', 'notices']) saved[f] = await ok(c.owner.post(`/api/${f}`, { id: uuid(), ...rows[f] }), f);
+  for (const f of Object.keys(rows).filter((k) => !['permits', 'mills'].includes(k))) saved[f] = await ok(c.owner.post(`/api/${f}`, { id: uuid(), ...(await sampleOf(two, f)) }), f);
   await ok(c.owner.post('/api/purchases', { id: uuid(), ...samples(c).purchases }));
   const seen = await ok(manager.sync(c.org));
   assert.deepEqual(seen.mills.map((m) => m.name), ['Satu']);
   const text = JSON.stringify(seen);
-  for (const id of [two.mill, two.farmer, two.buyer, ...Object.values(saved).map((r) => r.id)]) assert.ok(!text.includes(id), 'nothing of the other mill');
+  for (const id of [two.mill, two.farmer, two.buyer, two.lotOwner, two.terms, two.lot, two.tollRun, ...Object.values(saved).map((r) => r.id)]) assert.ok(!text.includes(id), 'nothing of the other mill');
   assert.ok(seen.buys.length && seen.farmers.length && seen.sold.length, 'their own mill is there');
   const books = await ok(manager.get(`/api/books?org=${c.org}&year=${YEAR}`));
   assert.ok(books.days.length && ![...books.days, ...books.costs, ...books.money].some((r) => r.mill_id === two.mill));
@@ -61,12 +60,12 @@ test('the books of a year add up to the records, and only show what someone may 
   await ok(owner.post('/api/sales', { id: uuid(), ...s.sales, item: 'bran', kg: 10, price_per_kg: 4000 }));
   await ok(owner.post('/api/expenses', { id: uuid(), ...s.expenses }));
   const month = Number(today().slice(5, 7)), books = await ok(owner.get(`/api/books?org=${big.org}&year=${YEAR}`));
-  assert.deepEqual(books.days, [{ mill_id: mill, day: today(), buyKg: 4950, buyRp: 37125000, paddyKg: 1000, riceKg: 620, saleKg: 100, saleRp: 1290000, otherRp: 40000, costRp: 2000000 }]);
+  assert.deepEqual(books.days, [{ mill_id: mill, day: today(), buyKg: 4950, buyRp: 37125000, paddyKg: 1000, riceKg: 620, saleKg: 100, saleRp: 1290000, otherRp: 40000, costRp: 2000000, tollPaddyKg: 50000, tollRiceKg: 28000, tollRp: 25000000, tollKeptKg: 0, tollExtraKg: 28000 }]);
   assert.deepEqual(books.money, [{ mill_id: mill, month, sales: 1290000, paddy: 37125000, expenses: 2000000 }]);
   assert.deepEqual(books.costs, [{ mill_id: mill, month, kind: 'diesel', rp: 2000000 }]);
   assert.deepEqual((await ok(owner.get(`/api/books?org=${big.org}&year=${YEAR - 1}`))).days, []);
   const operator = await staff(big, 'operator');
-  assert.deepEqual(Object.keys((await ok(operator.get(`/api/books?org=${big.org}&year=${YEAR}`))).days[0]), ['mill_id', 'day', 'paddyKg', 'riceKg'], 'an operator sees no money');
+  assert.deepEqual(Object.keys((await ok(operator.get(`/api/books?org=${big.org}&year=${YEAR}`))).days[0]), ['mill_id', 'day', 'paddyKg', 'riceKg', 'tollPaddyKg', 'tollRiceKg'], 'an operator sees no money');
   for (const year of ['x', '1999', '2026.5', '']) assert.equal((await owner.get(`/api/books?org=${big.org}&year=${year}`)).status, 400, year);
 });
 

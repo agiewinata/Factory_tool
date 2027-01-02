@@ -3,7 +3,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { request } from 'node:http';
-import { APP, Person, changes, company, jpeg, samples, sql, staff, today, uuid, finish } from './api-help.js';
+import { APP, Person, changes, company, jpeg, sampleOf, samples, sql, staff, today, uuid, finish } from './api-help.js';
 
 let ours, theirs, rows, theirRows;
 const JOBS = {};
@@ -11,7 +11,7 @@ const JPG = { 'content-type': 'image/jpeg' };
 /** One saved record of every feature. */
 async function oneOfEach(c) {
   const made = {};
-  for (const [feature, row] of Object.entries(samples(c))) made[feature] = (await c.owner.post(`/api/${feature}`, { id: uuid(), ...row })).data;
+  for (const feature of Object.keys(samples(c))) made[feature] = (await c.owner.post(`/api/${feature}`, { id: uuid(), ...(await sampleOf(c, feature)) })).data;
   return made;
 }
 before(async () => {
@@ -27,14 +27,17 @@ const exactly = (who, method, path, body) => new Promise((done, fail) => {
   const out = request({ hostname, port, method, path, headers: { ...JPG, origin: APP, cookie: who.cookie(), 'content-length': body?.length ?? 0 } }, (r) => { r.resume(); done(r.statusCode); });
   out.on('error', fail).end(body);
 });
+/** What an Excel file with old records turns into. */
+const oldRecords = ({ mill, farmer, buyer }) => ({ id: uuid(), mill_id: mill, name: 'Catatan lama.xlsx', farmers: [{ id: uuid(), name: 'Bu Lama' }], buyers: [], advances: [{ id: uuid(), farmer_id: farmer, amount_rp: 100000 }], debts: [{ id: uuid(), buyer_id: buyer, amount_rp: 250000, since_on: today(-30) }], stock: [{ id: uuid(), item: 'rice', kg: 100 }] });
 /** Every route there is: [method, path, body, headers]. */
 const everyRoute = () => [
   ['GET', '/api/me'], ['GET', `/api/sync?org=${ours.org}`], ['GET', `/api/backup?org=${ours.org}`],
   ['POST', '/api/company', { name: 'X', mill: 'Y', capacity: 1 }],
   ['PATCH', `/api/tax?org=${ours.org}`, { entity: 'pt' }], ['POST', '/api/team', { org_id: ours.org, email: 'x@giling.test', role: 'owner', mill_id: null }], ['DELETE', `/api/team?id=${JOBS.clerk.job}`],
-  ...Object.entries(samples(ours)).flatMap(([f, row]) => [['POST', `/api/${f}`, row], ['PATCH', `/api/${f}?id=${rows[f].id}`, changes[f]()]]),
+  ...Object.entries(samples(ours)).flatMap(([f, row]) => [['POST', `/api/${f}`, row], ...(changes[f] ? [['PATCH', `/api/${f}?id=${rows[f].id}`, changes[f]()]] : [])]),
   ['PUT', `/api/photos/${ours.mill}/${uuid()}.jpg`, jpeg(), JPG], ['GET', `/api/photos/${ours.mill}/${uuid()}.jpg`],
   ['PUT', `/api/files/${uuid()}?org=${ours.org}&permit=${rows.permits.id}`, jpeg(), JPG], ['GET', `/api/files/${uuid()}`],
+  ['POST', '/api/import', oldRecords(ours)], ['PATCH', `/api/import?id=${uuid()}`, { deleted_at: new Date().toISOString() }], ['POST', `/api/devices/${rows.devices.id}/key`, {}], ['GET', `/api/readings?mill=${ours.mill}`],
   ['GET', `/api/books?org=${ours.org}&year=2026`], ['GET', `/api/history?mill=${ours.mill}&kind=buys&year=2026`],
 ];
 /** What the attack left behind at the two companies (every change is written down there): nothing may be added. */
@@ -74,7 +77,7 @@ test('another company: nothing to see, nothing to change', async () => {
   const thief = theirs.owner, seen = (await thief.sync(ours.org)).data;
   for (const [key, value] of Object.entries(seen)) assert.ok(value === null || (Array.isArray(value) ? !value.length : key === 'more'), key);
   assert.deepEqual((await thief.sync(ours.org, undefined, { gate: '00000000-0000-0000-0000-000000000000', buys: '00000000-0000-0000-0000-000000000000' })).data, { gate: [], buys: [], more: {} });
-  const open = new RegExp('^/api/(me$|company$|sync|photos|books|history)'), files = (path) => path.startsWith('/api/files');
+  const open = new RegExp('^/api/(me$|company$|sync|photos|books|history|readings)'), files = (path) => path.startsWith('/api/files');
   await refused(thief, everyRoute().filter(([method, path]) => !open.test(path) && !(method === 'GET' && files(path))), [400, 403], 'other company');
   assert.deepEqual((await thief.get(`/api/books?org=${ours.org}&year=${today().slice(0, 4)}`)).data, { year: Number(today().slice(0, 4)), days: [], costs: [], money: [] });
   assert.deepEqual((await thief.get(`/api/history?mill=${ours.mill}&kind=buys&year=${today().slice(0, 4)}`)).data, { rows: [], more: null });
@@ -84,6 +87,10 @@ test('another company: nothing to see, nothing to change', async () => {
     ['POST', '/api/purchases', { ...t.purchases, farmer_id: ours.farmer }], ['POST', '/api/purchases', { ...t.purchases, gate_visit_id: rows.gate.id }], ['POST', '/api/milling', { ...t.milling, farmer_id: ours.farmer }],
     ['POST', '/api/sales', { ...t.sales, buyer_id: ours.buyer }], ['POST', '/api/sales', { ...t.sales, order_id: rows.orders.id }], ['POST', '/api/orders', { ...t.orders, buyer_id: ours.buyer }],
     ['POST', '/api/gate', { ...t.gate, farmer_id: ours.farmer }], ['POST', '/api/advances', { ...t.advances, farmer_id: ours.farmer }], ['POST', '/api/advances', { ...t.advances, mill_id: ours.mill }],
+    ['POST', '/api/toll-terms', { ...t['toll-terms'], owner_id: ours.lotOwner }], ['POST', '/api/toll-lots', { ...t['toll-lots'], owner_id: ours.lotOwner }], ...['toll-runs', 'toll-outs', 'toll-fees'].map((f) => ['POST', `/api/${f}`, { ...t[f], lot_id: ours.lot }]),
+    ['POST', '/api/quality', { ...t.quality, toll_run_id: ours.tollRun }], ['POST', '/api/quality', { ...t.quality, toll_run_id: null, run_id: rows.milling.id }], ['POST', '/api/drying', { ...t.drying, lot_id: ours.lot }], ['POST', '/api/drying', { ...t.drying, device_id: rows.devices.id }],
+    ['POST', '/api/plantings', { ...t.plantings, farmer_id: ours.farmer }], ['POST', '/api/debts', { ...t.debts, buyer_id: ours.buyer }], ['POST', '/api/debts', { ...t.debts, buyer_id: null, farmer_id: ours.farmer }],
+    ['POST', '/api/import', { ...oldRecords(theirs), mill_id: ours.mill }], ['POST', '/api/import', { ...oldRecords(theirs), debts: [{ id: uuid(), buyer_id: ours.buyer, amount_rp: 1, since_on: today(-1) }] }], ['POST', '/api/import', { ...oldRecords(theirs), advances: [{ id: uuid(), farmer_id: ours.farmer, amount_rp: 1 }] }],
     ['POST', '/api/permits', { ...t.permits, mill_id: ours.mill }], ['POST', '/api/team', { org_id: theirs.org, email: 'x@giling.test', role: 'clerk', mill_id: ours.mill }],
   ], [400, 403, 409], 'mixed companies');
   // Our record's id with their data: not saved, and it does not say whose it is.
@@ -92,23 +99,26 @@ test('another company: nothing to see, nothing to change', async () => {
 
 test('each job only does its own work', async () => {
   const MAY = { // [adds, changes]
-    manager: [['gate', 'purchases', 'milling', 'sales', 'stock', 'expenses', 'advances', 'orders', 'cash', 'permits', 'farmers', 'buyers', 'machines', 'notices'], ['gate', 'purchases', 'milling', 'sales', 'stock', 'expenses', 'advances', 'orders', 'permits', 'farmers', 'buyers', 'machines', 'notices']],
-    clerk: [['gate', 'purchases', 'farmers', 'notices'], ['gate', 'notices']],
-    operator: [['milling', 'farmers', 'notices'], ['machines', 'notices']],
-    accountant: [['expenses', 'cash', 'notices'], ['sales', 'notices']],
+    manager: [['gate', 'purchases', 'milling', 'sales', 'stock', 'expenses', 'advances', 'orders', 'cash', 'permits', 'farmers', 'buyers', 'machines', 'notices', 'toll-owners', 'toll-terms', 'toll-lots', 'toll-runs', 'toll-outs', 'toll-fees', 'quality', 'drying', 'plantings'],
+      ['gate', 'purchases', 'milling', 'sales', 'stock', 'expenses', 'advances', 'orders', 'permits', 'farmers', 'buyers', 'machines', 'notices', 'toll-owners', 'toll-lots', 'toll-runs', 'toll-outs', 'toll-fees', 'quality', 'drying', 'plantings', 'debts']],
+    clerk: [['gate', 'purchases', 'farmers', 'notices', 'toll-owners', 'toll-lots'], ['gate', 'notices']],
+    operator: [['milling', 'farmers', 'notices', 'toll-runs', 'quality', 'drying'], ['machines', 'notices', 'drying']],
+    accountant: [['expenses', 'cash', 'notices', 'toll-fees'], ['sales', 'notices', 'debts']],
     viewer: [[], []],
   };
   for (const [role, [adds, edits]] of Object.entries(MAY)) {
     const all = Object.entries(samples(ours));
     await refused(JOBS[role], [
       ...all.filter(([f]) => !adds.includes(f)).map(([f, row]) => ['POST', `/api/${f}`, row]),
-      ...all.filter(([f]) => !edits.includes(f)).map(([f]) => ['PATCH', `/api/${f}?id=${rows[f].id}`, changes[f]()]),
+      ...all.filter(([f]) => !edits.includes(f) && changes[f]).map(([f]) => ['PATCH', `/api/${f}?id=${rows[f].id}`, changes[f]()]),
       ['PATCH', `/api/mills?id=${ours.mill}`, { approve_over_rp: 1 }], ['POST', '/api/team', { org_id: ours.org, email: JOBS[role].email, role: 'owner', mill_id: null }],
-      ['DELETE', `/api/team?id=${JOBS.viewer.job}`], ['GET', `/api/backup?org=${ours.org}`], ...(role === 'accountant' ? [] : [['PATCH', `/api/tax?org=${ours.org}`, { entity: 'pt' }]]),
+      ['DELETE', `/api/team?id=${JOBS.viewer.job}`], ['GET', `/api/backup?org=${ours.org}`], ['POST', '/api/import', oldRecords(ours)], ['POST', `/api/devices/${rows.devices.id}/key`, {}], ['PATCH', `/api/buyers?id=${ours.buyer}`, { limit_rp: 1 }], ...(role === 'accountant' ? [] : [['PATCH', `/api/tax?org=${ours.org}`, { entity: 'pt' }]]),
       ...(['manager', 'clerk'].includes(role) ? [] : [['PUT', `/api/photos/${ours.mill}/${uuid()}.jpg`, jpeg(), JPG]]),
     ], [400, 403], role);
-    for (const f of adds) assert.equal((await JOBS[role].post(`/api/${f}`, samples(ours)[f])).status, 200, `${role} adds ${f}`);
+    for (const f of adds) assert.equal((await JOBS[role].post(`/api/${f}`, { ...(await sampleOf(ours, f)), ...(f === 'permits' ? { mill_id: ours.mill } : {}) })).status, 200, `${role} adds ${f}`);
   }
+  // A permit of the whole company is not for somebody of one mill, whatever their job there.
+  await refused(JOBS.manager, [['POST', '/api/permits', samples(ours).permits], ['PATCH', `/api/permits?id=${rows.permits.id}`, changes.permits()]], [403], 'a manager of one mill');
   // Closer: paying, backdating and deleting beyond the job.
   const old = new Date(Date.now() - 15 * 864e5).toISOString(); // a phone without signal may be two weeks late, not more
   await refused(JOBS.clerk, [['POST', '/api/purchases', { ...samples(ours).purchases, paid: true }], ['POST', '/api/purchases', { ...samples(ours).purchases, created_at: old }],
@@ -131,7 +141,7 @@ test('only the listed columns can be sent', async () => {
   const s = samples(ours);
   await refused(ours.owner, [
     ...Object.keys(s).flatMap((f) => Object.entries(bad).map(([k, v]) => ['POST', `/api/${f}`, { ...s[f], [k]: v }])),
-    ...Object.keys(s).flatMap((f) => ['id', 'org_id', 'mill_id', 'created_by', 'created_at', 'approved_by', 'paid_at', 'gross_kg', 'amount_rp', 'kg'].map((k) => ['PATCH', `/api/${f}?id=${rows[f].id}`, { [k]: theirs.org }])),
+    ...Object.keys(s).filter((f) => changes[f]).flatMap((f) => ['id', 'org_id', 'mill_id', 'created_by', 'created_at', 'approved_by', 'paid_at', 'gross_kg', 'amount_rp', 'kg'].map((k) => ['PATCH', `/api/${f}?id=${rows[f].id}`, { [k]: theirs.org }])),
     ['PATCH', `/api/tax?org=${ours.org}`, { org_id: theirs.org }],
     ['POST', '/api/company', { name: 'X', mill: 'Y', capacity: 1, id: uuid() }], ['POST', '/api/team', { org_id: ours.org, email: 'x@giling.test', role: 'clerk', mill_id: null, created_at: '2020-01-01' }],
   ], [400], 'extra columns');

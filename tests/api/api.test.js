@@ -1,14 +1,14 @@
 // The app's own API, used the normal way, against the running app (see login.test.js for what it needs).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { changes, company, jpeg, samples, sql, staff, today, uuid, finish } from './api-help.js';
+import { changes, company, jpeg, sampleOf, samples, sql, staff, today, uuid, finish } from './api-help.js';
 
 let c;
 before(async () => { c = await company('Maju'); });
 after(finish);
 
 /** The newest change times the browser would send. */
-const newest = (data) => Object.fromEntries(['buys', 'sales', 'runs', 'gate', 'expenses', 'advances', 'orders', 'cash', 'permits', 'notices', 'files']
+const newest = (data) => Object.fromEntries(['buys', 'sales', 'runs', 'gate', 'expenses', 'advances', 'orders', 'cash', 'permits', 'notices', 'files', 'sheets', 'tollTerms', 'tollLots', 'tollRuns', 'tollOuts', 'tollFees', 'drying', 'plantings', 'debts', 'imports']
   .filter((k) => data[k].length).map((k) => [k, Math.max(...data[k].map((r) => Date.parse(r.updated_at)))]).concat([['activity', data.activity[0]?.id ?? 0]]));
 const save = async (feature, row) => {
   const { status, data } = await c.owner.post(`/api/${feature}`, { id: uuid(), ...row });
@@ -23,13 +23,14 @@ test('who am I, and my company', async () => {
 });
 
 test('every feature: add one, send it again, change it', async () => {
-  for (const [feature, row] of Object.entries(samples(c))) {
-    const id = uuid(), first = await c.owner.post(`/api/${feature}`, { id, ...row });
+  for (const feature of Object.keys(samples(c))) {
+    const row = await sampleOf(c, feature), id = uuid(), first = await c.owner.post(`/api/${feature}`, { id, ...row });
     assert.equal(first.status, 200, `${feature}: ${JSON.stringify(first.data)}`);
     assert.equal(first.data.id, id);
     assert.equal(first.data.created_by, c.owner.id);
     const again = await c.owner.post(`/api/${feature}`, { id, ...row });
     assert.deepEqual(again.data, first.data, `${feature}: the same id is saved once`);
+    if (!changes[feature]) continue;
     const change = await c.owner.patch(`/api/${feature}?id=${id}`, changes[feature]());
     assert.equal(change.status, 200, `${feature}: ${JSON.stringify(change.data)}`);
   }
@@ -72,8 +73,10 @@ test('tax details', async () => {
 test('sync: everything first, then only what changed', async () => {
   await save('purchases', samples(c).purchases);
   const sale = await save('sales', samples(c).sales), order = await save('orders', samples(c).orders);
+  await save('toll-runs', samples(c)['toll-runs']);
   const full = (await c.owner.sync(c.org)).data;
-  assert.deepEqual(Object.keys(full).sort(), ['activity', 'adj', 'advBal', 'advances', 'buyers', 'buys', 'cash', 'expenses', 'farmers', 'files', 'firstYear', 'gate', 'machines', 'members', 'mills', 'more', 'notices', 'orderStatus', 'orders', 'owedBuys', 'owedSales', 'people', 'permits', 'riceToday', 'runs', 'sales', 'sold', 'stock', 'tax', 'turnover']);
+  assert.deepEqual(Object.keys(full).sort(), ['activity', 'adj', 'advBal', 'advances', 'buyers', 'buys', 'cash', 'debts', 'devices', 'drying', 'expenses', 'farmers', 'files', 'firstYear', 'gate', 'imports', 'machines', 'members', 'mills', 'more', 'notices', 'orderStatus', 'orders', 'owedBuys', 'owedSales', 'people', 'permits', 'plantings', 'riceToday', 'runs', 'sales', 'sheets', 'sold', 'stock', 'tax',
+    'tollFees', 'tollLots', 'tollOuts', 'tollOwners', 'tollRuns', 'tollTerms', 'turnover']);
   const row = full.sales.find((r) => r.id === sale.id);
   assert.deepEqual([row.kg, row.total_rp, row.paid], [100, 1290000, false], 'numbers are numbers');
   assert.match(row.created_at, /^\d{4}-\d\d-\d\dT[\d:.]+\+00:00$/);
@@ -122,7 +125,7 @@ test('sync: big lists come in pages', async () => {
 test('backup: every record, hidden ones too, only for the owner', async () => {
   const { status, data } = await c.owner.get(`/api/backup?org=${c.org}`);
   assert.equal(status, 200);
-  assert.equal(Object.keys(data).length, 19);
+  assert.equal(Object.keys(data).length, 31);
   assert.ok(data.sales.some((r) => r.deleted_at));
   assert.equal(data.organizations[0].id, c.org);
   assert.equal((await (await staff(c, 'manager')).get(`/api/backup?org=${c.org}`)).status, 403);

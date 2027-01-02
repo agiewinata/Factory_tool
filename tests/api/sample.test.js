@@ -36,6 +36,11 @@ test('the sample mill goes into a real database, adds up there, and an operator 
   assert.ok(terms.procReal && margin > 100 && margin < 450, `profit per kg ${margin}`);
   assert.ok([...data.buys, ...data.sales, ...data.runs].every((r) => Date.parse(r.created_at) <= Date.now()));
   assert.ok(data.buys.some((r) => r.replaces) && data.orders.length === 4 && data.expenses.every((r) => r.spent_on <= today()));
+  // Paddy of others, the dryer, quality sheets, harvests and a buyer who is late came along, and the database worked out the same as the app.
+  const lots = M.lotRows(data), buyers = M.buyerRows(data, [mill.id]);
+  assert.ok(lots.length >= 7 && data.drying.length > 40 && data.sheets.length > 100 && data.plantings.length && data.debts.length === 1);
+  for (const lot of lots) assert.equal(!!lot.settled_at, lot.state === 'done', `${lot.code} is ${lot.state}`);
+  assert.ok(buyers.some((b) => b.lateRp > 0) && buyers.every((b) => !b.over) && data.sales.some((s) => s.due_on && s.sheet_id));
   assert.equal((await owner.post('/api/team', { org_id: org, email: operator.email, role: 'operator', mill_id: mill.id })).status, 200);
   const seen = await everything(operator, org);
   assert.deepEqual([M.millSnapshot(seen, mill).stock, seen.buys, seen.sales], [stock, [], []]);

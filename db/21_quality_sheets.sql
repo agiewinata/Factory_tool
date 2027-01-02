@@ -30,7 +30,7 @@ call public.protect('quality_sheets', '{owner,manager,operator,accountant,viewer
 create trigger code before insert on public.quality_sheets for each row execute function public.next_code('Q');
 
 -- Which batch was sold. Empty: nobody chose one.
-alter table public.sales add column sheet_id uuid references public.quality_sheets;
+alter table public.sales add column sheet_id uuid references public.quality_sheets, add constraint sheet_of_rice check (sheet_id is null or item = 'rice');
 create index sales_sheet on public.sales (sheet_id) where sheet_id is not null;
 
 -- A photo of the sample on the sheet, kept like the photo of a report.

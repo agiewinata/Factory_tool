@@ -48,7 +48,7 @@ const from = (part: Part) => `public.${PARTS[part][0]} where ${PARTS[part][1]}`;
 
 /** The first load, or (with a time) what changed since then, hidden records too. It looks back one extra minute, to be safe. */
 export function rows(part: Part, since: string | null): string {
-  return `select * from ${from(part)} and ${since === null ? `${PARTS[part][2]} and ${KEPT}` : `updated_at >= ${time(since)} - interval '60 seconds'`}`;
+  return `select * from ${from(part)} and ${since === null ? `${PARTS[part][2]}${part === 'tollTerms' ? '' : ` and ${KEPT}`}` : `updated_at >= ${time(since)} - interval '60 seconds'`}`;
 }
 /** Is there anything the browser does not have yet? (It rounds times down to whole milliseconds.) */
 export const isNewer = (part: Part, since: string) => `exists (select from ${from(part)} and updated_at >= ${time(since)} + interval '1 millisecond')`;

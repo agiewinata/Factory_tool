@@ -167,17 +167,18 @@ create function public.guard_drying() returns trigger
 language plpgsql set search_path = '' as $$
 declare may text[] := array['deleted_at', 'updated_at'];
 begin
+  if new.done_at > now() + interval '10 minutes' then raise exception 'Tanggal tidak boleh di masa depan.' using errcode = 'P0001'; end if;
+  if tg_op = 'INSERT' then return new; end if;
   if old.done_at is null then may := may || array['dry_kg', 'dry_pct', 'fuel', 'fuel_amount', 'done_at', 'device_id']; end if;
   if to_jsonb(old) - may is distinct from to_jsonb(new) - may or old.deleted_at is not null then
     raise exception 'Catatan tidak bisa diubah. Hapus lalu catat ulang.' using errcode = 'P0001';
   end if;
-  if new.done_at > now() + interval '10 minutes' then raise exception 'Tanggal tidak boleh di masa depan.' using errcode = 'P0001'; end if;
   if public.from_app() and new.deleted_at is not null and not public.has_mill_role(old.mill_id, '{owner,manager}') then
     raise exception 'Hanya pemilik atau manajer yang bisa menghapus catatan ini.' using errcode = '42501';
   end if;
   return new;
 end $$;
-create trigger drying before update on public.drying_loads for each row execute function public.guard_drying();
+create trigger drying before insert or update on public.drying_loads for each row execute function public.guard_drying();
 create trigger lot before insert or update on public.drying_loads for each row execute function public.lock_lot();
 create trigger settle after insert or update on public.drying_loads for each row when (new.lot_id is not null) execute function public.settle_lot();
 

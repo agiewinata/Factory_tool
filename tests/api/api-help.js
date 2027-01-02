@@ -74,10 +74,20 @@ export async function company(name) {
   const owner = await someone(`owner-${name}`);
   const org = (await owner.post('/api/company', { name: `PB ${name}`, mill: 'Satu', capacity: 50 })).data.id;
   const mill = (await owner.sync(org)).data.mills[0].id;
-  const farmer = (await owner.post('/api/farmers', { id: uuid(), mill_id: mill, name: 'Pak Darto', village: 'Sukamaju', phone: '0812' })).data.id;
-  const buyer = (await owner.post('/api/buyers', { id: uuid(), mill_id: mill, name: 'Toko Sumber' })).data.id;
-  return { owner, org, mill, farmer, buyer };
+  return { owner, org, mill, ...(await peopleAt(owner, mill)) };
 }
+/** What the records of a mill are about: a farmer, a buyer, and somebody whose paddy is milled for a fee, with a big lot that is milled for half. */
+export async function peopleAt(owner, mill_id) {
+  const add = async (feature, row) => {
+    const { status, data } = await owner.post(`/api/${feature}`, { id: uuid(), mill_id, ...row });
+    if (status !== 200) throw new Error(`${feature}: ${JSON.stringify(data)}`);
+    return data.id;
+  };
+  const farmer = await add('farmers', { name: 'Pak Darto', village: 'Sukamaju', phone: '0812' }), buyer = await add('buyers', { name: 'Toko Sumber' }), lotOwner = await add('toll-owners', { name: 'Pak Oman', kind: 'farmer' });
+  const terms = await add('toll-terms', { owner_id: lotOwner, ...TERMS }), lot = await add('toll-lots', { owner_id: lotOwner, paddy_kg: 100000 }), tollRun = await add('toll-runs', { lot_id: lot, paddy_kg: 50000, rice_kg: 28000 });
+  return { farmer, buyer, lotOwner, terms, lot, tollRun };
+}
+const TERMS = { fee_how: 'paddy', fee_rp: 500, fee_pct: null, rice_pct: null, extras: 'mill' };
 /** Gives someone new a job in the company. */
 export async function staff({ owner, org, mill }, role) {
   const person = await someone(role);
@@ -88,7 +98,7 @@ export async function staff({ owner, org, mill }, role) {
 }
 
 /** One good new record for every feature. */
-export const samples = ({ org, mill, farmer, buyer }) => ({
+export const samples = ({ org, mill, farmer, buyer, lotOwner, lot, tollRun }) => ({
   gate: { mill_id: mill, plate: 'E 1234 AB', farmer_id: farmer, arrived_at: new Date().toISOString() },
   purchases: { mill_id: mill, farmer_id: farmer, gate_visit_id: null, gross_kg: 5000, moisture_pct: 21.5, deduction_kg: 50, price_per_kg: 7500, advance_rp: 0 },
   milling: { mill_id: mill, farmer_id: null, paddy_kg: 1000, rice_kg: 620, broken_kg: 50, bran_kg: 80, husk_kg: 200, head_rice_pct: 81.5 },
@@ -104,13 +114,31 @@ export const samples = ({ org, mill, farmer, buyer }) => ({
   mills: { org_id: org, name: 'Dua', capacity_t_day: 30, need_photo: false },
   machines: { mill_id: mill, name: 'Pengering', service_every_days: 30 },
   notices: { mill_id: mill, kind: 'alert', topic: 'other', body: 'Ganti terpal', urgent: false, due_on: today(3) },
+  'toll-owners': { mill_id: mill, name: 'Gudang Contoh', kind: 'bulog', phone: '0812' },
+  'toll-terms': { mill_id: mill, owner_id: lotOwner, ...TERMS },
+  'toll-lots': { mill_id: mill, owner_id: lotOwner, paddy_kg: 2000, moisture_pct: 14.2, sacks: 40, doc_no: 'DO-1', note: null },
+  'toll-runs': { mill_id: mill, lot_id: lot, paddy_kg: 100, rice_kg: 56, broken_kg: 3, bran_kg: 9, husk_kg: 20 },
+  'toll-outs': { mill_id: mill, lot_id: lot, item: 'rice', kg: 20, taken_by: 'Pak Oman' },
+  'toll-fees': { mill_id: mill, lot_id: lot, amount_rp: 10000, how: 'cash' },
+  quality: { mill_id: mill, run_id: null, toll_run_id: tollRun, water_pct: 13.6, broken_pct: 14.2, menir_pct: 0.4, polish_pct: 96, other_pct: 0.6, paddy_grains: 0, dirt_pct: 0, note: null },
+  drying: { mill_id: mill, lot_id: null, how: 'machine', device_id: null, wet_kg: 6000, wet_pct: 23.5, note: null },
+  plantings: { mill_id: mill, farmer_id: farmer, area_ha: 2.5, variety: 'Ciherang', planted_on: today(-60), harvest_on: today(40), expected_kg: 13000 },
+  debts: { mill_id: mill, buyer_id: buyer, farmer_id: null, amount_rp: 5000000, since_on: today(-90), note: 'Dari buku lama' },
+  devices: { mill_id: mill, kind: 'scale', name: 'Timbangan truk' },
 });
+/** A batch has one quality sheet, so each sheet that has to be saved needs a batch of its own. */
+export async function sampleOf(c, feature) {
+  const row = samples(c)[feature];
+  return feature === 'quality' ? { ...row, toll_run_id: null, run_id: (await c.owner.post('/api/milling', { id: uuid(), ...samples(c).milling })).data.id } : row;
+}
 /** One allowed change for every feature (as the owner). */
 const now = () => new Date().toISOString();
 export const changes = {
   gate: () => ({ done_at: now() }), purchases: () => ({ paid: true }), milling: () => ({ deleted_at: now() }), sales: () => ({ paid: true }), stock: () => ({ deleted_at: now() }),
   expenses: () => ({ deleted_at: now() }), advances: () => ({ deleted_at: now() }), orders: () => ({ closed_at: now() }), cash: () => ({ deleted_at: now() }), permits: () => ({ deleted_at: now() }),
   farmers: () => ({ phone: null, village: null }), buyers: () => ({ phone: null }), mills: () => ({ het_per_kg: 13600 }), machines: () => ({ last_service_on: today() }), notices: () => ({ done_at: now() }),
+  'toll-owners': () => ({ phone: null }), 'toll-lots': () => ({ closed_at: now() }), 'toll-runs': () => ({ deleted_at: now() }), 'toll-outs': () => ({ deleted_at: now() }), 'toll-fees': () => ({ deleted_at: now() }),
+  quality: () => ({ deleted_at: now() }), drying: () => ({ dry_kg: 5300, dry_pct: 13.8, fuel: 'diesel', fuel_amount: 40, done_at: now() }), plantings: () => ({ called_at: now() }), debts: () => ({ paid: true }), devices: () => ({ deleted_at: now() }),
 };
 /** A picture that starts like a JPEG. */
 export const jpeg = (size = 2000, fill = 7) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(size - 4, fill)]);

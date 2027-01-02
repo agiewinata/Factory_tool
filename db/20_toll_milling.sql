@@ -257,7 +257,7 @@ declare
   v_settled boolean;
 begin
   select * into x from public.toll_left(v_lot);
-  if x.paddy < -0.05 then raise exception 'Gabah titipan ini tidak cukup.' using errcode = 'P0001'; end if;
+  if x.paddy < -0.05 then raise exception 'Gabah titipan ini tidak cukup.' using errcode = 'P0001', hint = 'lot_empty'; end if;
   if x.rice < -0.05 and not x.agreed then raise exception 'Isi dulu kesepakatan ongkosnya, supaya beras yang harus dikembalikan bisa dihitung.' using errcode = 'P0001', hint = 'no_terms'; end if;
   if least(x.rice, x.broken, x.bran, x.husk) < -0.05 then raise exception 'Lebih banyak dari yang harus diserahkan.' using errcode = 'P0001', hint = 'too_much_out'; end if;
   if x.fee < 0 then raise exception 'Pembayaran lebih besar dari ongkos gilingnya.' using errcode = 'P0001', hint = 'too_much_paid'; end if;
