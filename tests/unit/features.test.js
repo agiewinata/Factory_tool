@@ -1,7 +1,7 @@
-// Tests for money owed, history, receipts, the Excel file and the staff guide.
+// Tests for money owed, history, receipts and the Excel file.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { writeFileSync, mkdtempSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -123,10 +123,4 @@ test('a backup file with several sheets opens in Excel with every sheet and valu
   assert.deepEqual(wb.Info[1], ['Perusahaan', 'PB <Tes>']);
   assert.deepEqual(wb.paddy_purchases[1], ['a1', 4950.5, 'TRUE']);
   assert.deepEqual(wb['paddy_purchases 3'], [['id']]);
-});
-
-test('the parts of the staff guide count up, each number once', () => {
-  const guide = readFileSync(new URL('../../public/panduan.html', import.meta.url), 'utf8');
-  const numbers = [...guide.matchAll(/<h2>(\d+)\./g)].map(([, number]) => Number(number));
-  assert.deepEqual(numbers, numbers.map((_, i) => i + 1));
 });

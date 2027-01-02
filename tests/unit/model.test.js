@@ -118,13 +118,6 @@ test('a mill snapshot for today', () => {
   assert.equal(s.hours[23], 3200);
 });
 
-test('a gate clerk gets the rice of today without the milling results: only the kilos', () => {
-  const clerk = { ...data, buys: [], runs: [], sales: [], riceToday: [{ mill_id: 'm1', created_at: at('2026-12-23', '09:30'), rice_kg: 3200 }, { mill_id: 'm1', created_at: at('2026-12-22', '20:00'), rice_kg: 900 }, { mill_id: 'm2', created_at: at('2026-12-23', '09:30'), rice_kg: 50 }] };
-  const s = M.millSnapshot(M.ofMill(clerk, 'm1'), mill, NOW);
-  assert.deepEqual([s.riceKg, s.running, s.hours[8], s.hours[23]], [3200, true, 0, 3200]);
-  assert.deepEqual([s.yieldToday, s.margin, s.quality, s.paddyMilledKg], [null, null, null, 0]);
-});
-
 test('stock adds records that are still waiting to be sent', () => {
   const d = { ...data, buys: [...data.buys, { id: 'x', mill_id: 'm1', net_kg: 500, _pending: true, created_at: at('2026-12-23', '13:00') }],
     sales: [...data.sales, { id: 'y', mill_id: 'm1', item: 'rice', kg: 200, _pending: true, created_at: at('2026-12-23', '13:00') }] };

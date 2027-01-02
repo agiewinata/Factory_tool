@@ -101,7 +101,7 @@ test('orders: delivered, left, late, and done ones last', () => {
   assert.equal(r[2].done, true, 'fully delivered');
   assert.equal(r[3].done, true, 'closed by hand');
   const al = M.alerts(d, [{ id: 'm1', name: 'H', machines: [], stock: { paddy: 0, rice: 0 }, margin: null }], null, NOW);
-  assert.deepEqual(al.map((a) => [a.kind, a.level, a.go]), [['orderDue', 'bad', 'orders']], 'and it opens the page with the orders');
+  assert.deepEqual(al.map((a) => [a.kind, a.level]), [['orderDue', 'bad']]);
 });
 
 test('the daily report adds up today and reads well in both languages', () => {

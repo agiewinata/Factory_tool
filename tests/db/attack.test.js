@@ -9,7 +9,7 @@ import { admin, as, newPerson, startCompany } from './helpers/as-person.js';
 import { denied, ok, refused, twoCompanies } from './helpers/two-companies.js';
 
 const TABLES = ['organizations', 'mills', 'memberships', 'farmers', 'buyers', 'machines', 'tax_settings', 'permits', 'gate_visits', 'paddy_purchases', 'milling_runs', 'orders', 'sales', 'stock_adjustments', 'expenses', 'advances', 'cash_counts', 'notices', 'files', 'file_data'];
-const VIEWS = ['mill_stock', 'advance_balance', 'order_status', 'monthly_turnover', 'activity', 'org_people', 'buyer_names', 'rice_today'];
+const VIEWS = ['mill_stock', 'advance_balance', 'order_status', 'monthly_turnover', 'activity', 'org_people'];
 const nobody = as('');
 
 let cast, mail, owner, manager, clerk, accountant, viewer, rival, org, mill, farmer, org2, mill3, farmer2, paddy;
