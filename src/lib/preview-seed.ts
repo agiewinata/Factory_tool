@@ -37,7 +37,7 @@ function emptyCompany(newId: () => Id, at: string): Sample {
       orgId: org_id, mills, members, people: team.map(({ user_id, email }) => ({ user_id, email })), tax: { org_id, entity: 'person', regime: 'final05' },
       machines: mills.flatMap(({ id: mill_id }) => MACHINES.map(([name, service_every_days]) => ({ id: newId(), mill_id, name, service_every_days, last_service_on: dayKey(at), created_at: at }))),
       farmers: [], buyers: [], stock: [], expenses: [], advances: [], advBal: [], orders: [], orderStatus: [], turnover: [], cash: [], adj: [], activity: [], permits: [], notices: [], files: [], sold: [], firstYear: null,
-      gate: [], buys: [], runs: [], sales: [], riceToday: [],
+      gate: [], buys: [], runs: [], sales: [], riceToday: [], tollOwners: [], tollTerms: [], tollLots: [], tollRuns: [], tollOuts: [], tollFees: [], sheets: [], devices: [], drying: [], plantings: [], debts: [], imports: [],
     },
   };
 }

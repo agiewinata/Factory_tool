@@ -5,6 +5,7 @@ import { PREVIEW, problem, type Answerer, type Ask } from './api';
 import { dayKey, daysBetween } from './model/time.ts';
 import { photoFile, photoText } from './outbox';
 import { booksOf, soldBy, turnoverOf } from './preview-books';
+import { dryerSince, pretendKey, scaleNow } from './preview-devices';
 import { RECORDS, recordsOf, type Moment } from './preview-records';
 import type { Row } from './preview-rules';
 import { plantSample, type Sample } from './preview-seed';
@@ -31,7 +32,7 @@ interface Done { at: string; path: string; method: string; query: Record<string,
 /** The sample itself is made again each time, so only its moment and what was done in it have to be kept. */
 let past: { version: string; from: number; done: Done[] };
 
-const DATES = new Set(['spent_on', 'given_on', 'due_on', 'last_service_on', 'issued_on', 'expires_on']);
+const DATES = new Set(['spent_on', 'given_on', 'due_on', 'last_service_on', 'issued_on', 'expires_on', 'since_on', 'planted_on', 'harvest_on']);
 /** Moves every date by whole days, but never past now. */
 function shift(v: any, days: number, now: string, key = ''): any {
   if (!days) return v;
@@ -96,6 +97,20 @@ const history = ({ mill, kind, year }: Ask['query'] & {}) => ({
 const blobOf = (place: string) => photoFile(demo.blobs[place] ?? PAPER);
 const PAPER = `data:application/pdf;base64,${btoa('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 420 300]/Contents 4 0 R/Resources<</Font<</F 5 0 R>>>>>>endobj 4 0 obj<</Length 62>>stream\nBT /F 20 Tf 40 220 Td (Contoh dokumen izin usaha) Tj ET      \nendstream endobj 5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj trailer<</Root 1 0 R>>\n%%EOF')}`;
 
+/** The rows of an old file: added as if each was typed, with the import they came in with. */
+const IN_IMPORT = { farmers: 'farmers', buyers: 'buyers', advances: 'advances', debts: 'debts', stock: 'stock' };
+function importFile({ id, mill_id, name, ...parts }: Row): Row {
+  const sizes = Object.fromEntries(Object.entries(parts).map(([part, rows]) => [part, rows.length]));
+  for (const [part, route] of Object.entries(IN_IMPORT)) for (const row of parts[part] ?? []) records.add(route, { ...row, mill_id, import_id: id, ...(part === 'advances' ? { kind: 'give', how: 'transfer', given_on: dayKey(moment().at) } : {}) }, moment());
+  return records.add('import', { id, mill_id, name, counts: { farmers: sizes.farmers ?? 0, buyers: sizes.buyers ?? 0, debts: (sizes.advances ?? 0) + (sizes.debts ?? 0), stock: sizes.stock ?? 0 } }, moment());
+}
+/** Takes its rows back, except what was used since. */
+function undoImport(id: Id) {
+  const { data } = demo, used = new Set([...data.buys, ...data.runs, ...data.gate, ...data.plantings].map((r) => r.farmer_id).concat([...data.sales, ...data.orders].map((r) => r.buyer_id)));
+  const keeps = (r: Row) => r.paid || used.has(r.id) || used.has(r.farmer_id);
+  for (const route of Object.values(IN_IMPORT)) for (const r of lists()[route === 'stock' ? 'adj' : route]) if (r.import_id === id && !r.deleted_at && !keeps(r)) records.change(route, r.id, { deleted_at: moment().at }, moment());
+}
+
 type Route = (sent: any, query: Record<string, string | undefined>, rest: string) => unknown;
 const ROUTES: Record<string, Route> = {
   'GET me': () => demo.me,
@@ -106,10 +121,14 @@ const ROUTES: Record<string, Route> = {
   'GET photos': (_, __, path) => blobOf(path),
   'GET files': (_, __, id) => blobOf(id),
   'PUT photos': (data: string, _, path) => { demo.blobs[path] = data; return { path }; },
-  'PUT files': (data: string, { org, permit, notice, name }, id) => {
+  'PUT files': (data: string, { org, permit, notice, sheet, name }, id) => {
     demo.blobs[id] = data;
-    return records.add('files', { id, org_id: org, permit_id: permit ?? null, notice_id: notice ?? null, name, type: data.slice(5, data.indexOf(';')), size: Math.round(data.length * 0.75) }, moment());
+    return records.add('files', { id, org_id: org, permit_id: permit ?? null, notice_id: notice ?? null, sheet_id: sheet ?? null, name, type: data.slice(5, data.indexOf(';')), size: Math.round(data.length * 0.75) }, moment());
   },
+  'GET readings': (_, { mill, device, since, for: what }) => (device ? dryerSince(demo.data, device, since!) : scaleNow(demo.data, mill!, what === 'empty')),
+  'POST devices': (sent, _, rest) => (rest.endsWith('/key') ? { key: pretendKey() } : records.add('devices', sent, moment())),
+  'POST import': (sent) => importFile(sent),
+  'PATCH import': (sent, { id }) => { undoImport(id!); return records.change('import', id!, sent, moment()); },
   'PATCH tax': (sent) => Object.assign(demo.data.tax!, sent),
   'DELETE team': (_, { id }) => { demo.data.members = demo.data.members.filter((m) => m.id !== id); return { id }; },
   'GET auth': () => ({ user: { ...demo.me.user, twoFactorEnabled: false } }),
