@@ -3,6 +3,7 @@ import type { Id, Item } from '../types';
 import type { Book } from './book.ts';
 import { BESIDES, LIMIT, paddyPrice, ricePrice } from './facts.ts';
 import type { Odd } from './mills.ts';
+import { fromScale, measure } from './work.ts';
 
 const PLATES = ['8124 KQ', '9031 DF', '8460 LB', '9377 GN', '8715 HE', '9208 KM'];
 const to = (step: number, x: number) => Math.round(x / step) * step;
@@ -37,7 +38,7 @@ export function buyPaddy(book: Book, ago: number, hour: number, { gross, dearer 
   const price_per_kg = to(25, (paddyPrice(ago) + book.facts.paddy + (22.5 - moisture_pct) * 35 + book.between(-40, 40)) * dearer);
   const advance_rp = takeOff(book, farmer_id), left = net * price_per_kg - advance_rp, inCash = small && book.cash - left > book.sized(6000000);
   const load = {
-    mill_id: book.millId, farmer_id, gross_kg, moisture_pct, deduction_kg, price_per_kg, advance_rp, created_at,
+    mill_id: book.millId, farmer_id, gross_kg, moisture_pct, deduction_kg, price_per_kg, advance_rp, created_at, ...fromScale(book, ago),
     ...(ago < 2 ? { gate_visit_id: truck(book, ago, hour, farmer_id) } : {}), ...(inCash ? { paid: true, paid_how: 'cash' } : {}),
   };
   const wrong = typed && book.add('paddy_purchases', 'clerk', created_at, { ...load, gross_kg: typed });
@@ -68,25 +69,28 @@ export function millBatch(book: Book, ago: number, hour: number, missing = 0) {
   const part = (percent: number) => Math.round((paddy_kg * percent) / 100), about = (percent: number) => part(percent * book.between(0.94, 1.06));
   const made = { rice: part(usual + book.between(-0.8, 0.8) - missing), broken: about(BESIDES.broken), bran: about(BESIDES.bran), husk: about(BESIDES.husk) };
   const head_rice_pct = +book.between(84.2, 88.4).toFixed(1);
-  book.add('milling_runs', 'operator', book.time(ago, hour), {
+  const broken_pct = +(100 - head_rice_pct - book.between(1.2, 2)).toFixed(1);
+  const { id } = book.add('milling_runs', 'operator', book.time(ago, hour), {
     mill_id: book.millId, farmer_id: mixed ? null : book.farmers[farmer], paddy_kg, rice_kg: made.rice, broken_kg: made.broken, bran_kg: made.bran, husk_kg: made.husk,
-    head_rice_pct, broken_pct: +(100 - head_rice_pct - book.between(1.2, 2)).toFixed(1), created_at: book.time(ago, hour),
+    head_rice_pct, broken_pct, created_at: book.time(ago, hour),
   });
+  measure(book, ago, hour, { id, broken_pct });
   book.stock.paddy -= paddy_kg;
   for (const [item, kg] of Object.entries(made)) book.stock[item as Item] += kg;
 }
 
-interface Goods { item?: Exclude<Item, 'paddy'>; price?: number; order?: Id }
+interface Goods { item?: Exclude<Item, 'paddy'>; price?: number; order?: Id; /** Nobody paid this one yet. */ open?: boolean }
 /** Sells rice, or something else. Shops pay in cash, everyone else by transfer after some days. */
-export function sell(book: Book, ago: number, hour: number, buyer: number, wanted: number, { item = 'rice', price, order }: Goods = {}) {
+export function sell(book: Book, ago: number, hour: number, buyer: number, wanted: number, { item = 'rice', price, order, open }: Goods = {}) {
   const kg = Math.min(wanted, to(25, book.stock[item] - 200)), isShop = book.facts.buyers[buyer][1] === 'shop', inCash = isShop && book.cash < book.sized(30000000);
   if (kg < 100) return;
   const price_per_kg = price ?? to(25, ricePrice(ago) + book.facts.rice + (isShop ? 100 : -50)), created_at = book.time(ago, hour);
   const { id } = book.add('sales', 'manager', created_at, {
-    mill_id: book.millId, buyer_id: book.buyers[buyer], item, kg, price_per_kg, order_id: order ?? null, created_at, ...(inCash ? { paid: true, paid_how: 'cash' } : {}),
+    mill_id: book.millId, buyer_id: book.buyers[buyer], item, kg, price_per_kg, order_id: order ?? null, sheet_id: item === 'rice' && !isShop && ago < 60 ? book.sheet ?? null : null, created_at, ...(inCash ? { paid: true, paid_how: 'cash' } : {}),
   });
   book.stock[item] -= kg;
   if (inCash) { book.cash += kg * price_per_kg; return; }
+  if (open) return;
   const wait = item === 'rice' ? book.round(2, 6) : 1;
   book.change('sales', 'accountant', book.time(ago - wait, 10 + book.next() * 5), id, { paid: true, paid_how: 'transfer' });
 }

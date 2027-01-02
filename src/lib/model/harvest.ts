@@ -13,7 +13,7 @@ export interface PlantingRow extends Planting { farmer: string; phone: string | 
 /** Every harvest that is still to come, the next one first. */
 export function plantingRows(data: OrgData, now = Date.now()): PlantingRow[] {
   return memo(data, `plant|${dayKey(now)}`, () => {
-    const today = dayKey(now), farmers = new Map(data.farmers.map((f) => [f.id, f]));
+    const today = dayKey(now), farmers = new Map((data.farmers ?? []).map((f) => [f.id, f]));
     return live(data.plantings).filter((p) => !p.closed_at).map((p) => {
       const farmer = farmers.get(p.farmer_id), days = daysBetween(today, p.harvest_on);
       return { ...p, farmer: farmer?.name ?? '–', phone: farmer?.phone ?? null, days, call: !p.called_at && days <= CALL_BEFORE };

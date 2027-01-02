@@ -10,7 +10,8 @@ const DAYS = 60;
 const [FACTS] = MILLS;
 const AT_ONCE = 200; // records in one request
 /** What has to be there first comes first. */
-const ORDER = ['farmers', 'buyers', 'machines', 'permits', 'stock_adjustments', 'advances', 'orders', 'gate_visits', 'paddy_purchases', 'milling_runs', 'sales', 'expenses'] as const satisfies Table[];
+const ORDER = ['farmers', 'buyers', 'machines', 'permits', 'stock_adjustments', 'advances', 'orders', 'gate_visits', 'paddy_purchases', 'milling_runs', 'quality_sheets', 'sales', 'expenses',
+  'debts', 'plantings', 'toll_owners', 'toll_terms', 'toll_lots', 'toll_runs', 'toll_outs', 'toll_fees', 'drying_loads'] as const satisfies Table[];
 
 /** The server stamps a payment with the time it is sent, so a record that was paid by now is sent as paid straight away. */
 function paidAlready(steps: Step[]) {

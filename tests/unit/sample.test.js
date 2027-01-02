@@ -28,7 +28,10 @@ const sum = (rows, f) => rows.reduce((a, r) => a + Number(f(r)), 0);
 const MOMENTS = ['2026-12-28T00:03', '2026-12-28T07:10', '2026-12-28T16:20', '2026-12-27T13:00', '2027-01-01T09:30', '2027-06-15T21:45'];
 
 /** What each mill has to look at: its warning signs and its alerts. */
-const TO_CHECK = { Karawang: [['cashShort', 'priceHigh', 'yieldDrop'], ['orderDue', 'permit', 'serviceSoon']], Cianjur: [['yieldDrop'], ['orderDue', 'permit']], Purwakarta: [['yieldDrop'], ['permit', 'service']] };
+const TO_CHECK = {
+  Karawang: [['cashShort', 'priceHigh', 'typedWeight', 'yieldDrop'], ['buyerLate', 'harvest', 'orderDue', 'permit', 'serviceSoon', 'tollTerms']],
+  Cianjur: [['dryLoss', 'yieldDrop'], ['orderDue', 'permit', 'tollHand']], Purwakarta: [['yieldDrop'], ['permit', 'service']],
+};
 
 for (const when of MOMENTS) test(`the sample mills make sense when they are opened at ${when}`, async () => {
   const { all, now, at } = await openAt(when);
@@ -61,6 +64,17 @@ for (const when of MOMENTS) test(`the sample mills make sense when they are open
     assert.equal(farmers.length, facts.farmers.length);
     assert.ok(farmers.every((f) => f.mill_id === mill.id && f.loads > 10 && f.soldKg > 10000), 'every farmer sold a lot in more than a year');
     assert.ok(M.noticeRows(data, 'report', now).length > 0);
+    // Paddy of others, the dryer, quality sheets, harvests, buyers and the bank: each page has something, and it adds up.
+    const lots = M.lotRows(data, now), all90 = lots.filter((l) => l.days < 80), dried = M.dryRows(data, now), sheets = M.sheetRows(data), fields = M.plantingRows(data, now), owing = M.buyerRows(data, [mill.id], now);
+    within(all90.length, 7, 14, 'lots of others'); assert.ok(lots.some((l) => l.state !== 'done') && lots.filter((l) => l.state === 'done').length > 3, 'some are open, some are done');
+    for (const l of lots.filter((x) => x.terms && x.runs.length)) { within(l.riceKg / l.milledKg, 0.53, 0.59, 'rice from paddy of others'); assert.ok(l.left.rice >= 0 && l.feeLeft >= 0); }
+    within(sheets.length, 60, 190, 'quality sheets'); assert.ok(sheets.every((s) => s.grade) && sheets.some((s) => s.grade === 'premium') && sheets.some((s) => s.grade === 'medium'), 'most rice is premium or medium');
+    within(dried.filter((d) => !d.done_at).length, 1, 1, 'what is in the dryer'); within(dried.length, 45, 56, 'loads of the dryer');
+    for (const d of dried.filter((x) => x.done_at)) within(d.lostPct, 0, 4, 'what was lost in the dryer');
+    within(fields.length, facts.plantings.length, facts.plantings.length, 'fields'); assert.ok(M.harvestWeeks(fields, now).reduce((a, w) => a + w.kg, 0) > 0);
+    assert.ok(Math.abs(sum(owing, (b) => b.owes) - owed.buyers.total) < 2, 'the buyers page and the payments page say the same');
+    within(owing.filter((b) => b.lateRp > 0).length, i ? 0 : 1, i ? 0 : 1, 'buyers who are late'); assert.ok(!owing.some((b) => b.over));
+    assert.equal(data.debts.length, 1);
   }
 });
 
@@ -80,6 +94,13 @@ test('the older numbers of the demo fit the records', async () => {
   within(whole.profit / total.rp, 0.7, 1.6, 'the books and the calendar tell the same story');
   assert.equal(Math.round(whole.profit), Math.round(sum(months, (m) => m.profit)));
   within(whole.moneyIn / whole.income, 0.97, 1.03, 'most sales are paid');
+  // The report for a bank: twelve whole months, the same numbers as the books, and a position that is worth something.
+  const bank = M.bankYear([last, books], ids, now);
+  assert.equal(bank.months.length, 12); assert.deepEqual([bank.months[0].year, bank.months[0].month, bank.months[11].month], [2025, 12, 11]);
+  within(bank.months[5].profit, months[4].profit - 1, months[4].profit + 1, 'May in the report and in the books'); within(bank.good, 8, 12, 'good months');
+  const place = M.bankPosition(all, all.mills, now);
+  within(place.stock, 5e8, 3e9, 'what the stock cost'); assert.ok(place.net > 0 && place.cash > 0 && place.permits.length > 5 && place.farmers === 28);
+  assert.ok(whole.toll > 2e7, 'milling for others brings something in'); within(whole.toll / whole.income, 0.0005, 0.03, 'but it is a small part');
   // A whole year of records of one mill, and nothing of the others.
   const { rows } = await demo.answer('history', { query: { mill: ids[1], kind: 'buys', year: '2026' } });
   assert.ok(rows.length > 1000 && rows.every((r) => r.mill_id === ids[1] && M.dayKey(r.created_at).startsWith('2026')));

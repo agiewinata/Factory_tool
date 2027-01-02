@@ -16,7 +16,7 @@ import type { Id, Me } from './types';
 const DAY = 86400000;
 const KEY = 'giling:demo';
 /** Change this when the sample changes, so nobody keeps an old one. */
-const VERSION = 'three-mills-2';
+const VERSION = 'three-mills-3';
 
 let demo: Sample;
 let records: ReturnType<typeof recordsOf>;
@@ -84,6 +84,8 @@ function sync(since: Record<string, number> = {}): Row {
     ...demo.data, more: {},
     ...Object.fromEntries(['mills', 'farmers', 'buyers', 'machines', 'adj', 'tollOwners', 'devices'].map((key) => [key, all[key].filter(there)])),
     ...Object.fromEntries(Object.keys(CHANGING).map((key) => [key, rows(key)])),
+    // The scale and the sensor of the sample send numbers all the time. One that somebody adds here never did.
+    devices: all.devices.filter(there).map((d) => ({ ...d, seen_at: d.created_at < new Date(past.from).toISOString() ? new Date(Math.floor(Date.now() / 60000) * 60000).toISOString() : null })),
     activity: demo.data.activity.filter((a) => a.id > (since.activity || 0)),
     owedBuys: all.buys.filter((r) => there(r) && !r.paid), owedSales: all.sales.filter((r) => there(r) && !r.paid),
     turnover: turnoverOf(demo.data), sold: soldBy(demo.data), firstYear: Number(demo.data.mills[0].created_at.slice(0, 4)),

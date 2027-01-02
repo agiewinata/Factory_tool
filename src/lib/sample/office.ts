@@ -1,7 +1,7 @@
 // The office of a sample mill: orders, advances to farmers, running costs, the cash box, machines, permits and tax.
 import type { Id } from '../types';
 import type { Book } from './book.ts';
-import { COSTS, LIMIT, ricePrice, SETTINGS } from './facts.ts';
+import { COSTS, CREDIT, LIMIT, ricePrice, SETTINGS } from './facts.ts';
 
 /** Something to do at some hour, if it is `needed` by then. */
 export type Task = [hour: number, run: (hour: number) => void, needed?: () => boolean];
@@ -57,7 +57,7 @@ export function setUp(book: Book, machines: { id: Id; name: string }[]) {
   const id = book.lang === 'id', start = book.time(book.days, 6), { orgId: org_id, millId: mill_id, facts } = book;
   book.change('mills', 'owner', start, mill_id, { ...SETTINGS, lat: facts.lat, lon: facts.lon });
   facts.farmers.forEach(([name, village], i) => book.add('farmers', 'clerk', start, { id: book.farmers[i], mill_id, name, village }));
-  facts.buyers.forEach(([name, kind], i) => book.add('buyers', 'manager', start, { id: book.buyers[i], mill_id, name, kind }));
+  facts.buyers.forEach(([name, kind], i) => book.add('buyers', 'owner', start, { id: book.buyers[i], mill_id, name, kind, ...(kind === 'distributor' ? { limit_rp: book.sized(CREDIT.limit_rp, 50000000), pay_days: CREDIT.pay_days } : {}) }));
   for (const [item, kg] of Object.entries(book.stock)) book.add('stock_adjustments', 'owner', start, { mill_id, item, kg, note: id ? 'Stok awal' : 'Opening stock', created_at: start });
   book.add('cash_counts', 'accountant', start, { mill_id, counted_rp: book.cash, note: id ? 'Saldo awal' : 'Opening balance' });
   book.add('machines', 'owner', start, { mill_id, name: id ? 'Pengering' : 'Dryer', service_every_days: 45, last_service_on: book.day(12) });

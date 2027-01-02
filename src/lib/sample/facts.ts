@@ -11,6 +11,8 @@ export const COMPANY = { id: 'Contoh: PB Sumber Rejeki', en: 'Sample: PB Sumber 
 export const SETTINGS = { milling_cost_per_kg: 650, byproduct_per_kg: 1000, hpp_per_kg: 6500, het_per_kg: 14900 };
 /** Payments, expenses and advances above this wait for the owner. */
 export const LIMIT = 40000000;
+/** How much a distributor may owe, and how many days they have to pay. */
+export const CREDIT = { limit_rp: 900000000, pay_days: 14 };
 
 /** Prices over the last months: [days ago, Rp per kg], with a straight line in between. */
 const PADDY = [[470, 8100], [420, 8200], [385, 8500], [350, 8550], [310, 7950], [275, 7700], [240, 7900], [205, 8150], [170, 8480], [140, 8350], [90, 8375], [62, 8450], [46, 8930], [34, 8550], [12, 8425], [0, 8475]];
