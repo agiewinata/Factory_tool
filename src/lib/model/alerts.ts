@@ -44,7 +44,7 @@ export function alerts(data: OrgData, snaps: MillSnapshot[], tax: TaxMonth | nul
   }
   for (const o of orderRows(data, ids, now)) {
     if (o.done || o.daysLeft == null || o.daysLeft > 2) continue;
-    out.push({ id: `order:${o.id}`, weight: o.daysLeft > 0 ? 0 : 1 + Math.ceil(-o.daysLeft / 7), mill: o.mill_id, millName: nameOf(o.mill_id), level: o.daysLeft < 0 ? 'bad' : 'warn', kind: 'orderDue', buyerId: o.buyer_id, item: o.item, leftKg: o.leftKg, days: o.daysLeft });
+    out.push({ id: `order:${o.id}`, weight: o.daysLeft > 0 ? 0 : 1 + Math.ceil(-o.daysLeft / 7), mill: o.mill_id, millName: nameOf(o.mill_id), level: o.daysLeft < 0 ? 'bad' : 'warn', kind: 'orderDue', buyerId: o.buyer_id, item: o.item, leftKg: o.leftKg, days: o.daysLeft, go: 'orders' });
   }
   for (const p of permitRows(data, ids, now)) {
     if (p.daysLeft == null || p.daysLeft > 30) continue;

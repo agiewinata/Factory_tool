@@ -38,8 +38,8 @@ function CompanyForm() {
   };
   return (
     <form data-form="org" onSubmit={submit}>
-      <label className="fld"><span>{t('company')}</span><input name="org" required maxLength={120} placeholder="PB Winata" /></label>
-      <label className="fld"><span>{t('millName')}</span><input name="mill" required maxLength={80} placeholder="Haurgeulis" /></label>
+      <label className="fld"><span>{t('company')}</span><input name="org" required maxLength={120} placeholder="PB Sumber Rejeki" /></label>
+      <label className="fld"><span>{t('millName')}</span><input name="mill" required maxLength={80} placeholder="Karawang" /></label>
       <label className="fld"><span>{t('capT')}</span><input name="cap" type="number" inputMode="decimal" step="any" min="0.1" required defaultValue="50" /></label>
       <p className="ferr" id="org-err" role="alert">{error}</p>
       <button className="pill k" type="submit" style={{ width: '100%' }} disabled={busy}>{t('create')}</button>

@@ -1,4 +1,4 @@
-// Measures a page in the browser: on a computer everything has to stand in one column, and nowhere may it be wider than the window.
+// Measures a page in the browser: on a computer everything has to stand in one column with one line under a heading, and nowhere may it be wider than the window.
 
 /** Things that are one piece although their parts stand next to each other: tables, drawings, the days and bars of a chart, rows of a list. */
 const ONE_PIECE = 'table, svg, button, a, label, .row, .bars, .stack, .days, .months, .hours, .wbar, .wh, .silos, .tl, [role=img]';
@@ -29,6 +29,12 @@ function measure(onePiece, card) {
     for (const [part] of parts) look(part);
   };
   blocks.forEach(look);
+  // A heading has a line below it, so the block under it must not start with one of its own.
+  const line = (e, side) => e && seen(e) && parseFloat(getComputedStyle(e)[`border${side}Width`]) > 0;
+  for (const heading of main.querySelectorAll('.wsec')) {
+    const next = heading.nextElementSibling;
+    if (line(heading, 'Bottom') && line(next, 'Top')) wrong.push(`two lines below each other under "${heading.innerText.split('\n')[0]}"`);
+  }
   return [...new Set(wrong)];
 }
 export const layoutProblems = (p) => p.evaluate(`(${measure})(${JSON.stringify(ONE_PIECE)}, ${JSON.stringify(CARD)})`);

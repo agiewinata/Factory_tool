@@ -103,7 +103,11 @@ export async function runAll(tests) {
 
 const TABS = ['home', 'margin', 'alerts', 'menu'];
 const SETTINGS = ['mills', 'team', 'backup', 'people', 'two-step'];
-export const isPhone = async (p) => (await p.locator('#P').count()) > 0;
+/** Which of the two designs is open. Right after a refresh there is none yet, so it waits for one. */
+export async function isPhone(p) {
+  await p.locator('#P, #W').first().waitFor();
+  return (await p.locator('#P').count()) > 0;
+}
 /** Opens a page the way a person does: through the menu, on the phone at the bottom, on a computer on the left. */
 export async function go(p, name) {
   const phone = await isPhone(p);

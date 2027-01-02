@@ -73,7 +73,7 @@ test('sync: everything first, then only what changed', async () => {
   await save('purchases', samples(c).purchases);
   const sale = await save('sales', samples(c).sales), order = await save('orders', samples(c).orders);
   const full = (await c.owner.sync(c.org)).data;
-  assert.deepEqual(Object.keys(full).sort(), ['activity', 'adj', 'advBal', 'advances', 'buyers', 'buys', 'cash', 'expenses', 'farmers', 'files', 'firstYear', 'gate', 'machines', 'members', 'mills', 'more', 'notices', 'orderStatus', 'orders', 'owedBuys', 'owedSales', 'people', 'permits', 'runs', 'sales', 'sold', 'stock', 'tax', 'turnover']);
+  assert.deepEqual(Object.keys(full).sort(), ['activity', 'adj', 'advBal', 'advances', 'buyers', 'buys', 'cash', 'expenses', 'farmers', 'files', 'firstYear', 'gate', 'machines', 'members', 'mills', 'more', 'notices', 'orderStatus', 'orders', 'owedBuys', 'owedSales', 'people', 'permits', 'riceToday', 'runs', 'sales', 'sold', 'stock', 'tax', 'turnover']);
   const row = full.sales.find((r) => r.id === sale.id);
   assert.deepEqual([row.kg, row.total_rp, row.paid], [100, 1290000, false], 'numbers are numbers');
   assert.match(row.created_at, /^\d{4}-\d\d-\d\dT[\d:.]+\+00:00$/);

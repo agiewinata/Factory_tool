@@ -49,10 +49,12 @@ export const when = (condition: string, value: string) => `case when ${condition
 export const WHOLE = {
   mills: list('select * from my_mills order by created_at'),
   farmers: list(`select * from public.farmers where ${OF_MILLS} and ${KEPT} order by name`),
-  buyers: list(`select * from public.buyers where ${OF_MILLS} and ${KEPT} order by name`),
+  // Whoever sees orders gets the names; the rest of a buyer only comes along for whoever may read buyers.
+  buyers: list(`select n.*, b.kind, b.phone, b.created_at from (select * from public.buyer_names where ${OF_MILLS}) n left join public.buyers b using (id) order by name`),
   members: list(`select * from public.memberships where ${OF_ORG} order by created_at`),
   tax: `(select row_to_json(t) from public.tax_settings t where ${OF_ORG})`,
   stock: list(`select * from public.mill_stock where ${OF_MILLS} order by item`),
+  riceToday: list(`select * from public.rice_today where ${OF_MILLS} order by created_at`), // only for a gate clerk, who may not read the milling results
   machines: list(`select * from public.machines where ${OF_MILLS} and ${KEPT} order by created_at`),
   people: list(`select user_id, email from public.org_people where ${OF_ORG} order by user_id`),
   adj: list(`select * from public.stock_adjustments where ${OF_MILLS} and ${RECENT} and ${KEPT} order by id`),

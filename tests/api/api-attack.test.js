@@ -117,6 +117,13 @@ test('each job only does its own work', async () => {
   await refused(ours.owner, [['DELETE', `/api/team?id=${(await sql('select id from public.memberships where org_id = $1 and role = $2', [ours.org, 'owner']))[0].id}`]], [403], 'the owner cannot remove themselves');
   const seen = (await JOBS.clerk.sync(ours.org)).data;
   assert.deepEqual([seen.sales, seen.buyers, seen.runs, seen.cash, seen.expenses, seen.orders, seen.adj, seen.people, seen.activity, seen.owedSales, seen.turnover], Array(11).fill([]));
+  // What they do get of it: the kilos of rice for the clerk, and for the operator the name of who ordered.
+  await ours.owner.post('/api/milling', { id: uuid(), ...samples(ours).milling });
+  await ours.owner.patch(`/api/buyers?id=${ours.buyer}`, { phone: '081234567890' });
+  const made = (await JOBS.clerk.sync(ours.org)).data.riceToday, operators = (await JOBS.operator.sync(ours.org)).data;
+  assert.deepEqual([...new Set(made.flatMap(Object.keys))].sort(), ['created_at', 'mill_id', 'rice_kg']);
+  assert.ok(operators.buyers.length && operators.buyers.every((b) => b.name && !b.phone), 'the operator knows who an order is for, not their number');
+  assert.deepEqual([operators.riceToday, operators.sales, operators.owedSales], [[], [], []]);
 });
 
 test('only the listed columns can be sent', async () => {
