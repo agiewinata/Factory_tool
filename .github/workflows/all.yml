@@ -12,18 +12,8 @@ jobs:
   side:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_PASSWORD: test
-        ports: ['5432:5432']
-        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
     env:
       NEXT_TELEMETRY_DISABLED: 1
-      DATABASE_URL: postgres://giling:test@127.0.0.1:5432/giling
-      SMTP_URL: smtp://127.0.0.1:5299
-      BETTER_AUTH_SECRET: only-for-the-tests-on-github-0123456789
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,28 +22,19 @@ jobs:
         run: |
           npm ci --silent
           npx playwright-core install --with-deps chromium > /tmp/pw.log 2>&1 || { tail -30 /tmp/pw.log; exit 1; }
-      - name: Database
+      - name: Build and start the demo
         run: |
-          export PGPASSWORD=test
-          psql -h 127.0.0.1 -U postgres -c "create role giling login password 'test' createrole createdb bypassrls"
-          psql -h 127.0.0.1 -U postgres -c "create database giling owner giling"
-          npm run db:setup
-      - name: Build and start
-        run: |
-          npm run build
           node scripts/demo.mjs --build-only
-          nohup npm start -- -p 4173 > /tmp/built.log 2>&1 &
           nohup node scripts/demo.mjs --no-build > /tmp/demo.log 2>&1 &
-          for port in 4173 4174; do
-            for i in $(seq 60); do curl -sf http://localhost:$port/ > /dev/null && continue 2; sleep 1; done
-            cat /tmp/*.log; exit 1
-          done
+          for i in $(seq 60); do curl -sf http://localhost:4174/ > /dev/null && exit 0; sleep 1; done
+          cat /tmp/demo.log; exit 1
       - name: Look
-        run: node look/all.mjs
+        run: node look/again.mjs
       - name: Keep the pictures
         if: always()
         run: |
-          mkdir -p look/out && cp /tmp/built.log look/out/built-log.txt || true
-          cd look/out && git init -q -b out && git add -A
+          git clone -q --depth 1 -b "look-out/${GITHUB_REF_NAME#look-in/}" "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/all
+          rm -rf /tmp/all/.git && mv look/out/report.txt look/out/report-again.txt && cp look/out/* /tmp/all/
+          cd /tmp/all && git init -q -b out && git add -A
           git -c user.name=look -c user.email=look@users.noreply.github.com commit -qm "Pictures of ${GITHUB_SHA}" --allow-empty
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" "out:refs/heads/look-out/${GITHUB_REF_NAME#look-in/}"
