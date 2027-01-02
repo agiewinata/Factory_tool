@@ -78,7 +78,7 @@ src/server/sync.ts, sync-parts.ts   GET /api/sync as one SQL question. books.ts:
 src/server/login.ts, login-rules.ts, auth-route.ts   Better Auth, our rules on top, which login routes are open
 src/server/limits.ts, mail.ts, photos.ts, files.ts, photo-store.ts, errors.ts
 
-db/01 to 17                     the database, in order (section 5)
+db/01 to 18                     the database, in order (section 5)
 scripts/db-setup.mjs            npm run db:setup. db-connect.mjs: reads .env, for scripts and tests
 scripts/finish-build.mjs        after next build: safety rules in every page, and public/sw.js from sw.template.js
 scripts/demo.mjs                npm run demo. ts-hooks.js: src/ in plain Node
@@ -131,14 +131,14 @@ next.config.ts                  safety headers, demo folder, Wi-Fi addresses tha
 - **Errors:** `{ code, message, hint? }`. 42501 → 403; 23505, 23503 → 409; P0001, 22xxx, 23xxx → 400; `no_login` 401; `bad_request` 400; `other_site` 403; `too_big` 413; `too_many` 429; no database 503; anything else 500 `server` without details. Only messages our own rules raise are passed on. The browser translates by hint, then code (`WORDS` in actions.ts and login.ts).
 
 **Adding a feature with its own table:**
-1. `db/18_<name>.sql`: table, `enable row level security`, grants to `app_user`, policies with `my_mill_ids` or `my_org_ids`, and its triggers (stamp, z_touch, audit, guard, locked, guard_new, limits, links).
+1. `db/19_<name>.sql`: table, `enable row level security`, grants to `app_user`, policies with `my_mill_ids` or `my_org_ids`, and its triggers (stamp, z_touch, audit, guard, locked, guard_new, limits, links).
 2. `src/app/api/<name>/route.ts` with `records(...)`, and its line in `ROUTES` (lib/records.ts).
 3. For the screens: `types.ts`, `sync-parts.ts` + `sync.ts`, `CHANGING` in load.ts, `LISTS` in outbox.ts, `TABLES` in backup.ts, `RECORDS` in preview-records.ts. Has it a `mill_id`? Then `LISTS` in model/scope.ts too, or it shows at every mill.
 4. Tests: `samples` and `changes` in tests/api/api-help.js, `MAY` in attack-every-table.test.js, `TABLES` in attack.test.js, and attacks of its own.
 
 ## 5. Database
 
-`npm run db:setup` runs `db/*.sql` in name order, each once, completely or not at all, and remembers them in `public.db_files`. **Never edit a file that ran on a real database: add `18_...sql`.** (None has run on a real one yet, as far as we know on Dec 29, 2026.) Use `NOT VALID` for new checks on tables that have rows.
+`npm run db:setup` runs `db/*.sql` in name order, each once, completely or not at all, and remembers them in `public.db_files`. **Never edit a file that ran on a real database: add `19_...sql`.** (None has run on a real one yet, as far as we know on Dec 29, 2026.) Use `NOT VALID` for new checks on tables that have rows.
 
 | File | What is in it |
 |---|---|
@@ -159,6 +159,7 @@ next.config.ts                  safety headers, demo folder, Wi-Fi addresses tha
 | 15_notices | warnings and reports, `guard_notice` |
 | 16_files | documents and photos of reports: `files` (what it is) and `file_data` (the bytes), `check_file`, `guard_file` |
 | 17_faster_stock | `mill_stock` again: each table read once, from an index |
+| 18_what_staff_need | views `buyer_names` (who an order is for, also for the operator) and `rice_today` (the kilos of the last day, for the gate clerk) |
 
 - **Roles:** the app connects as the database's owner (on Neon not a superuser) and turns into `app_user` (nologin) per request. `app_user` gets only what the files grant. New functions are closed to everyone by default; grant each one by name.
 - **Only the login code, the try limits and `db:setup` work as the owner.** Everything about records must go through `asPerson`.
@@ -180,8 +181,10 @@ next.config.ts                  safety headers, demo folder, Wi-Fi addresses tha
 | trucks: read / add, close, hide | ✓ / ✓ | ✓ / ✓ | ✓ / ✓ | | ✓ / | ✓ / |
 | purchases: read / add | ✓ / ✓ | ✓ / ✓ | ✓ / ✓ | | ✓ / | ✓ / |
 | milling results: read / add | ✓ / ✓ | ✓ / ✓ | | ✓ / ✓ | ✓ / | ✓ / |
+| rice made in the last day, only the kilos | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | sales and buyers: read / add | ✓ / ✓ | ✓ / ✓ | | | ✓ / | ✓ / |
 | orders: read / add, close, hide | ✓ / ✓ | ✓ / ✓ | | ✓ / | ✓ / | ✓ / |
+| names of buyers with an order, nothing else of them | ✓ | ✓ | | ✓ | ✓ | ✓ |
 | farmers: read / add / erase details | ✓ / ✓ / ✓ | ✓ / ✓ / ✓ | ✓ / ✓ / | ✓ / ✓ / | ✓ / / | ✓ / / |
 | stock counts: read / add | ✓ / ✓ | ✓ / ✓ | | ✓ / | ✓ / | ✓ / |
 | mark a purchase paid | ✓ | ✓ | | | | |
@@ -270,7 +273,7 @@ Everything must pass before you push. **Never point the tests at the real databa
 | `npm test` | sums, sync helpers, receipts, report and printer bytes, Excel (read back with Python's openpyxl if installed), tax and permits, QR code, photo storage, what belongs to one mill, the sample mills at several moments | nothing |
 | `npm run test:db` | who may do what, and the attacks (SHOW=1 prints each refusal) | a database after db:setup |
 | `npm run test:api` | every route, paging, photos, logins, limits, attacks | the app running at `APP_URL` (default http://localhost:5173; the built app works too), and in `.env` its DATABASE_URL and `SMTP_URL=smtp://127.0.0.1:5299`; the test is that mailbox. Not with `RATE_LIMITS=off` |
-| `npm run test:browser` | every page and flow at phone and computer sizes, each address opened directly, back and refresh, one column on a computer (measured, `layout.mjs`), screenshots in `test-shots/` | the dev server with `RATE_LIMITS=off` and `SMTP_URL=smtp://127.0.0.1:5299`, and its database |
+| `npm run test:browser` | every page and flow at phone and computer sizes, each address opened directly, back and refresh, one column and one line under a heading on a computer (measured, `layout.mjs`), screenshots in `test-shots/` | the dev server with `RATE_LIMITS=off` and `SMTP_URL=smtp://127.0.0.1:5299`, and its database |
 | `npm run test:offline` | the built app with no signal: every page, and a record that is sent later; nothing blocked by the safety rules | `npm run build && npm start -- -p 4173`, `APP_URL=http://localhost:4173` |
 | `npm run test:demo` | the demo opens, saves and keeps a record, and its three mills share nothing | `npm run demo` running, `APP_URL=http://localhost:4174` |
 | `npm run test:attack-ui` | scripts planted in every name never run; frames refused | the app running; try it on the dev and the built app |
@@ -292,9 +295,10 @@ Everything must pass before you push. **Never point the tests at the real databa
 - **Lost or stuck records:** a login that ran out dropped records (401 is retryable); one refused record blocked all others; refusals showed as "needs signal" because the error had no status; `randomUUID` missing on plain http.
 - **Forms:** a background refresh wiped what someone typed; every button was `type=submit`; whole-number steps blocked decimals like 35.5.
 - **Rules that had holes:** a truck re-linked to another company's farmer; clerks recording a purchase as paid or backdated; the accountant deleting sales; a daily cap that never fired because of `from_app()` in a SECURITY DEFINER function; a cap dodged by backdating; a new mill failing its own read rule (`can_see_mill` reads only memberships for that reason); removing a mill for good was blocked by `locked` through `advances.mill_id`.
-- **Look:** long toasts cut off on phones; icons shrinking without `flex:none`; Rp0 shown as "Rp0,0 jt", and Rp350.000 as "Rp0,4 jt" (`jt` writes less than a million in full); class names that clash in `giling.css` (search before you add one).
+- **Look:** long toasts cut off on phones; icons shrinking without `flex:none`; Rp0 shown as "Rp0,0 jt", and Rp350.000 as "Rp0,4 jt" (`jt` writes less than a million in full); class names that clash in `giling.css` (search before you add one); words inside an SVG that stretches with the page, which grew with it (put them on top as ordinary text, like `PriceChart`); a drawing that starts hidden and waits for its animation, which never came with "less movement" on (hide it in the `from` of the keyframes); `.okc svg` also catching the icons on the buttons.
 - **Money:** a bank transfer counted as cash; a stock count added to the old stock; bran and husk starting at the price of rice, and a price with a zero too many saved without a word (`oddPrice`); a photo read with `fetch()` from a `blob:` link, which the safety rules block (use `loadPhoto`).
-- **Alerts:** one that was marked as done stayed away for good, also when it got worse. Now `S.marks` keeps how bad it was (`weight`) and for how long; a new kind of alert needs a `weight` when it can get worse.
+- **Alerts:** one that was marked as done stayed away for good, also when it got worse. Now `S.marks` keeps how bad it was (`weight`) and for how long; a new kind of alert needs a `weight` when it can get worse, and a `go` when the page to look at is not the mill.
+- **Roles:** a screen showed a zero or a dash for something the person may not read ("stopped" and 0 t for the gate clerk, no buyer for the operator). Give them that one thing through a view of its own, or leave it off.
 - **No signal:** purchases, milling results and sales got the time they were sent (now `age_s`).
 - **Dates:** the yearly return pointed at a day already gone. KBLI 10611 is not rice in KBLI 2025; rice milling is 10631.
 - **Next.js:** it writes small start-up scripts in every page, so the safety rules need their fingerprints; it asks for page content with an `RSC` header, so the offline copy needs that too.
@@ -307,7 +311,7 @@ Everything must pass before you push. **Never point the tests at the real databa
 
 ## 11. Open items
 
-**Waiting on the owner:** the Neon project (Singapore), an email sender, a host with https, whether they merge `each-pabrik`, whether the example company name on the start page should change, and whether `privasi.html` says the right things about their mill.
+**Waiting on the owner:** the Neon project (Singapore), an email sender, a host with https, whether they merge `each-pabrik`, and whether `privasi.html` says the right things about their mill.
 
 **Not tried yet:**
 - Neon itself and real object storage. Tests ran on a normal Postgres 16 and a stand-in for S3. Neon's pooled address works with PgBouncer in transaction mode: all API tests also passed through PgBouncer 1.22 in that mode, with 3 connections (Dec 28, 2026).

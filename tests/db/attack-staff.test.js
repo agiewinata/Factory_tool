@@ -63,6 +63,32 @@ test('staff cannot give themselves more power', async () => {
   assert.equal(ok(r).length, 1, 'clerk sees the whole team');
 });
 
+test('the operator reads the names of buyers with an order, and nothing else about buyers', async () => {
+  const [ordered, other, gone, away] = ok(await owner.from('buyers').insert([['Toko Pesan', mill], ['Toko Diam', mill], ['Toko Batal', mill], ['Toko Subang', mill2]].map(([name, at]) => ({ mill_id: at.id, name, phone: '081234567890' }))).select());
+  ok(await owner.from('orders').insert([[ordered, mill], [gone, mill], [away, mill2]].map(([b, at]) => ({ mill_id: at.id, buyer_id: b.id, item: 'rice', kg: 100 }))));
+  ok(await owner.from('orders').update({ deleted_at: now() }).eq('buyer_id', gone.id));
+  const mine = [ordered, other, gone, away].map((b) => b.id), names = async (who) => ok(await who.from('buyer_names').select().in('id', mine).order('name'));
+  assert.deepEqual(await names(operator), [{ id: ordered.id, mill_id: mill.id, name: 'Toko Pesan' }, { id: away.id, mill_id: mill2.id, name: 'Toko Subang' }]);
+  for (const who of [owner, manager, accountant, viewer]) assert.equal((await names(who)).length, 4);
+  for (const who of [clerk, rival]) assert.deepEqual(await names(who), [], 'the buyers of someone who may not see them');
+  denied(await operator.from('buyers').select(), 'the operator reads phone numbers of buyers');
+  ok(await owner.from('buyers').update({ deleted_at: now() }).eq('id', ordered.id));
+  assert.deepEqual((await names(operator)).map((b) => b.name), ['Toko Subang'], 'a hidden buyer is gone here too');
+});
+
+test('the gate clerk reads how many kilos of rice their own mill made today, and nothing else of the milling', async () => {
+  const before = ok(await clerk.from('rice_today').select()).length, longAgo = new Date(Date.now() - 30 * 3600e3).toISOString();
+  const [run, , wrong] = ok(await manager.from('milling_runs').insert([{ rice_kg: 640 }, { rice_kg: 11, created_at: longAgo }, { rice_kg: 22 }, { rice_kg: 33, mill_id: mill2.id }]
+    .map((r) => ({ mill_id: mill.id, farmer_id: null, paddy_kg: 1000, broken_pct: 12, created_at: now(), ...r }))).select());
+  ok(await manager.from('milling_runs').update({ deleted_at: now() }).eq('id', wrong.id));
+  const seen = ok(await clerk.from('rice_today').select());
+  assert.deepEqual(Object.keys(seen[0]).sort(), ['created_at', 'mill_id', 'rice_kg'], 'no paddy, yield, quality, farmer or who did it');
+  assert.equal(seen.length, before + 1, 'not the older one, the hidden one or the one of the other mill');
+  assert.ok(seen.some((r) => Number(r.rice_kg) === Number(run.rice_kg)) && seen.every((r) => r.mill_id === mill.id));
+  denied(await clerk.from('milling_runs').select(), 'the clerk reads milling results');
+  for (const who of [owner, manager, operator, accountant, viewer, rival]) assert.deepEqual(ok(await who.from('rice_today').select()), [], 'who reads the results themselves gets nothing twice');
+});
+
 test('the gate clerk only works on their own mill and cannot fake records', async () => {
   denied(await clerk.from('paddy_purchases').insert({ mill_id: mill2.id, farmer_id: farmer.id, gross_kg: 10, moisture_pct: 20, price_per_kg: 7000 }));
   denied(await clerk.from('gate_visits').insert({ mill_id: mill2.id, plate: 'X' }));

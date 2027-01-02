@@ -16,6 +16,12 @@ export default async function oversight() {
     const home = await text(c, '#p-home');
     assert.doesNotMatch(home, /Untung hari ini/);
     assert.doesNotMatch(home, /Pajak/);
+    assert.doesNotMatch(home, /Berhenti/, 'rice was made today');
+    await go(p, 'home');
+    await settle(p);
+    const [theirs, owners] = await Promise.all([c, p].map((x) => x.locator('#ph-r').getAttribute('aria-label')));
+    assert.match(theirs, /[1-9]/);
+    assert.equal(theirs, owners, 'the same rice as the owner sees');
     assert.equal(await c.locator('#pnav [data-page=margin]').count(), 0);
     assert.equal(await c.locator('[data-newmill]').count(), 0, 'the clerk sees no add-mill button');
     await c.locator('[data-add]').first().click();

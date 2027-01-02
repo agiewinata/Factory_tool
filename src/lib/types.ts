@@ -54,6 +54,8 @@ export interface MillingRun extends Base {
   mill_id: Id; farmer_id: Id | null; paddy_kg: number; rice_kg: number; broken_kg: number; bran_kg: number; husk_kg: number;
   head_rice_pct: number | null; broken_pct?: number | null; replaces?: Id | null; sent_at?: string | null;
 }
+/** How much rice came out and when: all that a gate clerk gets of a milling result. */
+export type RiceMade = Pick<MillingRun, 'mill_id' | 'created_at' | 'rice_kg'>;
 export interface Sale extends Base {
   mill_id: Id; buyer_id: Id; item: Item; kg: number; price_per_kg: number; total_rp: number; paid: boolean; paid_at?: string | null; paid_how?: How | null; order_id?: Id | null; replaces?: Id | null; sent_at?: string | null;
 }
@@ -119,6 +121,8 @@ export interface OrgData {
   /** The first year with records. */
   firstYear: number | null;
   gate: GateVisit[]; buys: Purchase[]; runs: MillingRun[]; sales: Sale[];
+  /** The rice of the last day for a gate clerk, who may not read `runs`. Empty for everyone else. */
+  riceToday: RiceMade[];
   /** Unpaid purchases and sales of any age. */
   owedBuys?: Purchase[]; owedSales?: Sale[];
   /** Totals of days that are too old to be kept record by record. Only while a page needs them, never saved. */

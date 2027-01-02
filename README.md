@@ -204,7 +204,7 @@ The database checks every record itself, so even someone who takes the app apart
 
 - With no login you get nothing. A company sees only its own data, and someone of one mill sees nothing of the other mills.
 - A report can only be read by its writer and the owner. A document can only be opened by someone who may see its permit.
-- Each role does only its own job. The clerk records trucks and paddy at their own mill. The operator records milling. The accountant marks sales as paid and does tax and expenses. Only owners and managers delete money and stock records or pay farmers. Only the owner changes mills, prices and staff.
+- Each role does only its own job. The clerk records trucks and paddy at their own mill, and sees how much rice was made today. The operator records milling, and sees who each order is for. The accountant marks sales as paid and does tax and expenses. Only owners and managers delete money and stock records or pay farmers. Only the owner changes mills, prices and staff.
 - Records are never rewritten and never really gone. A mistake is hidden and written down again (**Perbaiki** in the history does both), by the owner or a manager. Every change is kept in a list that nobody can edit.
 - A record made with no signal keeps the time it was written, up to two weeks back. The history shows when it was sent later. Only owners and managers may enter older records.
 - Only the first person, or someone who already owns a company, can start a company. A stranger who signs up gets nothing.

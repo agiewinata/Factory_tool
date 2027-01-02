@@ -1,5 +1,5 @@
 // One mill: its prices and yield, profit, stock, machines, and the snapshot its card and screen show.
-import type { Id, Item, Machine, Mill, MillingRun, OrgData, Purchase, Sale } from '../types';
+import type { Id, Item, Machine, Mill, MillingRun, OrgData, Purchase, RiceMade, Sale } from '../types';
 import { live, n } from './basics.ts';
 import { dayOf, inMill, onDay, windowSum } from './daily.ts';
 import { breakEven, costPerKg, margin } from './price.ts';
@@ -60,10 +60,13 @@ export function millStock(data: OrgData, millId: Id): StockByItem {
   return s;
 }
 
-/** Rice made today, cumulative by hour (for the little line on each mill card). */
-export function riceByHour(data: OrgData, millId: Id, day: string): number[] {
+/** The rice that was made, and when: from the milling results, or for a gate clerk from the kilos alone. Nobody gets both. */
+const riceMade = (data: OrgData, millId: Id): RiceMade[] => [...inMill(data.runs, millId), ...inMill(data.riceToday, millId)];
+
+/** Rice made on a day, cumulative by hour (for the little line on each mill card). */
+function riceByHour(made: RiceMade[], day: string): number[] {
   const h = Array(24).fill(0);
-  for (const r of onDay(inMill(data.runs, millId), day)) h[hourOf(r.created_at)] += n(r.rice_kg);
+  for (const r of onDay(made, day)) h[hourOf(r.created_at)] += n(r.rice_kg);
   for (let i = 1; i < 24; i++) h[i] += h[i - 1];
   return h;
 }
@@ -81,10 +84,10 @@ export function millSnapshot(data: OrgData, mill: Mill, now = Date.now()): MillS
   const runsT = onDay(inMill(data.runs, mill.id), day);
   const salesT = onDay(inMill(data.sales, mill.id), day);
   const terms = millTerms(data, mill, day);
-  const riceKg = runsT.reduce((a, r) => a + n(r.rice_kg), 0);
+  const made = riceMade(data, mill.id), hours = riceByHour(made, day), riceKg = hours[23];
   const paddyMilled = runsT.reduce((a, r) => a + n(r.paddy_kg), 0);
   const g = margin(terms);
-  const ranRecently = live(data.runs).some((r) => r.mill_id === mill.id && now - (new Date(r.created_at) as any) < 3 * 3600000);
+  const ranRecently = made.some((r) => now - Date.parse(r.created_at) < 3 * 3600000);
   const lastQ = [...inMill(data.runs, mill.id)].filter((r) => r.head_rice_pct != null || r.broken_pct != null)
     .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0] || null;
   return {
@@ -105,7 +108,7 @@ export function millSnapshot(data: OrgData, mill: Mill, now = Date.now()): MillS
     profitToday: riceKg ? (g == null ? null : riceKg * g) : 0,
     running: riceKg > 0 || ranRecently,
     stock: millStock(data, mill.id),
-    hours: riceByHour(data, mill.id, day),
+    hours,
     buysToday: buysT.sort((a, b) => (a.created_at < b.created_at ? 1 : -1)),
     farmersToday: new Set(buysT.map((r) => r.farmer_id)).size,
     machines: live(data.machines).filter((m) => m.mill_id === mill.id).map((m) => machineState(m, day)),
