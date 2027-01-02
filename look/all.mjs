@@ -145,7 +145,7 @@ async function recording() {
       await next(p); await keys(p, '23'); await shot(p, 'sh-buy-3'); await next(p); await shot(p, 'sh-buy-4');
       await next(p); await sheet(p).locator('[data-extra=deduction]').fill('50'); await sheet(p).locator('[data-photoin]').setInputFiles(photo); await sheet(p).locator('.pp img').waitFor();
       await p.setViewportSize({ width: 390, height: 1300 }); await shot(p, 'sh-buy-5'); await p.setViewportSize({ width: 390, height: 844 });
-      await sheet(p).locator('[data-save]').click(); await sheet(p).locator('.okc').waitFor(); await p.waitForTimeout(900); await shot(p, 'sh-buy-6');
+      await sheet(p).locator('[data-save]').click(); await sheet(p).locator('.okc').waitFor(); await p.waitForTimeout(900); await shot(p, 'check-calm-saved');
       const link = await sheet(p).locator('a.wa').getAttribute('href'); writeFileSync(`${OUT}/receipt-buy.txt`, decodeURIComponent(link.split('text=')[1]));
     }],
     ['photo', async () => { await go(p, '/history'); await p.locator('[data-photoid]').first().click(); await p.locator('.lbimg img').waitFor(); await p.waitForTimeout(500); await shot(p, 'sh-photo'); }],
@@ -260,7 +260,8 @@ async function real() {
       const w = await open({ width: 1440, demo: false, state: await q.context().storageState() });
       await go(w, '/', REAL); await w.waitForTimeout(800); await shot(w, `role-${role}-pc`); await w.context().close();
     }],
-    ...(role === 'clerk' ? [['offline', async () => {
+    ...(role === 'operator' ? [['operator orders', async () => { await go(q, '/orders', REAL); await whole(q, 'check-operator-orders'); await go(q, '/alerts', REAL); await whole(q, 'check-operator-alerts'); }]] : []),
+    ...(role === 'clerk' ? [['clerk mill', async () => { await go(q, '/mill', REAL); await whole(q, 'check-clerk-mill'); }], ['offline', async () => {
       await go(q, '/', REAL); await q.context().setOffline(true); await q.waitForTimeout(300);
       await add(q, 'truck'); await sheet(q).locator('[data-plate]').fill('T 8123 KL'); await sheet(q).locator('[data-save]').click(); await sheet(q).locator('.okc').waitFor(); await sheet(q).locator('[data-close]').first().click();
       await q.waitForTimeout(3200); await shot(q, 'ph-offline'); await q.context().setOffline(false); await q.waitForTimeout(1500);

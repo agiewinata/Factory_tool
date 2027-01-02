@@ -126,6 +126,6 @@ async function saved() {
   ]);
   await p.context().close();
 }
-await saved();
+await Promise.all([calendars(1440, 'pc')(), calendars(390, 'ph')(), saved()]);
 await browser.close();
 say('done');
