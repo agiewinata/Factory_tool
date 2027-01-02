@@ -17,6 +17,20 @@ export default async function onAComputer() {
     await settle(w, 500);
     await shot(w, '41-web-overview-2');
   });
+  await step('computer: the words in the price chart are as small as on the phone, and its line is drawn to the end', async () => {
+    const chart = w.locator('#wm [role=img]', { has: w.locator('.ln') }).filter({ hasText: 'HPP' });
+    await chart.scrollIntoViewIfNeeded();
+    const sizes = await chart.locator('span, small, text').evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().height)));
+    assert.ok(sizes.length >= 4 && Math.max(...sizes) <= 20, `the words are ${sizes.join(', ')} pixels high`);
+    await settle(w, 2400);
+    await shot(w, '41-web-price-chart');
+  });
+  await step('computer: the alert about an order opens the orders', async () => {
+    await go(w, 'alerts');
+    await w.locator('#wm .row', { hasText: /^Pesanan / }).first().locator('[data-page=orders]').click();
+    await see(w, '#wm h1', /Pesanan/);
+    await go(w, 'home');
+  });
   await step('computer: the keyboard opens a mill, then the calculator', async () => {
     await w.keyboard.press('1');
     await see(w, '#wm .crumb', /Karawang/);
@@ -53,7 +67,13 @@ export default async function onAComputer() {
     await next(w);
     await next(w);
     await shot(w, '44-web-sell-check');
+    await w.emulateMedia({ reducedMotion: 'reduce' }); // a phone or computer set to show less movement
     await save(w);
+    const drawn = await sheet(w).locator('.okc svg :is(circle, path)').evaluateAll((all) => all.map((e) => getComputedStyle(e)).map((s) => [s.strokeDashoffset, s.strokeDasharray]));
+    assert.ok(drawn.length > 2 && drawn.every(([hidden]) => parseFloat(hidden) === 0), `the tick is there without moving: ${drawn.join(' | ')}`);
+    assert.ok(drawn.slice(2).every(([, dashes]) => dashes === 'none'), 'and the icons on the buttons are whole');
+    await shot(w, '44-web-saved');
+    await w.emulateMedia({ reducedMotion: 'no-preference' });
     await close(w);
   });
   await step('computer: letters open payments and history', async () => {
@@ -110,6 +130,18 @@ export default async function onAComputer() {
     assert.equal(await o.locator('#p-mill .flowsvg .vx').count(), 3, 'paddy, milling and rice, no zeros for what came in and went out');
     assert.doesNotMatch(await text(o, '#p-mill'), /Rp/);
     await shot(o, '49-phone-operator-mill');
+  });
+  await step('the operator sees who each order is for, in the list and in the alert', async () => {
+    const o = await operatorsPhone(), names = (p, page) => p.locator(`${page} .row .t`).allInnerTexts();
+    await go(o, 'orders');
+    await go(w, 'orders');
+    const theirs = await names(o, '#p-orders');
+    assert.ok(theirs.length && theirs.every((name) => /\w/.test(name)), `names: ${theirs.join(', ')}`);
+    assert.deepEqual(theirs, await names(w, '#wm'));
+    await shot(o, '49-phone-operator-orders');
+    await go(o, 'alerts');
+    const [alert] = (await names(o, '#p-alerts')).filter((t) => /^Pesanan /.test(t));
+    assert.ok(theirs.some((name) => alert.startsWith(`Pesanan ${name} `)), alert);
   });
   await step('a phone-sized window shows the same company in the phone design', async () => {
     await go(w, 'home');

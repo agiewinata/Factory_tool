@@ -8,6 +8,8 @@ export default async function recording() {
   await step('sign up, confirm the email, and see the start screen', async () => {
     await signUp(p, 'owner');
     await p.waitForSelector('form[data-form=org]');
+    const examples = await p.locator('form[data-form=org] [placeholder]').evaluateAll((all) => all.map((e) => e.placeholder));
+    assert.deepEqual(examples, ['PB Sumber Rejeki', 'Karawang'], 'the made-up company of the demo');
     await shot(p, '01-phone-setup');
   });
   await step('create a company and its first mill', async () => {
