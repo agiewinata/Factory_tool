@@ -278,7 +278,7 @@ Everything must pass before you push. **Never point the tests at the real databa
 | `npm run test:demo` | the demo opens, saves and keeps a record, and its three mills share nothing | `npm run demo` running, `APP_URL=http://localhost:4174` |
 | `npm run test:attack-ui` | scripts planted in every name never run; frames refused | the app running; try it on the dev and the built app |
 
-- The browser tests take `APP_URL` and `CHROME_PATH`. `e2e.mjs` runs `1-recording` to `7-login` in order; later ones use what earlier ones recorded. Playwright's own browser: `npx playwright-core install chromium`. They answer for api.open-meteo.com themselves.
+- The browser tests take `APP_URL` and `CHROME_PATH`. `e2e.mjs` runs `1-recording` to `8-login` in order; later ones use what earlier ones recorded. Playwright's own browser: `npx playwright-core install chromium`. They answer for api.open-meteo.com themselves.
 - `.github/workflows/tests.yml` runs all of them on every push, on Node 22.
 
 ### The demo

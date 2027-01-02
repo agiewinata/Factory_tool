@@ -38,7 +38,7 @@ export default async function work() {
   });
   await step('jasa giling: the fee is agreed, milled, handed back and paid, and none of it is in the stock of the mill', async () => {
     await go(p, 'stock');
-    const stock = await text(p, '#p-stock .lines, #p-stock .silos');
+    const stock = await text(p, '#p-stock');
     await go(p, 'toll');
     await news(p);
     await p.locator('#p-toll .row', { hasText: 'Pak Haji Contoh' }).first().click();
@@ -63,7 +63,7 @@ export default async function work() {
     assert.ok(lot.settled_at, 'the database says the same');
     await shot(p, '72-phone-toll-done');
     await go(p, 'stock');
-    assert.equal(await text(p, '#p-stock .lines, #p-stock .silos'), stock);
+    assert.equal(await text(p, '#p-stock'), stock);
     await go(p, 'books');
     await see(p, '#p-books', /jasa giling/i);
   });
@@ -104,7 +104,7 @@ export default async function work() {
     await see(p, '#p-drying .row', /219 kg hilang selain air/);
     await shot(p, '76-phone-drying');
     await go(p, 'signals');
-    await see(p, '#p-signals', /hilang selain air|pengering/i);
+    await see(p, '#p-signals', /hilang di pengering selain air/);
   });
   await step('the harvest calendar: the day fills itself in, and a field that is nearly ripe asks for a call', async () => {
     await go(p, 'harvest');

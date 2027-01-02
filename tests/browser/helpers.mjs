@@ -102,7 +102,7 @@ export async function runAll(tests) {
 // ------------------------------------------------------------ taps
 
 const TABS = ['home', 'margin', 'alerts', 'menu'];
-const SETTINGS = ['mills', 'team', 'backup', 'people', 'two-step'];
+const SETTINGS = ['mills', 'team', 'backup', 'people', 'two-step', 'devices', 'import'];
 /** Which of the two designs is open. Right after a refresh there is none yet, so it waits for one. */
 export async function isPhone(p) {
   await p.locator('#P, #W').first().waitFor();

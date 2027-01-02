@@ -1,6 +1,8 @@
 // Checks npm run demo: the whole app with the three sample mills and no database. Needs npm run demo in another window.
 import assert from 'node:assert/strict';
-import { APP, go, isPhone, open, runAll, see, sheet, step, submit, text } from './helpers.mjs';
+import { PAGES } from '../../src/lib/pages.ts';
+import { APP, go, isPhone, open, runAll, see, settle, sheet, shot, step, submit, text } from './helpers.mjs';
+import { layoutProblems } from './layout.mjs';
 
 const start = async (width) => {
   const p = await open(width);
@@ -51,4 +53,21 @@ const mills = (width) => () => step(`${width}px: the demo has three mills that s
   await p.context().close();
 });
 
-await runAll([390, 1440].flatMap((width) => [tryIt(width), mills(width)]));
+/** What there is to see on the new pages, with the numbers of the sample. */
+const SHOWS = { toll: /Gudang Bulog \(contoh\)/, quality: /Masuk batas premium/, drying: /Kadar air sekarang/, harvest: /Telepon dulu/, buyers: /terlambat \d+ hari/, bank: /Rp/, devices: /Timbangan truk[\s\S]*terhubung/, import: /Catatan lama\.xlsx/ };
+const everyPage = (width) => () => step(`${width}px: every page of the demo has something on it and fits the screen`, async () => {
+  const p = await start(width), phone = await isPhone(p), wrong = [];
+  for (const [name, { path }] of Object.entries(PAGES)) {
+    if (name === 'menu' && !phone) continue;
+    await p.goto(APP + path);
+    await p.locator(phone ? `#p-${name} h1` : '#wm h1').first().waitFor();
+    if (SHOWS[name]) await see(p, phone ? `#p-${name}` : '#wm', SHOWS[name]);
+    await settle(p, 900);
+    wrong.push(...(await layoutProblems(p)).map((what) => `${path}: ${what}`));
+    await shot(p, `demo-${width}-${name}`);
+  }
+  assert.deepEqual(wrong, []);
+  await p.context().close();
+});
+
+await runAll([390, 1440].flatMap((width) => [tryIt(width), mills(width), everyPage(width)]));
