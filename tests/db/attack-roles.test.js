@@ -52,6 +52,18 @@ test('someone of one mill sees the names of the people there, and not of the oth
   for (const who of [clerk, operator, viewer, rival, here.viewer]) assert.ok(!(await emails(who)).includes(clerk.email), 'the emails of the staff');
 });
 
+test('the operator sees an order without its price, and the gate no order at all', async () => {
+  const buyer = ok(await owner.from('buyers').insert({ mill_id: mill.id, name: 'Toko Order' }).select().single());
+  const order = ok(await owner.from('orders').insert({ mill_id: mill.id, buyer_id: buyer.id, kg: 900, price_per_kg: 13100 }).select().single());
+  denied(await operator.from('orders').select(), 'the operator reads the orders with their price');
+  for (const who of [operator, here.operator]) {
+    const seen = ok(await who.from('my_orders').select().eq('id', order.id).single());
+    assert.deepEqual([Number(seen.kg), seen.price_per_kg], [900, null]);
+  }
+  for (const who of [owner, manager, accountant, viewer]) assert.equal(ok(await who.from('my_orders').select().eq('id', order.id).single()).price_per_kg, 13100);
+  for (const who of [clerk, rival]) denied(await who.from('my_orders').select(), 'an order');
+});
+
 test('the gate and the operator get their mill without its costs and limits, and only through my_mills', async () => {
   ok(await owner.from('mills').update({ approve_over_rp: 5_000_000, milling_cost_per_kg: 480 }).eq('id', mill.id));
   for (const who of [clerk, operator, here.operator]) {

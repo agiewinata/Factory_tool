@@ -29,6 +29,9 @@ export interface Flow {
   extra: Record<ExtraKey, string>;
   advance: string | null; // kept back for the farmer's advance; null: as much as possible
   order: Id | '' | undefined; // undefined: the first open order; '': not for an order
+  /** What the scale of this mill sent, when the weight comes from there: the load, and the empty truck. */
+  reading: Id | null; tare: Id | null;
+  sheet: Id | ''; // the quality sheet of the rice that is sold
   photo: string;
   photoBusy: boolean;
   err: string; // the red line above the button
@@ -68,7 +71,7 @@ export const NEEDS: Record<FlowKind, Can> = { truck: 'buy', buy: 'buy', mill: 'm
 export function newFlow(app: App, kind: FlowKind, keep: Partial<Flow> = {}): Flow {
   return withPrice(app, {
     kind, step: 1, who: null, whoName: '', phone: '', plate: '', gate: null, item: 'rice', kg: '', moisture: '', rice: '', price: '', suggested: ['price'],
-    extra: NO_EXTRA, advance: null, order: undefined, photo: '', photoBusy: false, err: '', hop: false, wrong: null, paid: null, ...keep,
+    extra: NO_EXTRA, advance: null, order: undefined, reading: null, tare: null, sheet: '', photo: '', photoBusy: false, err: '', hop: false, wrong: null, paid: null, ...keep,
   });
 }
 /** The last price per kg here of the same thing: what was sold to this buyer first, then to anyone. Paddy has one price for all farmers. */
@@ -95,7 +98,7 @@ export function fixFlow(app: App, kind: FlowKind, r: HistoryRow): Flow {
     who: (kind === 'sell' ? r.buyer_id : r.farmer_id) ?? null, whoName: r.who, gate: r.gate_visit_id ?? null, item: r.item || 'rice',
     kg: typed(r.gross_kg ?? r.paddy_kg ?? r.kg), moisture: typed(r.moisture_pct), rice: typed(r.rice_kg), price: typed(r.price_per_kg),
     extra: { deduction: typed(r.deduction_kg), broken: typed(r.broken_kg), bran: typed(r.bran_kg), husk: typed(r.husk_kg), head: typed(r.head_rice_pct) },
-    advance: String(Number(r.advance_rp || 0)), order: r.order_id || '', paid: r.paid ? r.paid_how || 'cash' : null,
+    advance: String(Number(r.advance_rp || 0)), order: r.order_id || '', reading: r.reading_id ?? null, tare: r.tare_id ?? null, sheet: r.sheet_id ?? '', paid: r.paid ? r.paid_how || 'cash' : null,
   });
 }
 
@@ -113,7 +116,8 @@ export function typeKey(flow: Flow, key: string): Flow {
   if (key === '⌫') v = v.slice(0, -1);
   else if (key === ',') { if (!v.includes(',')) v = (v || '0') + ','; }
   else if (!(decimal && v.includes(',') && v.split(',')[1].length >= 1) && v.replace(',', '').length < (decimal ? 3 : 7)) v = (v === '0' ? '' : v) + key;
-  return { ...flow, err: '', [asked]: v, suggested: flow.suggested.filter((k) => k !== asked) };
+  // A weight that is typed is not from the scale any more.
+  return { ...flow, ...(asked === 'kg' ? { reading: null, tare: null } : {}), err: '', [asked]: v, suggested: flow.suggested.filter((k) => k !== asked) };
 }
 
 /** The people to pick from: buyers for a sale, farmers for the rest. */

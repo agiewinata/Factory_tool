@@ -1,0 +1,15 @@
+/* On paper: only the page itself, in black on white. */
+.onpaper{display:none}
+@media print{
+@page{margin:16mm}
+:root,:root[data-theme=dark],:root:not([data-theme=light]){color-scheme:light;--bg:#fff;--ink:#000;--ink2:#333;--ink3:#555;--line:#ccc;--soft:#f5f5f5;--good:#0b7a3e;--bad:#b31d15;--warn:#7a4a00}
+html,body,#P,#W,.ph,.pv,.wm{display:block;position:static;height:auto;overflow:visible;padding:0;max-width:none}
+.side,.wbar,.ptop,.pnav,.toast,.scrim,.sheet,.lb,.noprint,.pill,.gx,.wsec button{display:none!important}
+.pv,.wm{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.onpaper{display:flex;justify-content:space-between;gap:20px;padding-bottom:10px;border-bottom:1px solid #000;font-size:14px}
+.onpaper.sign{margin-top:28mm;border-bottom:0;border-top:1px solid #000;padding:8px 0 0;width:70mm}
+table .hm{display:table-cell!important}
+.wh{padding:16px 0 10px}.wh h1,.ph h1.ttl{font-size:30px}
+.wm>:not(.wbar){max-width:none}
+.row,tr,.lines>div{break-inside:avoid}td,th{padding-block:8px}
+}

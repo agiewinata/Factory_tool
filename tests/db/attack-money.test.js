@@ -72,7 +72,7 @@ test('orders: owners take them, sales count against them, and nothing else chang
   const o = ok(await manager.from('orders').insert({ mill_id: mill.id, buyer_id: buyer.id, item: 'rice', kg: 5000, price_per_kg: 12500, due_on: day() }).select().single());
   refused(await accountant.from('orders').insert({ mill_id: mill.id, buyer_id: buyer.id, kg: 1 }), 'accountant took an order');
   refused(await owner.from('orders').insert({ mill_id: mill.id, buyer_id: buyer2.id, kg: 1 }), 'order for a rival buyer');
-  assert.equal(ok(await operator.from('orders').select().eq('id', o.id)).length, 1, 'the operator sees orders');
+  assert.equal(ok(await operator.from('my_orders').select().eq('id', o.id)).length, 1, 'the operator sees orders');
   denied(await clerk.from('orders').select(), 'clerk sees orders');
   const other = ok(await owner.from('buyers').insert({ mill_id: mill.id, name: 'Toko Lain' }).select().single());
   refused(await owner.from('sales').insert({ mill_id: mill.id, buyer_id: other.id, kg: 10, price_per_kg: 12500, order_id: o.id }), 'sale to another buyer counted on the order');

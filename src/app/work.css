@@ -1,0 +1,33 @@
+/* Jasa giling, quality sheets, the dryer, the harvest calendar, the scale and the import. Same colours and hair lines as giling.css. */
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.btns a.wa.pill{width:auto;margin:0}
+.lotstate{margin:12px 0 14px;font-size:20px;font-weight:500;letter-spacing:-.015em}
+.graded{margin:2px 0 14px;font-size:18px;font-weight:500;letter-spacing:-.01em}.graded small{display:block;margin-top:2px;font-size:14px;font-weight:400;color:var(--ink2);letter-spacing:0}
+.parts .more{display:block;border:0;padding:12px 0 0}.parts .fld{color:var(--ink)}
+.sheetbl td:first-child{white-space:normal}.sheetbl td:nth-child(2){font-weight:500}.sheetbl .lab{color:var(--ink2)}
+.sheetbl td.lab{font-weight:400}
+/* the scale */
+.scalebox{margin:4px 0 16px;padding:14px 16px;border-radius:16px;background:var(--soft)}
+.scalebox .now{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink2)}
+.scalebox .now b{margin-left:auto;text-align:right;font-size:28px;font-weight:300;letter-spacing:-.04em;line-height:1;color:var(--ink);white-space:nowrap}.scalebox .now b.pos{color:var(--good)}
+.scalebox .now small{display:block;margin-top:4px;font-size:12.5px;font-weight:400;letter-spacing:0;color:var(--ink2)}
+.scalebox .truck{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:15px}.scalebox .truck span{flex:1}.scalebox .truck b{font-weight:500;white-space:nowrap}.scalebox .truck small{display:block;font-size:13px;color:var(--ink2)}
+.scalebox .acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-top:12px}.scalebox .swap:disabled{opacity:.4}
+.scalebox .ferr{margin-bottom:0}
+.weighed{margin-bottom:10px}
+/* the dryer */
+.live{display:grid;gap:2px}
+.drychart{width:100%;height:120px;display:block;margin:10px 0 4px;overflow:visible}
+.drychart .ln{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round;vector-effect:non-scaling-stroke}.drychart .goal{stroke:var(--good);stroke-dasharray:4 4;stroke-width:1;vector-effect:non-scaling-stroke}
+.load{padding:16px 0;border-bottom:1px solid var(--line)}
+.load .row{padding:0;border:0}
+/* the coming harvests, week by week */
+.bars.weeks .b{grid-template-columns:64px minmax(0,1fr) 110px}.bars.weeks .b b small{display:block;font-size:12.5px;font-weight:400;color:var(--ink3)}
+.bars.weeks .b.none{opacity:.45}
+.bars.weeks .need{position:absolute;top:-5px;bottom:-3px;width:1.5px;background:var(--grain)}
+/* steps, for moving in and for connecting something */
+.steps{margin:14px 0 18px;padding:0;list-style:none;counter-reset:s}
+.steps li{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);font-size:16px;counter-increment:s}
+.steps li::before{content:counter(s);flex:none;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;box-shadow:inset 0 0 0 1px var(--ink);font-size:12.5px;font-weight:600}
+.keybox{margin:14px 0;padding:14px 16px;border-radius:16px;background:var(--soft)}.keybox code{display:block;margin:8px 0 12px;overflow-wrap:anywhere;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace}
+.wrongs{margin-top:6px}.wrongs div{display:flex;gap:14px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}.wrongs b{flex:none;width:130px;font-weight:500}

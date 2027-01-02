@@ -3,10 +3,11 @@ import { errMsg, toast } from './actions';
 import { loadOrg, sameData } from './load';
 import { flush, outbox, withPending } from './outbox';
 import * as records from './records';
-import { savedCompany, saved } from './storage';
+import { forgetCompanies, savedCompany, saved } from './storage';
 import { getBase, set } from './store';
 import { isRetryable } from './sync';
 import { gateDone } from './view';
+import type { Id, OrgData } from './types';
 
 const S = () => getBase().S;
 
@@ -28,6 +29,22 @@ export async function sendOutbox({ andRefresh = false } = {}) {
   return refresh({ fetch: andRefresh || sent > 0 || failed.length > 0 });
 }
 
+/** What a person does where, to see that it changed. */
+const jobsIn = (rows: { org_id: Id; mill_id: Id | null; role: string; email: string }[], org: Id) =>
+  rows.filter((m) => m.org_id === org && m.email === S().email).map((m) => `${m.mill_id}:${m.role}`).sort().join();
+let onNewJob = async () => {};
+/** lib/session.ts reads again who this is. */
+export const whenJobChanges = (run: () => Promise<void>): void => { onNewJob = run; };
+/** Somebody got another job, or none: what the old one could see goes from this phone, and everything comes down again as the new one sees it. */
+async function loadAgain(org: Id, had: OrgData | null): Promise<OrgData> {
+  const next = await loadOrg(org, had);
+  if (jobsIn(next.members, org) === jobsIn(S().mine, org)) return next;
+  forgetCompanies([]);
+  set({ books: {}, years: {} });
+  await onNewJob();
+  return loadOrg(org);
+}
+
 /** fetch: download changes first. force: draw even if nothing changed. */
 interface Options { fetch?: boolean; force?: boolean }
 let shown = ''; // what was waiting on this phone when the screen was last drawn
@@ -37,7 +54,7 @@ async function run({ fetch = true, force = false }: Options) {
   let next = have ?? savedCompany(org!), online = S().online;
   if (fetch) {
     try {
-      next = await loadOrg(org!, have);
+      next = await loadAgain(org!, have);
       online = true;
     } catch (e) {
       if (!isRetryable(e)) toast(errMsg(e));

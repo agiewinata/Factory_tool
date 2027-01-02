@@ -2,12 +2,13 @@
 
 // "Record what?": the kinds of records this person may add.
 import { useApp } from '@/lib/store';
-import { addKinds, openSheet } from '@/lib/actions';
+import { addKinds, closeSheet, openSheet } from '@/lib/actions';
+import { goTo } from '@/lib/nav';
 import Icon from '../ui/Icon';
 import { SheetTitle } from './StepHead';
 
 export default function Menu() {
-  const { t } = useApp();
+  const { V, t } = useApp();
   const allowed = addKinds();
   const choices = ([
     ['truck', 'truck', t('aTruck'), t('aTruckS')],
@@ -25,6 +26,13 @@ export default function Menu() {
           <Icon name="chev" className="ico chev" />
         </button>
       ))}
+      {V.canSee('tollIn') && (
+        <button className="choice" data-tollin onClick={() => { closeSheet(); goTo('toll'); }}>
+          <span><Icon name="swap" /></span>
+          <span style={{ flex: 1 }}><b style={{ fontWeight: 500 }}>{t('aToll')}</b><small>{t('aTollS')}</small></span>
+          <Icon name="chev" className="ico chev" />
+        </button>
+      )}
     </>
   );
 }

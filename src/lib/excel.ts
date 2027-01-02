@@ -66,3 +66,23 @@ export async function downloadBackup() {
     toast(t('backupDone'));
   } catch (e) { toast(errMsg(e)); }
 }
+/** The report for a bank as an Excel file: the months, and where everything stands today. */
+export function downloadBank({ months, sum, madeKg }: M.BankYear, x: M.BankPosition, name: string) {
+  const { t, f } = getApp(), whole = (v: number | null) => (v == null ? null : Math.round(v)), day = M.dayKey(Date.now());
+  const line = (title: string, kg: number, b: M.BookMonth): Cell[] => [title, whole(kg), whole(b.income), whole(b.paddy == null ? null : b.paddy + b.spent), whole(b.profit), whole(b.moneyIn), whole(b.moneyOut)];
+  saveFile(makeWorkbook([
+    { name: t('bankYear'), header: [name, `${t('items').rice} (kg)`, t('bookIncome'), t('bookCosts'), t('bookNet'), t('bookIn'), t('bookOut')], rows: [...months.map((m) => line(`${f.monthName(m.month, m.year)} ${m.year}`, m.madeKg, m)), line(t('total'), madeKg, sum)] },
+    { name: t('bankPos'), header: [f.dateYear(day), 'Rp'], rows: [[t('bankStock'), whole(x.stock)], [t('bankOwed'), whole(x.owed)], [t('bankAdv'), whole(x.advances)], [t('bankCash'), whole(x.cash)], [t('bankDebt'), -whole(x.debt)!], [t('bankNet'), whole(x.net)], [t('bankHow')]] },
+  ]), `giling-bank-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${day}.xlsx`);
+}
+/** The file to fill in with old records. Its example rows are left out when the file comes back (EXAMPLE in import.ts). */
+export function downloadImportSample() {
+  const { t, V, isId } = getApp(), columns = t('impColumns'), parts = t('impParts'), who = t('impWho'), items = t('items'), x = isId ? 'Contoh' : 'Example', ago = (days: number) => M.addDays(V.day, -days);
+  const sheet = (part: keyof typeof parts, rows: Cell[][]) => ({ name: parts[part], header: Object.values(columns[part]), rows });
+  saveFile(makeWorkbook([
+    sheet('farmers', [[`${x} Pak Wahyu`, 'Sukamaju', '0812 0000 0001'], [`${x} Bu Ningsih`, 'Karangsari', null]]),
+    sheet('buyers', [[`${x} Toko Makmur`, '0812 0000 0002', 25_000_000, 14]]),
+    sheet('debts', [[who.buyer, `${x} Toko Makmur`, 7_500_000, ago(20), null], [who.farmer, `${x} Pak Wahyu`, 1_000_000, ago(35), null], [who.owed, `${x} Bu Ningsih`, 2_250_000, ago(4), null]]),
+    sheet('stock', [[items.paddy, null], [items.rice, null], [items.broken, null], [items.bran, null], [items.husk, null]]),
+  ]), isId ? 'giling-catatan-lama.xlsx' : 'giling-old-records.xlsx');
+}

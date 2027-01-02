@@ -22,7 +22,7 @@ const PARTS = {
   sales: ['sales', OF_MILLS, RECENT],
   cash: ['cash_counts', OF_MILLS, RECENT],
   expenses: ['expenses', OF_MILLS, "spent_on >= (now() at time zone 'Asia/Jakarta')::date - 90"],
-  orders: ['orders', OF_MILLS, `(closed_at is null or ${RECENT})`],
+  orders: ['my_orders', OF_MILLS, `(closed_at is null or ${RECENT})`],
   advances: ['advances', OF_MILLS, 'true'],
   permits: ['permits', OF_ORG, 'true'],
   notices: ['notices', OF_MILLS, `(done_at is null or ${RECENT})`],
@@ -37,7 +37,7 @@ const PARTS = {
   plantings: ['plantings', OF_MILLS, `(closed_at is null or ${RECENT})`],
   debts: ['debts', OF_MILLS, `(not paid or ${RECENT})`],
   imports: ['imports', OF_MILLS, 'true'],
-} as const satisfies Record<Changing, readonly [table: Table, whose: string, which: string]>;
+} as const satisfies Record<Changing, readonly [table: Table | 'my_orders', whose: string, which: string]>;
 type Part = Changing;
 export const CHANGING = Object.keys(PARTS) as Part[];
 

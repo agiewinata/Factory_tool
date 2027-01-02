@@ -18,7 +18,7 @@ type Job = 'mill' | 'hand' | 'pay';
 const NEXT: Record<M.LotState, Job> = { terms: 'mill', mill: 'mill', hand: 'hand', pay: 'pay', done: 'hand' };
 
 export default function LotPage({ lot }: { lot: M.LotRow }) {
-  const { V, t, f } = useApp(), day = f.dateLong(f.dayOf(lot.created_at));
+  const app = useApp(), { V, data, t, f } = app, day = f.dateLong(f.dayOf(lot.created_at)), phone = data.tollOwners.find((o) => o.id === lot.owner_id)?.phone;
   const facts: [string, string, string?][] = [
     [t('lotIn'), f.kilos(Number(lot.paddy_kg))],
     ...(lot.driedKg ? [[t('lotDried'), f.kilos(lot.driedKg)]] as [string, string][] : []),
@@ -31,10 +31,10 @@ export default function LotPage({ lot }: { lot: M.LotRow }) {
       <div className="lines">{facts.map(([name, value]) => <div key={name}><span>{name}</span><b>{value}</b></div>)}</div>
       {V.money && lot.terms && <Due lot={lot} />}
       <p className="e-note">{[lot.moisture_pct && `${t('moistL').replace(' (%)', '')} ${f.pct(Number(lot.moisture_pct))}`, lot.sacks && `${lot.sacks} ${t('sacksL').toLowerCase().replace(/jumlah |number of /, '')}`, lot.doc_no, lot.weighed === 'scale' && t('weighedScale'), lot.note].filter(Boolean).join(' · ')}</p>
-      <div className="btns"><SendText text={lotText(useApp(), lot)} phone={phoneOf(lot)} label={t('sendIn')} /></div>
+      <div className="btns"><SendText text={lotText(app, lot)} phone={phone} label={t('sendIn')} /></div>
       {lot.state === 'terms' && V.canSee('tollDeal') && !lot._pending && <><Heading>{t('termsSet')}</Heading><TermsForm note={t('termsFirst')} onSave={(v) => setTerms(lot.owner_id, v, V.lots.filter((l) => l.owner_id === lot.owner_id && !l.terms_id && !l.closed_at && !l._pending).map((l) => l.id))} /></>}
       {!lot.closed_at && <Record lot={lot} />}
-      <History lot={lot} />
+      <History lot={lot} phone={phone} />
       {V.canSee('tollDeal') && !lot._pending && (
         <div className="btns" style={{ marginTop: 18 }}>
           {lot.state !== 'done' && <button className="swap" data-closelot={lot.id} onClick={() => closeLot(lot.id)}>{t('lotClose')}</button>}
@@ -44,7 +44,6 @@ export default function LotPage({ lot }: { lot: M.LotRow }) {
     </Page>
   );
 }
-function phoneOf(lot: M.LotRow) { return useApp().data.tollOwners.find((o) => o.id === lot.owner_id)?.phone; }
 
 /** What was agreed, and what has to go back and be paid because of it. */
 function Due({ lot }: { lot: M.LotRow }) {
@@ -119,7 +118,7 @@ function PayForm({ lot }: { lot: M.LotRow }) {
 }
 
 /** Everything that was done with this lot, the newest first. */
-function History({ lot }: { lot: M.LotRow }) {
+function History({ lot, phone }: { lot: M.LotRow; phone?: string | null }) {
   const app = useApp(), { V, t, f } = app;
   type Line = { id: string; at: string; table: 'toll_runs' | 'toll_outs' | 'toll_fees'; title: string; more: string; value: string; waits?: boolean; text?: string };
   const lines: Line[] = [
@@ -135,7 +134,7 @@ function History({ lot }: { lot: M.LotRow }) {
         <div key={x.id} className="row">
           <div className="main"><div className="t" style={{ fontSize: 16 }}>{x.title}</div><div className="s">{f.when(x.at)} · {x.more}<Waiting r={{ _pending: x.waits }} /></div></div>
           <div className="r">{x.value}</div>
-          {x.text && <><SendText text={x.text} phone={phoneOf(lot)} /><PrintText text={x.text} /></>}
+          {x.text && <><SendText text={x.text} phone={phone} /><PrintText text={x.text} /></>}
           {!x.waits && V.canSee('hide') && !lot.closed_at && <HideButton table={x.table} id={x.id} />}
         </div>
       ))}

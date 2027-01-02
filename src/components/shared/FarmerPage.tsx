@@ -40,7 +40,7 @@ export default function FarmerPage({ r }: { r: M.FarmerRow }) {
         <div key={b.id} className="row">
           <div className="main">
             <div className="t" style={{ fontSize: 16 }}>{f.fmt(Number(b.net_kg))} kg</div>
-            <div className="s">{f.when(b.created_at)} · {f.pct(Number(b.moisture_pct))}<Waiting r={b} /></div>
+            <div className="s">{f.when(b.created_at)} · {f.pct(Number(b.moisture_pct))}{b.weighed === 'scale' && ` · ${t('weighedScale')}`}<Waiting r={b} /></div>
           </div>
           <div className="r">{f.rp(Number(b.total_rp ?? 0))}<small className={b.paid ? 'pos' : ''}>{f.rp(Number(b.price_per_kg))}/kg · {b.paid ? t('paidL') : t('unpaidL')}</small></div>
           <PhotoButton r={b} />

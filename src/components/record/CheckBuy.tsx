@@ -17,7 +17,7 @@ export default function CheckBuy({ flow, s, change }: StepProps) {
     <>
       <Review mill={s.name}>
         <Line label={t('farmer')} edit={edit('who')}>{whoIs(app, flow)}</Line>
-        <Line label={t('weightL')} edit={edit('kg')}>{f.fmt(weight)} kg</Line>
+        <Line label={t('weightL')} edit={edit('kg')}>{f.fmt(weight, weight % 1 ? 1 : 0)} kg{flow.reading && <small className="lab"> {t('weighedScale')}</small>}</Line>
         {deduction !== 0 && <Line label={t('deduction')}>−{f.fmt(deduction)} kg</Line>}
         <Line label={isId ? 'Kadar air' : 'Moisture'} edit={edit('moisture')}>{flow.moisture}%</Line>
         <Line label={t('price')} edit={edit('price')}>{f.rp(price)} / kg</Line>

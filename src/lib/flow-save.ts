@@ -58,7 +58,7 @@ const DRAFTS: Record<FlowKind, (app: App, flow: Flow, s: MillSnapshot) => Draft>
     const id = uuid(), photo = flow.photo ? { path: `${s.id}/${id}.jpg`, data: flow.photo } : undefined;
     const row = {
       id, mill_id: s.id, farmer_id: personId(app, flow)!, gate_visit_id: flow.gate, gross_kg: weight, moisture_pct: num(flow.moisture), deduction_kg: deduction,
-      price_per_kg: Math.round(price), advance_rp: take, ...(photo ? { photo: photo.path } : {}), ...payment(flow),
+      price_per_kg: Math.round(price), advance_rp: take, reading_id: flow.reading, tare_id: flow.tare, ...(photo ? { photo: photo.path } : {}), ...payment(flow),
     };
     // The weighed truck leaves the queue now; the server hears about it once the purchase is sent.
     if (flow.gate && !flow.wrong) saved.set('giling:gatedone', [...saved.get<Id[]>('giling:gatedone', []), flow.gate]);
@@ -79,7 +79,7 @@ const DRAFTS: Record<FlowKind, (app: App, flow: Flow, s: MillSnapshot) => Draft>
     const open = openOrdersFor(app, flow), order = orderPicked(flow, open);
     const row = {
       id: uuid(), mill_id: s.id, buyer_id: personId(app, flow)!, item: flow.item, kg: num(flow.kg), price_per_kg: Math.round(num(flow.price)),
-      order_id: open.some((o) => o.id === order) ? order || null : null, ...payment(flow),
+      order_id: open.some((o) => o.id === order) ? order || null : null, sheet_id: flow.sheet || null, ...payment(flow),
     };
     return {
       table: 'sales', row, message: app.t('savedMsg').sell({ kg: row.kg, who: whoIs(app, flow), mill: s.name }, app.f),

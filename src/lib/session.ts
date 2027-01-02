@@ -4,7 +4,7 @@ import { errMsg, toast } from './actions';
 import { api, PREVIEW, whenLoginEnds } from './api';
 import { goTo } from './nav';
 import { setUser, withPending } from './outbox';
-import { refresh, sendOutbox } from './refresh';
+import { refresh, sendOutbox, whenJobChanges } from './refresh';
 import { forgetCompanies, saved, savedCompany } from './storage';
 import { getBase, set } from './store';
 import { isRetryable } from './sync';
@@ -96,6 +96,7 @@ export function start() {
   if (started) return;
   started = true;
   whenLoginEnds(forget);
+  whenJobChanges(async () => { await loadMe(); });
   const me = savedMe();
   if (me) show(me); // straight away, also with no signal
   wakeUp();

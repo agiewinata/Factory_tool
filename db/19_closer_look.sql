@@ -134,7 +134,14 @@ drop policy farmer_read on public.farmers;
 create policy farmer_read on public.farmers for select to app_user
   using (mill_id in (select public.my_mill_ids('{owner,manager,clerk,accountant,viewer}'))
     or created_by = auth.uid() and mill_id in (select public.my_mill_ids('{operator}'))); -- a name they just added themselves
-grant select on public.my_mills, public.my_farmers to app_user;
+-- The operator sees what has to be milled for whom, and no longer at what price.
+create view public.my_orders with (security_barrier) as
+select o.id, o.mill_id, o.buyer_id, o.item, o.kg, case when o.mill_id in (select public.my_mill_ids('{owner,manager,accountant,viewer}')) then o.price_per_kg end as price_per_kg,
+  o.due_on, o.note, o.closed_at, o.created_at, o.created_by, o.deleted_at, o.updated_at
+from public.orders o where o.mill_id in (select public.my_mill_ids('{owner,manager,operator,accountant,viewer}'));
+drop policy ord_read on public.orders;
+create policy ord_read on public.orders for select to app_user using (mill_id in (select public.my_mill_ids('{owner,manager,accountant,viewer}')));
+grant select on public.my_mills, public.my_farmers, public.my_orders to app_user;
 
 -- ---------------------------------------------------------------- a payment stays a payment
 

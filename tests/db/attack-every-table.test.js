@@ -15,7 +15,7 @@ const MAY = {
   gate_visits: ['omcav', 'omc', 'omc'],
   paddy_purchases: ['omcav', 'omc', 'om'],
   milling_runs: ['ompav', 'omp', 'om'],
-  orders: ['ompav', 'om', 'om'],
+  orders: ['omav', 'om', 'om'], // the operator reads my_orders, without the price
   sales: ['omav', 'om', 'oma'],
   stock_adjustments: ['ompav', 'om', 'om'],
   expenses: ['omav', 'oma', 'om'],

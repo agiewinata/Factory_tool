@@ -25,6 +25,11 @@ export function yieldOf(flow: Flow, usual: number | null) {
   const paddy = num(flow.kg), rice = num(flow.rice), pct = paddy ? (rice / paddy) * 100 : 0;
   return { paddy, rice, pct, good: usual == null || pct >= usual - 0.5 };
 }
+/** What this buyer still owes, and whether this sale would take them over the limit that the owner set. */
+export function creditOf({ V }: App, flow: Flow): { owes: number; limit: number | null; over: boolean } {
+  const buyer = V.buyers.find((b) => b.id === flow.who), limit = buyer?.limit_rp == null ? null : Number(buyer.limit_rp), owes = buyer?.owes ?? 0;
+  return { owes, limit, over: limit != null && !flow.wrong && owes + Math.round(num(flow.kg) * num(flow.price)) > limit };
+}
 /** What there is to sell. A sale that is written down again first gives back what it took. */
 const inStore = ({ item, wrong }: Flow, s: MillSnapshot | undefined) => Math.max(0, s?.stock[item] ?? 0) + ((wrong?.item || 'rice') === item ? Number(wrong?.kg || 0) : 0);
 
@@ -64,7 +69,7 @@ const LAST: Record<Flow['kind'], (app: App, flow: Flow, s: MillSnapshot) => stri
     return (rice + num(broken) + num(bran) + num(husk) > paddy && (isId ? 'Beras, menir, dedak dan sekam tidak boleh lebih dari gabah.' : 'Rice, broken, bran and husk cannot add up to more than the paddy.'))
       || ((num(head) < 0 || num(head) > 100) && (isId ? 'Beras kepala antara 0 dan 100%.' : 'Head rice must be between 0 and 100%.'));
   },
-  sell: () => false,
+  sell: (app, flow) => creditOf(app, flow).over && !app.V.canSee('credit') && app.t('overErr'),
 };
 /** Checks the last step before saving. Returns what is wrong, or ''. */
 export const checkLast = (app: App, flow: Flow, s: MillSnapshot) => LAST[flow.kind](app, flow, s) || '';
