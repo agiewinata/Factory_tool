@@ -3,7 +3,8 @@ import type { Id, OrgData } from '../types';
 import type { Hideable } from './basics.ts';
 
 const LISTS = ['farmers', 'buyers', 'members', 'stock', 'machines', 'expenses', 'advances', 'advBal', 'orders', 'orderStatus', 'cash', 'adj', 'permits', 'notices',
-  'gate', 'buys', 'runs', 'sales', 'riceToday', 'owedBuys', 'owedSales'] as const satisfies (keyof OrgData)[];
+  'gate', 'buys', 'runs', 'sales', 'riceToday', 'owedBuys', 'owedSales',
+  'tollOwners', 'tollTerms', 'tollLots', 'tollRuns', 'tollOuts', 'tollFees', 'sheets', 'devices', 'drying', 'plantings', 'debts', 'imports'] as const satisfies (keyof OrgData)[];
 
 /** The same data with only what belongs to this mill, or to the company as a whole (like some permits). The tax and its sales per month stay whole. */
 export function ofMill(data: OrgData, mill: Id | null): OrgData {

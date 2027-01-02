@@ -22,6 +22,7 @@ const DAYS = {
   milled: ['milling_runs', `(created_at ${JAKARTA})::date`, [sum('paddy_kg', 'paddyKg'), sum('rice_kg', 'riceKg')], inYear('created_at')],
   sold: ['sales', `(created_at ${JAKARTA})::date`, [sum('kg', 'saleKg', "item = 'rice'"), sum('kg * price_per_kg', 'saleRp', "item = 'rice'"), sum('kg * price_per_kg', 'otherRp', "item <> 'rice'")], inYear('created_at')],
   spent: ['expenses', 'spent_on', [sum('amount_rp', 'costRp')], `approved_at is not null and ${dayInYear('spent_on')}`],
+  toll: ['toll_results', `(created_at ${JAKARTA})::date`, [sum('paddy_kg', 'tollPaddyKg'), sum('rice_kg', 'tollRiceKg'), sum('fee_rp', 'tollRp'), sum('kept_kg', 'tollKeptKg'), sum('rice_kg', 'tollExtraKg', "extras = 'mill'")], inYear('created_at')],
 } as const;
 /** Money that really came in or went out, per month: a sale counts in the month it was paid. */
 const month = (day: string) => `extract(month from ${day})::int`;
@@ -29,7 +30,9 @@ const MONEY = {
   sold: ['sales', month(`paid_at ${JAKARTA}`), [sum('total_rp', 'sales')], `paid and ${inYear('paid_at')}`],
   bought: ['paddy_purchases', month(`paid_at ${JAKARTA}`), [sum('total_rp - advance_rp', 'paddy')], `paid and ${inYear('paid_at')}`],
   spent: ['expenses', month('spent_on'), [sum('amount_rp', 'expenses')], `approved_at is not null and ${dayInYear('spent_on')}`],
-  lent: ['advances', month('given_on'), [sum('amount_rp', 'advances', "kind = 'give'"), sum('amount_rp', 'repaid', "kind = 'repay'")], `approved_at is not null and ${dayInYear('given_on')}`],
+  lent: ['advances', month('given_on'), [sum('amount_rp', 'advances', "kind = 'give'"), sum('amount_rp', 'repaid', "kind = 'repay'")], `approved_at is not null and import_id is null and ${dayInYear('given_on')}`],
+  fees: ['toll_fees', month(`paid_at ${JAKARTA}`), [sum('amount_rp', 'toll')], inYear('paid_at')],
+  old: ['debts', month(`paid_at ${JAKARTA}`), [sum('amount_rp', 'oldIn', 'buyer_id is not null'), sum('amount_rp', 'oldOut', 'farmer_id is not null')], `paid and ${inYear('paid_at')}`],
 } as const;
 type Pieces = Record<string, readonly [table: string, when: string, sums: readonly string[], which: string]>;
 

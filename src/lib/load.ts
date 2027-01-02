@@ -1,16 +1,13 @@
 // Loading a company's records. The first time everything comes down; after that only what changed (GET /api/sync).
 import { api } from './api';
-import { KEEP_DAYS } from './model/daily.ts';
 import { saveCompany } from './storage';
 import { mergeRows, newestChange } from './sync';
+import { CHANGING, KEEP_DAYS, type Changing } from './tables';
 import type { Books, Id, OrgData } from './types';
 
 const DAY = 86400000;
 const FULL_EVERY = 15 * 60000; // download everything again now and then, to be safe
 
-/** The lists where only the changes come down, and how many days of each stay on the phone (0: everything). */
-const CHANGING = { gate: KEEP_DAYS, buys: KEEP_DAYS, runs: KEEP_DAYS, sales: KEEP_DAYS, cash: KEEP_DAYS, expenses: KEEP_DAYS, advances: 0, orders: 0, permits: 0, notices: 0, files: 0 };
-type Changing = keyof typeof CHANGING;
 const LISTS = Object.keys(CHANGING) as Changing[];
 /** Unpaid purchases and sales stay whatever their age, so an old debt is never forgotten. */
 const OWED = { owedBuys: 'buys', owedSales: 'sales' } as const;

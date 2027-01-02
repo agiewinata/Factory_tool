@@ -37,8 +37,8 @@ export async function readBody(request: Request, types: readonly string[], max: 
 }
 
 /** The JSON that was sent. */
-export async function readJsonBody(request: Request): Promise<unknown> {
-  const text = (await readBody(request, ['application/json'], 100 * KB)).toString('utf8');
+export async function readJsonBody(request: Request, max = 100 * KB): Promise<unknown> {
+  const text = (await readBody(request, ['application/json'], max)).toString('utf8');
   try { return JSON.parse(text); } catch { throw badRequest('this is not JSON'); }
 }
 

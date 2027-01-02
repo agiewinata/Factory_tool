@@ -1,11 +1,11 @@
 // Money: who still owes what, expenses, advances to farmers, and cash counts.
-import type { CashCount, Expense, ExpenseKind, Id, OrgData, Purchase, Sale } from '../types';
+import type { CashCount, Debt, Expense, ExpenseKind, Id, OrgData, Purchase, Sale } from '../types';
 import { waiting } from './approvals.ts';
 import { live, memo, n, type Rows } from './basics.ts';
 import { dk, windowSum } from './daily.ts';
 import { addDays, dayKey, daysBetween } from './time.ts';
 
-type Owing = Partial<Purchase> & Partial<Sale> & { id: Id; mill_id: Id; created_at: string; price_per_kg: number };
+type Owing = Partial<Purchase> & Partial<Sale> & { id: Id; mill_id: Id; created_at: string; price_per_kg: number; /** A bill from before the app. */ old?: true; note?: string | null };
 export type OwedRow = Owing & { payable: number; days: number };
 export interface OwedList { rows: OwedRow[]; total: number }
 export interface Owed { farmers: OwedList; buyers: OwedList }
@@ -18,14 +18,17 @@ export type CashRow = CashCount & { diff: number | null };
 
 /**
  * Who is still owed money and who still owes it, oldest first.
- * farmers: purchases not yet paid to the farmer. buyers: sales the buyer has not paid yet.
+ * farmers: purchases not yet paid to the farmer. buyers: sales the buyer has not paid yet. Both with the bills from before the app.
  */
 export function owed(data: OrgData, millIds: Id[], now = Date.now()): Owed {
   const today = dayKey(now);
-  const pick = (all: Rows<Owing>, pending: Rows<Owing>): OwedList => {
+  const old = (who: 'farmer_id' | 'buyer_id') => live(data.debts).filter((d) => d[who]).map((d: Debt): Owing => ({
+    id: d.id, mill_id: d.mill_id, [who]: d[who], old: true, note: d.note, total_rp: n(d.amount_rp), price_per_kg: 0, paid: d.paid, created_at: `${String(d.since_on).slice(0, 10)}T05:00:00Z`, _pending: d._pending,
+  }));
+  const pick = (all: Rows<Owing>, pending: Rows<Owing>, bills: Owing[]): OwedList => {
     const seen = new Set<Id>();
     const rows: OwedRow[] = [];
-    for (const r of [...(all || []), ...(pending || []).filter((x) => x._pending)]) {
+    for (const r of [...bills, ...(all || []), ...(pending || []).filter((x) => x._pending)]) {
       if (seen.has(r.id) || r.deleted_at || r.paid || !millIds.includes(r.mill_id)) continue;
       seen.add(r.id);
       // What is still to hand over: the total minus what was kept back for the farmer's advance.
@@ -37,12 +40,12 @@ export function owed(data: OrgData, millIds: Id[], now = Date.now()): Owed {
     const total = rows.reduce((a, r) => a + r.payable, 0);
     return { rows, total };
   };
-  return { farmers: pick(data.owedBuys, data.buys), buyers: pick(data.owedSales, data.sales) };
+  return { farmers: pick(data.owedBuys, data.buys, old('farmer_id')), buyers: pick(data.owedSales, data.sales, old('buyer_id')) };
 }
 
 export const EXPENSE_KINDS: ExpenseKind[] = ['diesel', 'electricity', 'wages', 'repair', 'transport', 'other'];
 
-/** Expenses of the `days` days up to `day`: total, per kind, and per kg of rice milled in that time. */
+/** Expenses of the `days` days up to `day`: total, per kind, and per kg of rice milled in that time, also for others. */
 export function expenseSummary(data: OrgData, millIds: Id[], day: string, days = 30): ExpenseSummary {
   return memo(data, 'exp|' + day + '|' + days + '|' + millIds.join(','), () => expenseSummaryNow(data, millIds, day, days));
 }
@@ -58,7 +61,7 @@ function expenseSummaryNow(data: OrgData, millIds: Id[], day: string, days: numb
   }
   rows.sort((a, b) => (a.spent_on === b.spent_on ? (a.created_at < b.created_at ? 1 : -1) : a.spent_on < b.spent_on ? 1 : -1));
   const total = rows.reduce((a, r) => a + (waiting(r) ? 0 : n(r.amount_rp)), 0);
-  const riceKg = windowSum(data, millIds, day, days).riceKg;
+  const made = windowSum(data, millIds, day, days), riceKg = made.riceKg + made.tollRiceKg;
   return { rows, total, byKind, riceKg, perKg: total > 0 && riceKg > 0 ? total / riceKg : null, from, to: day };
 }
 

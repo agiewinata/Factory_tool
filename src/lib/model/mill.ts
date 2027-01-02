@@ -1,9 +1,10 @@
 // One mill: its prices and yield, profit, stock, machines, and the snapshot its card and screen show.
-import type { Id, Item, Machine, Mill, MillingRun, OrgData, Purchase, RiceMade, Sale } from '../types';
+import type { DayTotals, Id, Item, Machine, Mill, MillingRun, OrgData, Purchase, RiceMade, Sale } from '../types';
 import { live, n } from './basics.ts';
 import { dayOf, inMill, onDay, windowSum } from './daily.ts';
 import { breakEven, costPerKg, margin } from './price.ts';
 import { addDays, dayKey, daysBetween, hourOf } from './time.ts';
+import { tollResult } from './toll.ts';
 
 export interface Terms { paddy: number | null; sell: number | null; yield: number | null; proc: number; procReal: boolean; byp: number }
 export type StockByItem = Record<Item, number>;
@@ -11,7 +12,7 @@ export interface MachineState { id: Id; name: string; /** The day of its last se
 export interface MillSnapshot {
   id: Id; name: string; cap: number; mill: Mill; day: string; terms: Terms;
   margin: number | null; breakEven: number | null; cost: number | null;
-  riceKg: number; paddyInKg: number; paddyMilledKg: number; yieldToday: number | null; shippedKg: number; profitToday: number | null;
+  riceKg: number; /** Rice that was milled for others today. */ tollKg: number; paddyInKg: number; paddyMilledKg: number; yieldToday: number | null; shippedKg: number; profitToday: number | null;
   running: boolean; stock: StockByItem; hours: number[]; buysToday: Purchase[]; farmersToday: number;
   machines: MachineState[]; quality: MillingRun | null;
 }
@@ -23,28 +24,31 @@ const everyWeek = (data: OrgData, id: Id, day: string) => [0, 7, 14, 21].every((
 
 /**
  * Prices and yield over the 30 days up to `day` (the numbers the profit sums use).
- * Milling cost per kg: the real cost (expenses / rice kg) once expenses are recorded every week,
+ * Milling cost per kg: the real cost (expenses / rice kg, also the rice that was milled for others) once expenses are recorded every week,
  * otherwise the number typed in the mill's settings.
  */
 export function millTerms(data: OrgData, mill: Mill, day: string, days = 30): Terms {
-  const w = windowSum(data, [mill.id], day, days);
-  const real = w.riceKg > 0 && everyWeek(data, mill.id, day);
+  const w = windowSum(data, [mill.id], day, days), madeKg = w.riceKg + w.tollRiceKg;
+  const real = madeKg > 0 && everyWeek(data, mill.id, day);
   return {
     paddy: w.buyKg > 0 ? w.buyRp / w.buyKg : null,
     sell: w.saleKg > 0 ? w.saleRp / w.saleKg : null,
     yield: w.paddyKg > 0 ? (w.riceKg / w.paddyKg) * 100 : null,
-    proc: real ? w.costRp / w.riceKg : n(mill.milling_cost_per_kg),
+    proc: real ? w.costRp / madeKg : n(mill.milling_cost_per_kg),
     procReal: real,
     byp: n(mill.byproduct_per_kg),
   };
 }
 
-/** Profit for one mill on one day: rice milled that day x profit per kg at that time's prices. */
+/** What milling for others earned: the fee, the rice and by-products that stay here, minus what milling that rice cost. */
+const tollProfit = (x: DayTotals, { sell, byp, proc }: Terms): number => x.tollRp + x.tollKeptKg * n(sell) + x.tollExtraKg * byp - x.tollRiceKg * proc;
+
+/** Profit for one mill on one day: rice milled that day x profit per kg at that time's prices, and what milling for others earned. */
 export function dayProfit(data: OrgData, mill: Mill, day: string): number | null {
-  const rice = dayOf(data, mill.id, day).riceKg;
-  if (!rice) return 0;
-  const g = margin(millTerms(data, mill, day));
-  return g == null ? null : rice * g;
+  const x = dayOf(data, mill.id, day);
+  if (!x.riceKg && !x.tollRiceKg) return 0;
+  const terms = millTerms(data, mill, day), g = x.riceKg ? margin(terms) : 0;
+  return g == null ? null : x.riceKg * g + tollProfit(x, terms);
 }
 
 /** Stock per item in kg: what the server added up, plus records still waiting to be sent. */
@@ -56,6 +60,12 @@ export function millStock(data: OrgData, millId: Id): StockByItem {
     s.paddy -= n(r.paddy_kg); s.rice += n(r.rice_kg); s.broken += n(r.broken_kg); s.bran += n(r.bran_kg); s.husk += n(r.husk_kg);
   }
   for (const r of inMill(data.sales, millId)) if (r._pending && (r.item || 'rice') in s) s[r.item || 'rice'] -= n(r.kg);
+  const lots = new Map((data.tollLots ?? []).map((l) => [l.id, l.terms_id])), deals = new Map((data.tollTerms ?? []).map((t) => [t.id, t]));
+  for (const r of inMill(data.tollRuns, millId)) if (r._pending) {
+    const deal = deals.get(lots.get(r.lot_id)!);
+    s.rice += tollResult(r, deal)?.keptKg ?? 0;
+    if (deal?.extras === 'mill') { s.broken += n(r.broken_kg); s.bran += n(r.bran_kg); s.husk += n(r.husk_kg); }
+  }
   for (const r of inMill(data.adj, millId)) if (r._pending && r.item in s) s[r.item] += n(r.kg);
   return s;
 }
@@ -87,7 +97,8 @@ export function millSnapshot(data: OrgData, mill: Mill, now = Date.now()): MillS
   const made = riceMade(data, mill.id), hours = riceByHour(made, day), riceKg = hours[23];
   const paddyMilled = runsT.reduce((a, r) => a + n(r.paddy_kg), 0);
   const g = margin(terms);
-  const ranRecently = made.some((r) => now - Date.parse(r.created_at) < 3 * 3600000);
+  const tollRuns = inMill(data.tollRuns, mill.id), tollKg = onDay(tollRuns, day).reduce((a, r) => a + n(r.rice_kg), 0);
+  const ranRecently = [...made, ...tollRuns].some((r) => now - Date.parse(r.created_at) < 3 * 3600000);
   const lastQ = [...inMill(data.runs, mill.id)].filter((r) => r.head_rice_pct != null || r.broken_pct != null)
     .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0] || null;
   return {
@@ -101,12 +112,13 @@ export function millSnapshot(data: OrgData, mill: Mill, now = Date.now()): MillS
     breakEven: breakEven(terms),
     cost: costPerKg(terms),
     riceKg,
+    tollKg,
     paddyInKg: buysT.reduce((a, r) => a + n(r.net_kg), 0),
     paddyMilledKg: paddyMilled,
     yieldToday: paddyMilled > 0 ? (riceKg / paddyMilled) * 100 : null,
     shippedKg: riceSales(salesT).reduce((a, r) => a + n(r.kg), 0),
-    profitToday: riceKg ? (g == null ? null : riceKg * g) : 0,
-    running: riceKg > 0 || ranRecently,
+    profitToday: dayProfit(data, mill, day),
+    running: riceKg + tollKg > 0 || ranRecently,
     stock: millStock(data, mill.id),
     hours,
     buysToday: buysT.sort((a, b) => (a.created_at < b.created_at ? 1 : -1)),

@@ -3,14 +3,13 @@
 import { badRequest } from './errors';
 import { readJson } from './db';
 import * as sql from './sync-parts';
+import type { Changing } from '@/lib/tables';
 
-/** The parts that come as "only what changed": the browser sends the newest change time it has of each. */
-const SMALL = ['expenses', 'advances', 'orders', 'cash', 'permits', 'notices', 'files'] as const;
-/** The big ones also come in pages. */
+/** The parts that come as "only what changed": the browser sends the newest change time it has of each. The big ones also come in pages. */
 const PAGED = ['gate', 'buys', 'runs', 'sales'] as const;
-const CHANGING = [...SMALL, ...PAGED] as const;
-type Part = (typeof CHANGING)[number];
+type Part = Changing;
 type Paged = (typeof PAGED)[number];
+const SMALL = sql.CHANGING.filter((part) => !(PAGED as readonly Part[]).includes(part));
 /** A name in the answer, and the SQL that fills it. */
 type Piece = [string, string];
 const PAGE = 3000;
@@ -37,7 +36,7 @@ function id(value: unknown): string | null {
 /** Builds the question. The SQL is put together from the fixed pieces in sync-parts.ts; what was sent only ever goes in as a value. */
 export function syncQuery(org: string, sinceText: string | null, moreText: string | null): { text: string; values: unknown[] } {
   const since = parse(sinceText, 'since'), more = parse(moreText, 'more');
-  const times = Object.fromEntries(CHANGING.map((part) => [part, number(since[part])])) as Record<Part, number | null>;
+  const times = Object.fromEntries(sql.CHANGING.map((part) => [part, number(since[part])])) as Record<Part, number | null>;
   const lasts = Object.fromEntries(PAGED.map((part) => [part, id(more[part])])) as Record<Paged, string | null>;
   const values: unknown[] = [org];
   const value = (v: unknown) => `$${values.push(v)}`;
@@ -52,13 +51,13 @@ export function syncQuery(org: string, sinceText: string | null, moreText: strin
 
   if (moreText) return ask(PAGED.filter((part) => lasts[part] !== null), []);
 
-  const isNewer = (part: 'orders' | 'sales' | 'buys') => (times[part] === null ? 'true' : sql.isNewer(part, at(part)!));
+  const isNewer = (part: Part) => (times[part] === null ? 'true' : sql.isNewer(part, at(part)!));
   return ask(PAGED, [
     ...Object.entries(sql.WHOLE),
     ['activity', sql.activity(since.activity == null ? null : value(number(since.activity)))],
     ...SMALL.map((part): Piece => [part, sql.list(`${sql.rows(part, at(part))} order by id`)]),
     ['orderStatus', sql.when(`${isNewer('orders')} or ${isNewer('sales')}`, sql.ORDER_STATUS)],
-    ['turnover', sql.when(isNewer('sales'), sql.TURNOVER)],
+    ['turnover', sql.when(['sales', 'tollRuns', 'tollLots'].map((part) => isNewer(part as Part)).join(' or '), sql.TURNOVER)],
     ['sold', sql.when(isNewer('buys'), sql.SOLD)],
     ['firstYear', sql.FIRST_YEAR],
     ['owedBuys', times.buys === null ? sql.owed('buys') : 'null::json'],

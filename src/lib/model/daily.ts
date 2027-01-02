@@ -1,11 +1,11 @@
 // Picks records by mill and day, and adds them up per day. Only for the files in this folder: model.ts does not pass this on.
 import type { DayTotals, Id, OrgData } from '../types';
 import { waiting } from './approvals.ts';
+import { KEEP_DAYS } from '../tables.ts';
 import { live, n, type Dated, type Hideable, type Rows } from './basics.ts';
 import { addDays, dayKey } from './time.ts';
+import { tollResult } from './toll.ts';
 
-/** How many days of records a phone keeps: enough for two months of profit, plus the 30 days that each of those days looks back on. */
-export const KEEP_DAYS = 90;
 
 export const inMill = <T extends Hideable & { mill_id?: Id | null }>(rows: Rows<T>, id: Id): T[] => live(rows).filter((r) => r.mill_id === id);
 // Each record's day is worked out once and remembered.
@@ -16,7 +16,7 @@ export const inWindow = <T extends Dated>(rows: T[], from: string, to: string): 
 
 // Daily totals per mill, added up once for each set of records: mill -> day -> totals.
 const BUCKETS = new WeakMap<object, Map<Id, Map<string, DayTotals>>>();
-const emptyDay = (): DayTotals => ({ buyKg: 0, buyRp: 0, paddyKg: 0, riceKg: 0, saleKg: 0, saleRp: 0, otherRp: 0, costRp: 0 });
+const emptyDay = (): DayTotals => ({ buyKg: 0, buyRp: 0, paddyKg: 0, riceKg: 0, saleKg: 0, saleRp: 0, otherRp: 0, costRp: 0, tollPaddyKg: 0, tollRiceKg: 0, tollRp: 0, tollKeptKg: 0, tollExtraKg: 0 });
 const FIELDS = Object.keys(emptyDay()) as (keyof DayTotals)[];
 function buckets(data: OrgData): Map<Id, Map<string, DayTotals>> {
   let b = BUCKETS.get(data);
@@ -36,6 +36,12 @@ function buckets(data: OrgData): Map<Id, Map<string, DayTotals>> {
     if ((r.item || 'rice') === 'rice') { x.saleKg += n(r.kg); x.saleRp += rp; } else x.otherRp += rp;
   }
   for (const r of live(data.expenses)) if (r.spent_on && !waiting(r)) at(r, String(r.spent_on).slice(0, 10)).costRp += n(r.amount_rp);
+  const lots = new Map((data.tollLots ?? []).map((l) => [l.id, l.terms_id])), terms = new Map((data.tollTerms ?? []).map((t) => [t.id, t]));
+  for (const r of live(data.tollRuns)) {
+    const x = at(r), deal = terms.get(lots.get(r.lot_id)!), result = tollResult(r, deal);
+    x.tollPaddyKg += n(r.paddy_kg); x.tollRiceKg += n(r.rice_kg); x.tollRp += result?.feeRp ?? 0; x.tollKeptKg += result?.keptKg ?? 0;
+    if (deal?.extras === 'mill') x.tollExtraKg += n(r.rice_kg);
+  }
   // Days from before the records on this phone: the server's totals take their place.
   const first = addDays(dayKey(data.at ?? Date.now()), 1 - KEEP_DAYS);
   for (const { mill_id, day, ...totals } of data.older ?? []) if (day < first) daysOf(mill_id).set(day, { ...emptyDay(), ...totals });

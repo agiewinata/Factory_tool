@@ -38,6 +38,22 @@ export const CAN = {
   write: ['owner', 'manager', 'clerk', 'operator', 'accountant'],
   answer: ['owner'],
   photoSee: ['owner', 'manager', 'clerk', 'accountant', 'viewer'],
+  tollIn: ['owner', 'manager', 'clerk'],
+  tollMill: ['owner', 'manager', 'operator'],
+  tollRunsSee: ['owner', 'manager', 'operator', 'accountant', 'viewer'],
+  tollDeal: ['owner', 'manager'],
+  tollOut: ['owner', 'manager'],
+  tollFee: ['owner', 'manager', 'accountant'],
+  qualitySee: ['owner', 'manager', 'operator', 'accountant', 'viewer'],
+  qualityAdd: ['owner', 'manager', 'operator'],
+  dryingSee: ['owner', 'manager', 'operator', 'accountant', 'viewer'],
+  dryingAdd: ['owner', 'manager', 'operator'],
+  harvest: ['owner', 'manager'],
+  remind: ['owner', 'manager'],
+  credit: ['owner'],
+  bank: ['owner'],
+  devices: ['owner'],
+  import: ['owner'],
 };
 /** The roles a person holds for a mill, from their membership rows. */
 export function rolesFor(memberships: Rows<Membership>, email: string, orgId: Id | null, millId: Id | null): Role[] {

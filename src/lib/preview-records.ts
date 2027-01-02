@@ -2,23 +2,19 @@
 import { problem } from './api';
 import { cashExpected, effects, n, type Row } from './preview-rules';
 import type { Sample } from './preview-seed';
+import { TABLES, type Table } from './tables';
 import type { Activity, Id, Person } from './types';
 
 const DAY = 86400000;
 /** For each address: its table in the database, and its list in the company's data. */
-export const RECORDS: Record<string, [table: string, list: string]> = {
-  gate: ['gate_visits', 'gate'], purchases: ['paddy_purchases', 'buys'], milling: ['milling_runs', 'runs'], sales: ['sales', 'sales'], stock: ['stock_adjustments', 'adj'],
-  farmers: ['farmers', 'farmers'], buyers: ['buyers', 'buyers'], expenses: ['expenses', 'expenses'], advances: ['advances', 'advances'], orders: ['orders', 'orders'],
-  cash: ['cash_counts', 'cash'], machines: ['machines', 'machines'], mills: ['mills', 'mills'], team: ['memberships', 'members'], permits: ['permits', 'permits'],
-  notices: ['notices', 'notices'], files: ['files', 'files'],
-};
+export const RECORDS = new Map((Object.entries(TABLES) as [Table, { route: string; list: string }][]).filter(([table]) => table !== 'tax_settings').map(([table, { route, list }]) => [route, { table, list }]));
 /** Who does something, and when. */
 export interface Moment { at: string; who: Person }
 
 export function recordsOf({ data }: Sample) {
   const lists = data as unknown as Record<string, Row[]>;
   /** Every record by its id, so finding one among thousands takes no time. */
-  const known = new Map<Id, Row>(Object.values(RECORDS).flatMap(([, list]) => lists[list].map((r) => [r.id, r])));
+  const known = new Map<Id, Row>([...RECORDS.values()].flatMap(({ list }) => lists[list].map((r) => [r.id, r])));
 
   /** Paid when it was written down, or (`paid_at`) already before it was written down again. */
   const paidNow = (r: Row, now: string) => ({ paid: !!r.paid, paid_at: r.paid ? r.paid_at || now : null, paid_how: r.paid ? r.paid_how || 'cash' : null });
@@ -44,7 +40,7 @@ export function recordsOf({ data }: Sample) {
     return { created_at, paid_at };
   }
   function add(name: string, { age_s, ...sent }: Row, m: Moment): Row {
-    const [table, list] = RECORDS[name], old = known.get(sent.id);
+    const { table, list } = RECORDS.get(name)!, old = known.get(sent.id);
     if (old) return old;
     const row: Row = { created_at: m.at, ...sent, ...takePlace(name, sent, m), created_by: m.who.user_id, updated_at: m.at };
     Object.assign(row, FILL_IN[name]?.(row, m));
@@ -68,7 +64,7 @@ export function recordsOf({ data }: Sample) {
     data.activity.unshift({ id: (data.activity[0]?.id ?? 0) + 1, action: 'UPDATE', at, ...who, ...change });
   }
   function change(name: string, id: Id, sent: Row, m: Moment): Row {
-    const [table] = RECORDS[name], row = known.get(id);
+    const { table } = RECORDS.get(name)!, row = known.get(id);
     if (!row) throw problem(403, { code: '42501', message: 'not allowed' });
     const old = { ...row };
     Object.assign(row, sent, setByServer(sent, m), { updated_at: m.at });

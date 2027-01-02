@@ -1,7 +1,7 @@
 // One or more mills over many days: profit per day, paddy price per day, and the best farmers.
 import type { Id, Mill, OrgData } from '../types';
 import { live, n } from './basics.ts';
-import { dayOf, inWindow, windowSum } from './daily.ts';
+import { inWindow, windowSum } from './daily.ts';
 import { dayProfit } from './mill.ts';
 import { addDays, dayKey } from './time.ts';
 
@@ -15,8 +15,8 @@ export function profitDays(data: OrgData, mills: Mill[], from: string, to: strin
   const out: DayProfit[] = [];
   for (let day = from; day <= to; day = addDays(day, 1)) {
     const values = mills.map((m) => dayProfit(data, m, day)), known = values.filter((v) => v != null);
-    const riceKg = mills.reduce((a, m) => a + dayOf(data, m.id, day).riceKg, 0);
-    out.push({ day, riceKg, active: riceKg > 0, value: known.length ? known.reduce((a, v) => a + v, 0) : null });
+    const x = windowSum(data, mills.map((m) => m.id), day, 1);
+    out.push({ day, riceKg: x.riceKg, active: x.riceKg + x.tollRiceKg > 0, value: known.length ? known.reduce((a, v) => a + v, 0) : null });
   }
   return out;
 }

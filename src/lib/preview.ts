@@ -2,21 +2,20 @@
 // from this browser, the way the database would. What someone records stays in this browser only.
 // None of this is in the real app: it is only loaded when NEXT_PUBLIC_PREVIEW is set.
 import { PREVIEW, problem, type Answerer, type Ask } from './api';
-import { KEEP_DAYS } from './model/daily.ts';
 import { dayKey, daysBetween } from './model/time.ts';
 import { photoFile, photoText } from './outbox';
 import { booksOf, soldBy, turnoverOf } from './preview-books';
 import { RECORDS, recordsOf, type Moment } from './preview-records';
 import type { Row } from './preview-rules';
 import { plantSample, type Sample } from './preview-seed';
-import { ROUTES as ADDRESSES } from './records';
 import { forgetCompanies, saved } from './storage';
+import { CHANGING, KEEP_DAYS, TABLES } from './tables';
 import type { Id, Me } from './types';
 
 const DAY = 86400000;
 const KEY = 'giling:demo';
 /** Change this when the sample changes, so nobody keeps an old one. */
-const VERSION = 'three-mills-1';
+const VERSION = 'three-mills-2';
 
 let demo: Sample;
 let records: ReturnType<typeof recordsOf>;
@@ -54,8 +53,8 @@ export async function seed(): Promise<Me> {
   past = last?.version === VERSION ? last : { version: VERSION, from: Date.now(), done: [] };
   plantSample(past.from, (sample) => { demo = sample; records = recordsOf(sample); }, ({ at, table, id, row, change }, who) => {
     if (table === 'tax_settings') Object.assign(demo.data.tax!, row);
-    else if (change) records.change(ADDRESSES[table], id, row, { at, who });
-    else records.add(ADDRESSES[table], row, { at, who });
+    else if (change) records.change(TABLES[table].route, id, row, { at, who });
+    else records.add(TABLES[table].route, row, { at, who });
   });
   for (const { at, path, ...ask } of past.done) { then = at; await run(path, ask as Ask); }
   then = null;
@@ -74,25 +73,22 @@ function remember(done: Omit<Done, 'at'>) {
 
 // ------------------------------------------------------------ the answers
 
-const CHANGING = ['gate', 'buys', 'runs', 'sales', 'cash', 'expenses', 'advances', 'orders', 'permits', 'notices', 'files'];
-/** These come with their last 90 days only. */
-const LONG = new Set(['gate', 'buys', 'runs', 'sales', 'cash', 'expenses']);
 const there = (r: Row) => !r.deleted_at;
 
 /** The last months, or (with `since`) only the records that changed, like GET /api/sync. */
 function sync(since: Record<string, number> = {}): Row {
   const all = lists(), oldest = new Date(Date.now() - KEEP_DAYS * DAY).toISOString();
-  const rows = (key: string) => all[key].filter((r) => (since[key] ? Date.parse(r.updated_at) >= since[key] - 60000 : there(r)) && !(LONG.has(key) && r.created_at < oldest));
+  const rows = (key: string) => all[key].filter((r) => (since[key] ? Date.parse(r.updated_at) >= since[key] - 60000 : there(r)) && !(CHANGING[key as keyof typeof CHANGING] && r.created_at < oldest));
   return {
     ...demo.data, more: {},
-    ...Object.fromEntries(['mills', 'farmers', 'buyers', 'machines', 'adj'].map((key) => [key, all[key].filter(there)])),
-    ...Object.fromEntries(CHANGING.map((key) => [key, rows(key)])),
+    ...Object.fromEntries(['mills', 'farmers', 'buyers', 'machines', 'adj', 'tollOwners', 'devices'].map((key) => [key, all[key].filter(there)])),
+    ...Object.fromEntries(Object.keys(CHANGING).map((key) => [key, rows(key)])),
     activity: demo.data.activity.filter((a) => a.id > (since.activity || 0)),
     owedBuys: all.buys.filter((r) => there(r) && !r.paid), owedSales: all.sales.filter((r) => there(r) && !r.paid),
     turnover: turnoverOf(demo.data), sold: soldBy(demo.data), firstYear: Number(demo.data.mills[0].created_at.slice(0, 4)),
   };
 }
-const backup = () => ({ organizations: demo.me.orgs, tax_settings: [demo.data.tax], ...Object.fromEntries(Object.values(RECORDS).map(([table, list]) => [table, lists()[list]])) });
+const backup = () => ({ organizations: demo.me.orgs, tax_settings: [demo.data.tax], ...Object.fromEntries(Object.entries(TABLES).filter(([table]) => table !== 'tax_settings').map(([table, { list }]) => [table, lists()[list]])) });
 const history = ({ mill, kind, year }: Ask['query'] & {}) => ({
   rows: lists()[kind!].filter((r) => there(r) && r.mill_id === mill && dayKey(r.created_at).startsWith(year!)).sort((a, b) => (a.created_at < b.created_at ? 1 : -1)), more: null,
 });
@@ -124,7 +120,7 @@ const forRecords: Record<string, (name: string) => Route> = {
 };
 function run(path: string, { method = 'GET', query = {}, body }: Ask): unknown {
   const [name, ...rest] = path.split('/');
-  const route = ROUTES[`${method} ${name}`] ?? (RECORDS[name] && forRecords[method]?.(name));
+  const route = ROUTES[`${method} ${name}`] ?? (RECORDS.has(name) && forRecords[method]?.(name));
   if (!PREVIEW || !route) throw problem(0); // needs the real server, like making another company
   return route(body, query, rest.join('/'));
 }

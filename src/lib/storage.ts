@@ -10,7 +10,7 @@ export const saved: { get<T>(key: string, otherwise: T): T; set(key: string, val
 
 const COPIES = 'giling:data:';
 /** The number changes when the shape of the records does: a copy from an older version of the app is not used, and thrown away. */
-const copyOf = (org: Id) => `${COPIES}2:${org}`;
+const copyOf = (org: Id) => `${COPIES}3:${org}`;
 export const savedCompany = (org: Id): OrgData | null => saved.get<OrgData | null>(copyOf(org), null);
 export const saveCompany = (data: OrgData): void => saved.set(copyOf(data.orgId), data);
 

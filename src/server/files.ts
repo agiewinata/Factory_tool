@@ -1,4 +1,4 @@
-// Documents of a permit (a scan or PDF) and the photo of a report. The row in `files` decides who may add or see one;
+// Documents of a permit (a scan or PDF), and the photo of a report or a quality sheet. The row in `files` decides who may add or see one;
 // the file itself is in `file_data`, or in object storage when that is set up.
 import { asPerson } from './db';
 import { badRequest, notAllowed, Refusal } from './errors';
@@ -10,16 +10,16 @@ const MAX = 4_000_000; // most hosts stop at 4.5 MB
 const STARTS: Record<string, string> = { 'application/pdf': '255044462d', 'image/jpeg': 'ffd8ff', 'image/png': '89504e470d0a1a0a' };
 const placeOf = (id: string) => `files/${id}`;
 
-/** PUT /api/files/<id>?org=..&permit=.. (or &notice=..)&name=..: saves the file. One that is already there stays as it is. */
+/** PUT /api/files/<id>?org=..&permit=.. (or &notice=.. or &sheet=..)&name=..: saves the file. One that is already there stays as it is. */
 export async function putFile({ request, params, query, person }: Ask): Promise<object> {
   const id = checkId(params.id, 'id'), org = idFrom(query, 'org');
-  const [permit, notice] = ['permit', 'notice'].map((name) => (query.has(name) ? idFrom(query, name) : null));
+  const [permit, notice, sheet] = ['permit', 'notice', 'sheet'].map((name) => (query.has(name) ? idFrom(query, name) : null));
   const file = await readBody(request, Object.keys(STARTS), MAX), type = typeOf(request);
   if (!file.length || !file.toString('hex', 0, 8).startsWith(STARTS[type])) throw badRequest('this is not a PDF or photo');
   return asPerson(person.id, async (db) => {
     const { rows: [added] } = await db.query(
-      `insert into public.files as f (id, org_id, permit_id, notice_id, name, type, size) values ($1, $2, $3, $4, $5, $6, $7)
-       on conflict (id) do nothing returning row_to_json(f) as row`, [id, org, permit, notice, query.get('name') || 'Dokumen', type, file.length]);
+      `insert into public.files as f (id, org_id, permit_id, notice_id, sheet_id, name, type, size) values ($1, $2, $3, $4, $5, $6, $7, $8)
+       on conflict (id) do nothing returning row_to_json(f) as row`, [id, org, permit, notice, sheet, query.get('name') || 'Dokumen', type, file.length]);
     if (!added) {
       const { rows: [had] } = await db.query('select row_to_json(f) as row from public.files f where id = $1', [id]);
       if (!had) throw notAllowed();
